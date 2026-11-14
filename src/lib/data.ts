@@ -1,4 +1,5 @@
 // Seeded, fictional prototype data. No real patient-identifiable information.
+import { buildAcademyCases } from "./academy-cases";
 export type RoleId = "learner" | "advisor" | "supervisor";
 export type ReviewStatus = "current" | "review_due" | "archived";
 export type SourceKind = "current" | "local" | "journal";
@@ -8,7 +9,7 @@ export interface User { id: string; name: string; professionId: string; role: Ro
 export interface EvidenceSource {
   id: string; publisher: "NICE" | "BNF" | "SPS" | "MHRA" | "emc" | "Journal" | "Flexylen";
   title: string; kind: SourceKind; version: string; lastReviewed: string; status: ReviewStatus;
-  summary: string; keyPoints: string[]; offline: boolean;
+  summary: string; keyPoints: string[]; offline: boolean; url?:string;
 }
 export type ActionCategory = "Ask" | "Examine" | "Check Medicines" | "Check Observations" | "Check Results" | "Review History" | "Lifestyle";
 export interface CaseAction { id: string; category: ActionCategory; label: string; finding: string; transcript?: { who: "learner" | "patient"; text: string }[]; key?: boolean; flag?: "alert" }
@@ -36,7 +37,7 @@ export const professions: Profession[] = [
 export const currentUser: User = { id: "u1", name: "Amara Okafor", professionId: "pharm", role: "learner", region: "North West", organisation: "Example Primary Care Network" };
 
 export const evidenceSources: EvidenceSource[] = [
-  { id: "nice-ng136", publisher: "NICE", title: "Hypertension in adults: diagnosis and management (NG136)", kind: "current", version: "Updated Nov 2023", lastReviewed: "2026-09-02", status: "current", offline: true,
+  { id: "nice-ng136", publisher: "NICE", title: "Hypertension in adults: diagnosis and management (NG136)", kind: "current", version: "Updated 26 February 2026", lastReviewed: "2026-11-14", status: "review_due", offline: true, url:"https://www.nice.org.uk/guidance/ng136/chapter/recommendations",
     summary: "Targets, ABPM/HBPM use, stepwise treatment and review of adults with hypertension.",
     keyPoints: ["Clinic target <140/90 mmHg for adults under 80; HBPM/ABPM target <135/85 mmHg.", "Measure standing and seated BP in people with symptoms of postural hypotension, diabetes or aged 80+.", "Check adherence before stepping up treatment.", "Use HBPM averages to guide titration when white-coat effect is suspected."] },
   { id: "bnf-amlodipine", publisher: "BNF", title: "Amlodipine – monograph", kind: "current", version: "BNF online, Oct 2026", lastReviewed: "2026-10-10", status: "current", offline: false,
@@ -54,7 +55,7 @@ export const evidenceSources: EvidenceSource[] = [
   { id: "emc-indapamide", publisher: "emc", title: "Indapamide 2.5 mg tablets – SmPC", kind: "current", version: "SmPC rev. 2025", lastReviewed: "2026-03-14", status: "current", offline: false,
     summary: "Summary of product characteristics for indapamide.",
     keyPoints: ["May cause hyponatraemia and hypokalaemia.", "Orthostatic hypotension listed as uncommon adverse effect."] },
-  { id: "journal-hbpm", publisher: "Journal", title: "Home BP telemonitoring and medication titration in primary care (2025)", kind: "journal", version: "Lancet, 2025", lastReviewed: "2026-01-20", status: "current", offline: true,
+  { id: "journal-hbpm", publisher: "Journal", title: "Unverified prototype example: home BP telemonitoring", kind: "journal", version: "Unverified — not a sourced paper", lastReviewed: "2026-01-20", status: "archived", offline: true,
     summary: "RCT finding self-monitoring with structured titration improved control without increased adverse events.",
     keyPoints: ["Self-monitoring with titration lowered systolic BP by ~3.5 mmHg at 12 months.", "Interpret as a single study; check alignment with NICE."] },
   { id: "flex-qr-postural", publisher: "Flexylen", title: "Quick reference: postural BP measurement", kind: "local", version: "v1.4", lastReviewed: "2026-08-15", status: "current", offline: true,
@@ -196,7 +197,7 @@ export const cohort = [
 ];
 
 export const modulePacks = [
-  { id: "pack-htn", title: "Hypertension pathway", sizeMb: 18.4, contents: "4 cases, images, 6 MISTIME monographs, quick references, questions, source metadata and reflection" },
+  { id: "pack-htn", title: "Hypertension pathway & academy", sizeMb: 18.4, contents: "17 cases, images, 6 monographs, dated curated summaries, Journal Club, demo formulary/supply, prescribing rules and reflection" },
   { id: "pack-ckd", title: "CKD & medicines (coming soon)", sizeMb: 14.1, contents: "Pre-release" },
 ];
 
@@ -232,6 +233,8 @@ export const hypertensionCases: PathwayCase[] = [
  actions:[action("adherence","Ask","Explore missed doses without judgement","Skips amlodipine because of ankle swelling and indapamide because of nocturia; about three doses weekly missed.",true),action("symptoms","Ask","Ask about orthostatic and urgent symptoms","Occasional dizziness on standing. No chest pain, acute breathlessness, severe headache or visual symptoms.",true),action("otc","Check Medicines","Ask explicitly about OTC analgesics","Ibuprofen 400 mg three times daily most days for knee pain for six weeks.",true,true),action("meds","Check Medicines","Reconcile cardiometabolic medicines and timing","Ramipril 10 mg, amlodipine 10 mg, indapamide 2.5 mg; bisoprolol 2.5 mg for post-MI care, atorvastatin 80 mg, aspirin 75 mg and metformin. Often takes indapamide at bedtime.",true),action("home","Check Observations","Inspect variable home BP and device technique","Home BP 126/76 to 174/98, diary incomplete and doses inconsistent. Validate cuff and arrange structured HBPM/ABPM.",true),action("standing","Check Observations","Request standing BP","166/92 seated → 148/84 standing; mild dizziness. Document and repeat if symptoms persist.",true),action("bloods","Check Results","Check creatinine, eGFR, potassium and sodium","eGFR 38 (was 49), potassium 5.2, sodium 133 mmol/L; urine ACR 12 mg/mmol. NSAID + ACE inhibitor + diuretic raises AKI risk.",true,true),action("secondary","Review History","Investigate secondary causes and red flags","No acute end-organ symptoms. Snoring/daytime sleepiness suggests sleep apnoea; review renal disease, secondary causes and specialist criteria before diagnosing true resistance.",true),action("lifestyle","Lifestyle","Explore salt, alcohol, sleep and priorities","High-salt convenience meals, pain limits activity. Wants fewer side effects; agrees a practical adherence plan.")],
  decisions:[decision("c1","Is this true resistant hypertension?",["adherence","otc","home","bloods"],[option("a","Apparent resistance: resolve adherence, NSAID use and measurement uncertainty first","best","True resistance requires confirmed out-of-office elevation despite optimal tolerated therapy with adherence established.","Hidden contributors explain much of the apparent treatment failure."),option("b","Diagnose true resistance from clinic readings alone","unsafe","Adherence, interactions and out-of-office BP have not been resolved.","The wrong label drives hazardous escalation."),option("c","Refer while investigating the contributing factors","acceptable","Appropriate if uncertainty or risk warrants input; do not postpone addressing modifiable factors.","Specialist review receives a useful investigation record.")]),decision("c2","Optimise, investigate, refer or intensify?",["adherence","otc","meds","home","standing","bloods","secondary"],[option("a","Address NSAID exposure and side effects/timing with prescriber; repeat U&Es and structured BP, consider specialist input","best","Balance CKD/diabetes/post-MI benefit with harm. Explore alternate analgesia, tolerable dosing and secondary causes. Review renal/electrolyte changes promptly.","Adherence improves and BP is reassessed on a safer, tolerable regimen."),option("b","Add spironolactone immediately","unsafe","Potassium 5.2 and CKD make immediate addition hazardous. Fourth-line spironolactone requires careful eligibility and monitoring; NICE considers it when K ≤4.5.","Hyperkalaemia and AKI risks increase."),option("c","Seek specialist advice while correcting contributors and monitoring","best","Complex multimorbidity and renal/electrolyte issues justify specialist support; correct reversible causes in parallel.","A coordinated plan balances cardiovascular protection and safety."),option("d","Stop all cardiometabolic treatment","unsafe","Blanket withdrawal ignores post-MI and renal/CV priorities.","Preventive benefit is lost without resolving the causes.")],["nice-ng136","sps-ace-monitoring","bnf-ramipril"])]}
 ];
+hypertensionCases.push(...buildAcademyCases());
+competencies.push({id:"formulary-supply",name:"Formulary & Supply",description:"Justifies patient-specific departures and maintains lawful continuity of supply."},{id:"administration-frailty",name:"Administration & Frailty",description:"Assesses swallowing, formulation, consent, falls and care-home administration."});
 for (const c of hypertensionCases) c.steps = [{id:"gather",title:"Gather information"}, ...c.decisions.map(d=>({id:d.id,title:d.id.endsWith("1")?"Interpret findings":"Agree a plan",decisionId:d.id})),{id:"debrief",title:"Debrief"}];
 export function getPathwayCase(id: string) { return hypertensionCases.find(c => c.id === id); }
 export function canCommitDecision(d: Decision, sought: string[]) { return d.requires.every(id => sought.includes(id)); }

@@ -1,4 +1,4 @@
-import { assessmentQuestions, hypertensionCase, hypertensionCases, missions } from "./data";
+import { assessmentQuestions, hypertensionCase, hypertensionCases, missions, competencies } from "./data";
 import type { AppState } from "./store";
 import { bestAttempt } from "./store";
 
@@ -9,7 +9,7 @@ const qualityPts = { best: 20, acceptable: 10, unsafe: 0 } as const;
 export function competencyScores(state: AppState) {
   const out: Record<string, { score: number; evidence: number }> = {};
   const add = (id: string, pts: number) => { out[id] ??= { score: 30, evidence: 0 }; out[id].score += pts; out[id].evidence += 1; };
-  ["assessment", "reasoning", "pharmacology", "monitoring", "safety", "documentation"].forEach((c) => (out[c] = { score: 30, evidence: 1 }));
+  competencies.forEach((c) => (out[c.id] = { score: 0, evidence: 0 }));
   for (const d of hypertensionCase.decisions) {
     const o = d.options.find((x) => x.id === state.decisions[d.id]);
     if (o) decisionMap[d.id].forEach((c) => add(c, qualityPts[o.quality]));
@@ -21,8 +21,11 @@ export function competencyScores(state: AppState) {
   if (state.reflection.learned) add("documentation", 10);
   for (const c of hypertensionCases) {
     const p = state.cases[c.id]; if (!p) continue;
+    if(c.id!=="foundation"&&c.id!=="intermediate"&&c.id!=="advanced"&&c.id!=="complex")continue;
     for (const d of c.decisions) { const o = d.options.find(o => o.id === p.decisions[d.id]); if (o?.quality === "best") c.competencies.forEach(id => add(id, 5)); }
   }
+  const map:Record<string,string>={assessment:'Assessment',reasoning:'Prescribing choice',pharmacology:'Dose / formulation',monitoring:'Monitoring',safety:'Safety checks',documentation:'Documentation','formulary-supply':'Formulary & Supply','administration-frailty':'Administration & Frailty'};
+  for(const c of hypertensionCases){const passed=state.prescribingAttempts.filter(a=>a.caseId===c.id&&a.result.passed).at(-1);if(passed)for(const id of c.competencies){if(passed.result.scores[map[id]]===100)add(id,20);}}
   for (const k of Object.keys(out)) out[k].score = Math.min(100, out[k].score);
   return out;
 }

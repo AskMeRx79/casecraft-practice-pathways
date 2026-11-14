@@ -4,7 +4,13 @@ import intermediate from "@/assets/patient-intermediate.jpg";
 import advanced from "@/assets/patient-advanced.jpg";
 import complex from "@/assets/patient-complex.jpg";
 import ace from "@/assets/ace-mechanism.jpg";
-export const patientImages: Record<string, string> = { foundation, intermediate, advanced, complex };
+import maternal from "@/assets/academy-maternal.jpg";
+import supply from "@/assets/academy-supply.jpg";
+import swallowing from "@/assets/academy-swallowing.jpg";
+import { academyResources } from "./academy-resources";
+import { formularies } from "./formulary";
+import { academyScenarios } from "./academy-cases";
+export const patientImages: Record<string, string> = { foundation, intermediate, advanced, complex, ...Object.fromEntries(academyScenarios.map(c=>[c.id,c.image==="maternal"?maternal:c.image==="supply"?supply:c.image==="swallowing"?swallowing:c.age>=75?advanced:c.age<40?foundation:intermediate])) };
 export function offlineRegistrationBlocked(host: string, prod: boolean, framed: boolean, disabled: boolean) {
  const h=host.toLowerCase(); const label=h.split(".")[0];
  return !prod || framed || disabled || (/\.(lovable\.app|gpt-eng\.com|gptengineer\.run)$/.test(h) && (/^(?:id-preview|preview)(?:-[a-z0-9]+)?--.+$/.test(label) || /^project--.+-dev$/.test(label))) || /(^|\.)(lovableproject\.com|lovableproject-dev\.com|beta\.lovable\.dev)$/.test(h);
@@ -20,10 +26,10 @@ export async function registerOfflineSupport() {
 export async function saveOfflinePack(id: string) {
  const c=hypertensionCases.find(c=>c.id===id);
  const cache=await caches.open("flexylen-packs-v1");
- const images=c ? [patientImages[id],ace] : [...Object.values(patientImages),ace];
+ const images=c ? [patientImages[id],ace,maternal,supply,swallowing] : [...new Set(Object.values(patientImages)),ace];
  await cache.addAll(images.filter((u):u is string=>Boolean(u)));
  const pages=await caches.open("flexylen-pages");
- const paths=["/practicelab/hypertension", "/monographs", "/library", "/assessment", "/missions", "/passport", "/cpd", ...(c?[c]:hypertensionCases).map(c=>`/practicelab/hypertension/${c.id}`), ...drugMonographs.map(d=>`/monographs/${d.id}`)];
+ const paths=["/academy", "/academy/evidence", "/academy/journal-club", "/academy/challenge", "/practicelab", "/practicelab/hypertension", "/monographs", "/library", "/assessment", "/missions", "/passport", "/cpd", ...(c?[c]:hypertensionCases).map(c=>`/practicelab/hypertension/${c.id}`), ...drugMonographs.map(d=>`/monographs/${d.id}`)];
  await Promise.all(paths.map(async path=>{const response=await fetch(path,{credentials:"same-origin"});if(!response.ok)throw new Error("Pack page unavailable");await pages.put(new Request(`${location.origin}${path}`),response);}));
- await cache.put(new Request(`${location.origin}/offline-content/${id}.json`),new Response(JSON.stringify({ cases:c?[c]:hypertensionCases,monographs:drugMonographs,evidence:evidenceSources }),{headers:{"Content-Type":"application/json"}}));
+ await cache.put(new Request(`${location.origin}/offline-content/${id}.json`),new Response(JSON.stringify({ cases:c?[c]:hypertensionCases,monographs:drugMonographs,evidence:evidenceSources,curatedSummaries:academyResources,formulary:formularies,scenarios:academyScenarios }),{headers:{"Content-Type":"application/json"}}));
 }

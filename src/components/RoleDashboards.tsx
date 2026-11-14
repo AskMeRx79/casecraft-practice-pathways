@@ -23,11 +23,11 @@ export function AdvisorDashboard() {
     if (!t) return;
     if (status === "answered" && !reply.trim()) { toast.error("Write a reply first."); return; }
     update((s) => ({ ...s, threads: s.threads.map((x) => x.id === t.id ? { ...x, status, reply: reply || (status === "escalated" ? "Escalated to clinical lead for educational review." : x.reply) } : x) }), { type: "advisor_" + status, detail: t.id });
-    setReply(""); toast.success(status === "answered" ? "Reply sent" : "Query escalated");
+    setReply(""); toast.success(status === "answered" ? "Demo reply saved locally" : "Demo escalation saved locally");
   };
   return (
     <div>
-      <PageHeader eyebrow="Advisor view" title="Learner queries" intro="Concise case context and learner reasoning. Educational support only — never emergency clinical advice." />
+      <PageHeader eyebrow="Advisor view — local demonstration" title="Learner queries" intro="No real mentor service or supervisor sign-off is connected. Asynchronous educational support only — never emergency clinical advice." />
       <div className="grid gap-5 lg:grid-cols-[320px_1fr]">
         <Panel title="Queue" icon={Inbox}>
           <ul className="space-y-2">
@@ -75,7 +75,7 @@ export function SupervisorDashboard() {
   const avgAssess = Math.round(cohort.reduce((a, c) => a + c.assessment, 0) / cohort.length);
   return (
     <div>
-      <PageHeader eyebrow="Supervisor view" title="Cohort overview – Hypertension pathway" intro="Aggregated learning data only. No patient-identifiable information is collected." />
+      <PageHeader eyebrow="Supervisor view — demonstration" title="Cohort overview – Hypertension pathway" intro="Illustrative cohort data, not verified supervisor sign-off. No patient-identifiable information is collected." />
       <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Learners" value={cohort.length} />
         <Stat label="Cases completed" value={cohort.reduce((a, c) => a + c.cases, 0)} />
@@ -88,7 +88,7 @@ export function SupervisorDashboard() {
             <table className="w-full min-w-[560px] border-separate border-spacing-1 text-xs">
               <thead><tr><th className="text-left font-semibold text-muted-foreground">Learner</th>{competencies.map((c) => <th key={c.id} className="font-semibold text-muted-foreground">{c.name}</th>)}</tr></thead>
               <tbody>{cohort.map((l) => (
-                <tr key={l.id}><td className="pr-2 font-semibold text-navy">{l.name}</td>{competencies.map((c) => { const v = l.scores[c.id as keyof typeof l.scores]; return <td key={c.id} className={cn("rounded-md py-2 text-center font-bold", heat(v))}>{v}</td>; })}</tr>
+                <tr key={l.id}><td className="pr-2 font-semibold text-navy">{l.name}</td>{competencies.map((c) => { const v = l.scores[c.id as keyof typeof l.scores]; return <td key={c.id} className={cn("rounded-md py-2 text-center font-bold", v===undefined?"bg-muted text-muted-foreground":heat(v))}>{v??"—"}</td>; })}</tr>
               ))}</tbody>
             </table>
           </div>

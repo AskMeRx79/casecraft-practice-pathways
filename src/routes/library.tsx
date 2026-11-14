@@ -28,7 +28,7 @@ function LibraryPage() {
   return (
     <div>
       <PageHeader eyebrow="Library" title="Evidence & downloads" intro="Evidence sources and monographs · hypertension module includes all six drug references." />
-      <Button asChild variant="outline" className="mb-5"><Link to="/monographs"><BookOpen /> Drug Monographs</Link></Button>
+       <div className="mb-5 flex flex-wrap gap-3"><Button asChild><Link to="/academy">Hypertension Prescribing Academy</Link></Button><Button asChild variant="outline"><Link to="/academy/evidence">Curated evidence & journals</Link></Button><Button asChild variant="outline"><Link to="/academy/journal-club">Journal Club</Link></Button><Button asChild variant="outline"><Link to="/monographs"><BookOpen /> Drug Monographs</Link></Button></div>
       <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
         <Panel title="Evidence sources" icon={BookOpen}>
           <ul className="divide-y">

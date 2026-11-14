@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { idbGet, idbSet } from "./idb";
 import { seedThreads, type AdvisorThread, type RoleId } from "./data";
+import type { PrescriptionDraft, PrescribingAttempt } from "./prescribing";
 
 export interface SyncEvent { id: string; type: string; at: string; detail: string; synced: boolean }
 export interface Attempt { answers: number[]; pct: number; passed: boolean; at: string }
@@ -8,6 +9,10 @@ export interface MissionState { status: "pending" | "applied" | "not_yet" | "na"
 export interface CaseProgress { revealed: string[]; decisions: Record<string, string>; decisionRecords: { decisionId: string; optionId: string; sought: string[]; at: string }[]; notes: string; completedAt?: string }
 export const emptyCaseProgress = (): CaseProgress => ({ revealed: [], decisions: {}, decisionRecords: [], notes: "" });
 export interface AppState {
+  prescriptionDrafts: Record<string, PrescriptionDraft>;
+  prescribingAttempts: PrescribingAttempt[];
+  journalAppraisals: Record<string, { fields: Record<string,string>; conclusion:string; at:string }>;
+  formularyId: string;
   cases: Record<string, CaseProgress>;
   monographAnswers: Record<string, number>;
   activeCaseId?: string;
@@ -32,7 +37,7 @@ export interface AppState {
 }
 
 const initial: AppState = {
-  cases: {}, monographAnswers: {},
+  cases: {}, monographAnswers: {}, prescriptionDrafts:{}, prescribingAttempts:[], journalAppraisals:{}, formularyId:"demo",
   role: "learner", forceOffline: false, revealed: [], decisions: {}, notes: "", sourcesOpened: [], advisorUse: [],
   threads: seedThreads, attempts: [], missions: {}, reflection: { learned: "", knowledge: "", differently: "", evidence: "" },
   recall: { status: "scheduled" }, confidence: { assessment: 75, reasoning: 70, pharmacology: 80, monitoring: 60, safety: 65, documentation: 70 }, downloads: {}, events: [], lastSynced: "2026-11-14T08:02:00Z",

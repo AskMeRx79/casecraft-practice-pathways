@@ -1,0 +1,5 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { AcademyResources } from "@/components/AcademyResources";
+import { PageHeader } from "@/components/kit";
+import { Button } from "@/components/ui/button";
+export const Route=createFileRoute('/academy/evidence')({head:()=>({meta:[{title:'Hypertension Evidence Library – Flexylen'},{name:'description',content:'Curated NICE, BIHS, SPS, trial, supply and swallowing references with verified destinations and original summaries.'},{property:'og:title',content:'Hypertension Evidence Library – Flexylen'},{property:'og:description',content:'Guidelines, trials and journals with access, applicability and review metadata.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}]}),component:()=> <div><PageHeader title="Hypertension evidence library" eyebrow="Academy · Library"/><div className="mb-5 flex gap-3"><Button asChild variant="outline"><Link to="/academy">Academy</Link></Button><Button asChild><Link to="/academy/journal-club">Journal Club</Link></Button></div><AcademyResources/></div>});

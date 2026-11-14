@@ -7,6 +7,7 @@ import { PageHeader, Panel, Chip } from "@/components/kit";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
+import { formularies, getFormulary } from "@/lib/formulary";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({ meta: [
@@ -34,7 +35,8 @@ function Profile() {
             <label className="block">Profession<select className={sel} value={state.settings.profession} onChange={(e) => set("profession", e.target.value)}>{professions.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
             <label className="block">Role<Input className="mt-1 font-normal" value={state.settings.role} onChange={(e) => set("role", e.target.value)} /></label>
             <label className="block">Region<select className={sel} value={state.settings.region} onChange={(e) => set("region", e.target.value)}>{["North West", "North East and Yorkshire", "Midlands", "East of England", "London", "South East", "South West"].map((r) => <option key={r}>{r}</option>)}</select></label>
-            <label className="block">ICB / organisation<Input className="mt-1 font-normal" value={state.settings.organisation} onChange={(e) => set("organisation", e.target.value)} /><span className="text-xs font-normal text-muted-foreground">Used later for local formulary integration.</span></label>
+            <label className="block">ICB / organisation<Input className="mt-1 font-normal" value={state.settings.organisation} onChange={(e) => set("organisation", e.target.value)} /><span className="text-xs font-normal text-muted-foreground">Confirm your ICB; no real local formulary integration is connected.</span></label>
+            <label className="block">Formulary configuration<select aria-label="Formulary configuration" className={sel} value={state.formularyId} onChange={e=>update(s=>({...s,formularyId:e.target.value}))}>{formularies.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select></label><p className="text-xs font-normal text-muted-foreground">{getFormulary(state.formularyId).version} · Date checked {getFormulary(state.formularyId).checked} · Direct source {getFormulary(state.formularyId).url??'not configured'}. Demo choices are illustrative, not ICB recommendations.</p>
             <label className="block">Preferred advisor<select className={sel} value={state.settings.advisor} onChange={(e) => set("advisor", e.target.value)}><option value="coach">Start with AI Coach</option><option value="consultant">Start with AI Consultant</option><option value="human">Human advisor ({professions.find((p) => p.id === state.settings.profession)?.advisorTitle})</option></select></label>
           </div>
         </Panel>

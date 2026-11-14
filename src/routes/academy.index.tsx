@@ -1,0 +1,3 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { Academy } from "@/components/Academy";
+export const Route=createFileRoute('/academy/')({head:()=>({meta:[{title:'Hypertension Prescribing Academy – Flexylen'},{name:'description',content:'Seventeen fictional UK hypertension encounters, curated evidence and safety-gated simulated prescribing.'},{property:'og:title',content:'Hypertension Prescribing Academy – Flexylen'},{property:'og:description',content:'Assess, prescribe, monitor, escalate, evidence and reflect in a training-only academy.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}]}),component:Academy});

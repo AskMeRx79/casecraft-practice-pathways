@@ -8,6 +8,8 @@ import { Button } from "./ui/button";
 import { cn } from "@/lib/utils";
 import { MonographSheet } from "./MonographSheet";
 import { EvidenceCard } from "./GlossCard";
+import { academyResources, guidelineContext } from "@/lib/academy-resources";
+import { ResourceCard } from "./AcademyResources";
 
 export function SourceDetail({ source, context }: { source: EvidenceSource; context?: string }) {
   const { online } = useApp();
@@ -31,6 +33,7 @@ export function SourceDetail({ source, context }: { source: EvidenceSource; cont
           {source.status === "archived" && <p className="text-xs font-semibold text-destructive">Archived content — retained for audit only. Do not use in practice.</p>}
         </>
       )}
+      {source.url&&<Button asChild variant="outline"><a href={source.url} target="_blank" rel="noopener noreferrer">Verified source destination</a></Button>}<p className="text-xs text-muted-foreground">Prototype summaries require educator clinical review; legacy references without links are unverified placeholders.</p>
       {context && <p className="text-xs text-muted-foreground">Opening recorded for: {context}</p>}
     </div>
   );
@@ -52,7 +55,7 @@ export function EvidenceDrawer({ open, onOpenChange, highlight = [], context, dr
           <SheetTitle className="flex items-center gap-2 font-display text-navy"><BookOpen className="size-5 text-primary" /> Evidence drawer</SheetTitle>
           <SheetDescription>Sources most relevant to this step appear first. Each opening is recorded in your learning log.</SheetDescription>
         </SheetHeader>
-        <div className="px-4 pb-6">
+        <div className="px-4 pb-6"><p className="mb-4 text-xs text-muted-foreground">{guidelineContext}</p><div className="mb-4 space-y-4">{academyResources.filter(r=>highlight.includes(r.id)||r.cases.some(id=>context&&context===({"pregnancy-26":"26 Weeks: BP and Maternal Red Flags","supply-shortage":"Preferred Product, No National Supply","carehome-dysphagia":"Dysphagia: Can We Crush This?"} as Record<string,string>)[id])).slice(0,5).map(r=><ResourceCard key={r.id} resource={r}/>)}</div>
           <div className="mb-4 flex flex-wrap gap-2">{drugs.map(id => <Button key={id} variant="outline" size="sm" onClick={() => setDrug(id)}><Pill /> {id} monograph</Button>)}</div>
           {active ? (
             <>
