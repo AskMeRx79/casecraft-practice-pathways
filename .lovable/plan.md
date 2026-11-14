@@ -17,7 +17,7 @@
 - Include a persistent context note: NICE NG136 is the primary UK adult pathway; pregnancy and CKD require their relevant guidance, and specialist statements or trial targets must not silently replace NICE.
 - Add a saved interactive Journal Club for PATHWAY-2, SPRINT and OPTIMISE: PICO, absolute versus relative effects, harms, eligibility, case transfer, NICE comparison and a committed prescribing conclusion with pre-authored appraisal feedback.
 
-### 3. Fourteen progressive fictional encounters
+### 3. Seventeen progressive fictional encounters
 Retain cases 1–4 and add all ten requested scenarios:
 5. First prescription after confirmed hypertension.
 6. Hypertension under 40 and secondary-cause evaluation.
@@ -29,6 +29,9 @@ Retain cases 1–4 and add all ten requested scenarios:
 12. Resistant hypertension with CKD/diabetes.
 13. Amlodipine oedema and intolerance.
 14. Albuminuric CKD and hypertension.
+15. A fictional national supply shortage: verify product, stock, days remaining, MSN/MST and SSP applicability; justify a licensed suitable alternative or timely verification/escalation without assuming equivalence or legal substitution authority.
+16. New sustained BP at 26 weeks pregnant: investigate pre-eclampsia, maternal/fetal red flags and obstetric involvement; include a chronic-ACE-inhibitor variant and pregnancy-specific NG133 escalation.
+17. Care-home dysphagia after stroke: SALT assessment, thin-liquid/aspiration risk, capacity/consent, modified-release restrictions, licensed alternatives, prescriber directions, MAR/care-plan records and postural/falls assessment.
 
 - Each encounter starts with limited referral information and reveals history, examination, BP confirmation, medicines, allergies, pregnancy considerations, renal/electrolyte results, adherence, interactions and local-formulary status only when requested.
 - Require case-specific information before committing a plan; preserve immutable information-at-decision records.
@@ -43,6 +46,15 @@ Retain cases 1–4 and add all ten requested scenarios:
 - Assess **assessment, prescribing choice, dose/formulation, safety checks, monitoring, counselling, documentation and escalation separately**. Explicit case-specific criteria and critical omissions determine feedback; ticking boxes or merely entering text will not establish a safe plan.
 - Safety-critical failures always block a pass, regardless of aggregate score. Explain omissions against linked evidence, allow correction and repeat attempts, and retain attempt history.
 - Use exact training doses only where source-supported and case-appropriate; otherwise require current SmPC/BNF/local-policy and educator verification. Automated rubric success is not educator dose approval or independent-prescribing certification.
+
+### ICB-aware formulary and supply coach
+- Confirm/change ICB in Settings; show region, current ICB, configured status, source/version and date checked in prescribing encounters.
+- Use a configurable per-ICB model with explicitly illustrative demo entries and unconfigured/unverified states. No live integration or invented real preferences.
+- A pre-authored Socratic coach interrupts a non-preferred choice to request reasoning, not automatic rejection. Record structured exceptions: clinical reason, availability evidence, risk-benefit, patient discussion, monitoring and prescriber/supervisor documentation.
+- Score clinically justified departures positively. Apply precedence: immediate safety, patient suitability, verified supply availability, clinical guidance, then local preference. AI explanations cannot override deterministic gates.
+- New hard gates block unavailable-product continuity failures, unsuitable substitutes, ACEi/ARB in pregnancy, missed pre-eclampsia escalation, unsupported modified-release crushing, unassessed thin liquids, unlawful covert administration and omitted falls/postural assessment.
+- Cache timestamped FICTIONAL TRAINING DATA supply bulletins and dated demo formulary records; real stock/formulary verification is online-only. Disputed exceptions can enter the existing local-demo mentor queue, never masquerading as real sign-off.
+- Add Formulary & Supply and Administration & Frailty development domains and 3D-style maternal, medicine-supply and swallowing illustrations/placeholders.
 
 ### 5. Development, reflection and offline use
 - Add a Prescriber Development Map covering all 13 requested domains, linked cases, performance and educational feedback.
@@ -65,6 +77,7 @@ Retain cases 1–4 and add all ten requested scenarios:
 - Update offline pack composition and architecture documentation without changing the guarded published-only worker policy.
 
 ## Verification
-- Add concrete rule tests for 14-case retention, progressive unlocks, educator access, severe BP triage, pregnancy/ACE safety, potassium/renal exclusions, timing requirements, critical-failure blocking and independent saved attempts.
+- Add concrete rule tests for 17-case retention, progressive unlocks, educator access, severe BP triage, pregnancy/ACE safety, potassium/renal exclusions, timing requirements, critical-failure blocking and independent saved attempts.
+- Test safe, unsafe and justified-exception paths for supply, pregnancy and dysphagia, plus the formulary coach intervention.
 - Exercise a safe prescription, unsafe submission, remediation, no-prescription outcome, high-risk referral, resource filtering, Journal Club save and Passport read-back through the browser.
 - Check desktop/mobile layouts, working source destinations, persistence after reload, existing tests and current error logs before completion.
