@@ -24,18 +24,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   const queued = state.events.filter((e) => !e.synced).length;
 
   return (
-    <div className="min-h-screen">
+    <div className="flex min-h-screen flex-col">
       <div className="px-3 pt-3 sm:px-5">
         <header className="navy-band mx-auto max-w-7xl rounded-3xl px-4 py-3 sm:px-6">
           <div className="flex flex-wrap items-center gap-3">
             <Link to="/" className="flex items-center gap-2">
-              <span className="flex size-9 items-center justify-center rounded-full bg-primary font-display text-lg font-extrabold text-primary-foreground">F</span>
+              <span className="flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground"><svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" /><path d="M5.5 12h3l1.5-3 2.5 6 1.5-3h4.5" /></svg></span>
               <span className="font-display font-extrabold leading-tight">Flexylen<span className="block text-xs font-semibold text-navy-muted">PracticeLab</span></span>
             </Link>
             <div className="ml-auto flex flex-wrap items-center gap-2 text-xs">
               <button
                 onClick={() => update((s) => ({ ...s, forceOffline: !s.forceOffline }))}
-                className={cn("flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold", online ? "bg-navy-foreground/10" : "bg-destructive text-destructive-foreground")}
+                className={cn("flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold", online ? "bg-navy-foreground/10" : "bg-primary text-primary-foreground")}
                 aria-label={online ? "Online – click to simulate offline" : "Offline – click to go back online"}
                 title="Toggle simulated offline mode"
               >
@@ -64,7 +64,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {nav.map((n) => {
               const active = n.to === "/" ? path === "/" : path.startsWith(n.to);
               return (
-                <Link key={n.to} to={n.to} className={cn("flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors", active ? "bg-primary text-primary-foreground" : "text-navy-muted hover:bg-navy-foreground/10 hover:text-navy-foreground")}>
+                <Link key={n.to} to={n.to} className={cn("flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors", active ? "bg-primary text-primary-foreground shadow" : "text-navy-muted hover:bg-navy-foreground/10 hover:text-navy-foreground")}>
                   <n.icon className="size-4" /> {n.label}
                 </Link>
               );
@@ -74,14 +74,17 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
       {!online && (
         <div className="mx-auto mt-3 max-w-7xl px-3 sm:px-5">
-          <div className="rounded-xl border border-destructive/30 bg-destructive-soft px-4 py-2 text-sm text-destructive" role="status">
+          <div className="flex items-start gap-2 rounded-2xl border border-primary/30 bg-primary-soft px-4 py-2.5 text-sm text-navy" role="status"><WifiOff className="mt-0.5 size-4 shrink-0 text-primary" />
             You're offline. Downloaded cases, quick references, quizzes and reflections still work; progress is queued and will sync when you reconnect. Live AI Advisor, current evidence lookup and human advisor messaging are paused.
           </div>
         </div>
       )}
-      <main className="mx-auto max-w-7xl px-3 py-6 sm:px-5 sm:py-8">{children}</main>
-      <footer className="mx-auto max-w-7xl px-5 pb-8 text-xs text-muted-foreground">
-        Flexylen PracticeLab prototype · Educational support, not a substitute for clinical judgement · All cases fictional · Human advisors do not provide emergency clinical support.
+      <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-6 sm:px-5 sm:py-8">{children}</main>
+      <footer className="mt-10 bg-navy-deep text-navy-foreground">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-xs">
+          <span className="font-display text-sm font-extrabold">Flexylen PracticeLab</span>
+          <span className="text-navy-muted">Educational support, not a substitute for clinical judgement · All cases fictional · Human advisors do not provide emergency clinical support.</span>
+        </div>
       </footer>
     </div>
   );

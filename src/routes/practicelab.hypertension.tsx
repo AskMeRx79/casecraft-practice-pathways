@@ -65,7 +65,7 @@ function CasePage() {
       <div className="mb-5 flex flex-wrap items-start justify-between gap-4 fade-up">
         <div>
           <div className="flex flex-wrap gap-1.5"><Chip tone="alert">Fictional case</Chip><Chip tone="primary">PracticeLab · {C.minutes} min</Chip></div>
-          <h1 className="mt-2 text-2xl font-extrabold sm:text-3xl">{C.title}</h1>
+          <h1 className="mt-3 text-3xl font-extrabold sm:text-4xl">{C.title}</h1>
           <SafetyNote className="mt-1" />
         </div>
         <div className="flex flex-wrap gap-2">
@@ -142,8 +142,8 @@ function CasePage() {
 
           {shownDecision && (
             <section className={cn("card-surface border-2 p-5 fade-up", justCommitted ? "border-border" : "border-primary")} key={shownDecision.id}>
-              <p className="text-xs font-bold uppercase tracking-widest text-primary">What would you do next?</p>
-              <h2 className="mt-1 text-lg font-extrabold">{shownDecision.prompt}</h2>
+              <p className="section-bar">What would you do next?</p>
+              <h2 className="mt-3 text-lg font-extrabold">{shownDecision.prompt}</h2>
               <p className="text-sm text-muted-foreground">{shownDecision.context}</p>
               <div className="mt-4 space-y-2" role="radiogroup">
                 {shownDecision.options.map((o) => {
@@ -227,8 +227,8 @@ function Debrief({ onRestart }: { onRestart: () => void }) {
   const unsafe = results.filter((r) => r.o?.quality === "unsafe").length;
   return (
     <section className="card-surface p-5 fade-up">
-      <p className="text-xs font-bold uppercase tracking-widest text-primary">Structured debrief</p>
-      <h2 className="mt-1 text-xl font-extrabold">How your review went</h2>
+      <p className="section-bar">Structured debrief</p>
+      <h2 className="mt-3 text-xl font-extrabold">How your review went</h2>
       <div className="mt-4 space-y-2">
         {results.map(({ d, o }) => (
           <div key={d.id} className={cn("flex gap-3 rounded-xl border p-3", o?.quality === "unsafe" && "border-destructive/40 bg-destructive-soft")}>

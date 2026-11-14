@@ -6,7 +6,7 @@ import type { EvidenceSource, ReviewStatus } from "@/lib/data";
 
 export function Pictogram({ icon: Icon, tone = "primary", className }: { icon: LucideIcon; tone?: "primary" | "alert"; className?: string }) {
   return (
-    <span className={cn("pictogram", tone === "alert" && "bg-destructive-soft text-destructive", className)} aria-hidden>
+    <span className={cn("pictogram", tone === "alert" && "bg-destructive text-destructive-foreground shadow-none", className)} aria-hidden>
       <Icon className="size-5" />
     </span>
   );
@@ -18,7 +18,7 @@ export function Panel({ children, className, title, icon, action }: { children: 
       {title && (
         <header className="mb-4 flex items-center gap-3">
           {icon && <Pictogram icon={icon} />}
-          <h2 className="flex-1 text-base font-bold">{title}</h2>
+          <h2 className="flex-1 text-lg font-extrabold">{title}</h2>
           {action}
         </header>
       )}
@@ -31,8 +31,8 @@ export function PageHeader({ eyebrow, title, intro, children }: { eyebrow?: stri
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4 fade-up">
       <div className="max-w-2xl">
-        {eyebrow && <p className="text-xs font-bold uppercase tracking-widest text-primary">{eyebrow}</p>}
-        <h1 className="mt-1 text-2xl font-extrabold sm:text-3xl">{title}</h1>
+        {eyebrow && <p className="section-bar">{eyebrow}</p>}
+        <h1 className="mt-3 text-3xl font-extrabold sm:text-4xl">{title}</h1>
         {intro && <p className="mt-2 text-muted-foreground">{intro}</p>}
       </div>
       {children}
@@ -53,8 +53,8 @@ export function Chip({ children, tone = "default" }: { children: ReactNode; tone
     default: "bg-muted text-muted-foreground",
     primary: "bg-primary-soft text-primary",
     alert: "bg-destructive-soft text-destructive",
-    warn: "bg-warning-soft text-warning",
-    ok: "bg-success-soft text-success",
+    warn: "bg-warning-soft text-navy",
+    ok: "bg-primary-soft text-primary ring-1 ring-primary/20",
     navy: "bg-navy text-navy-foreground",
   };
   return <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold", tones[tone])}>{children}</span>;
@@ -87,9 +87,9 @@ export function SafetyNote({ className }: { className?: string }) {
 
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: string }) {
   return (
-    <div className="rounded-xl border bg-card p-4">
+    <div className="rounded-2xl border bg-card p-4 shadow-sm">
       <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className="mt-1 font-display text-2xl font-extrabold text-navy">{value}</p>
+      <p className="mt-1 font-display text-3xl font-extrabold text-navy">{value}</p>
       {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
     </div>
   );

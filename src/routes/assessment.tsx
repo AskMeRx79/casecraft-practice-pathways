@@ -40,7 +40,7 @@ function Assessment() {
     <div className="mx-auto max-w-2xl">
       <Panel>
         <div className="text-center">
-          <p className="text-xs font-bold uppercase tracking-widest text-primary">Assessment result</p>
+          <p className="section-bar">Assessment result</p>
           <p className="mt-2 font-display text-5xl font-extrabold text-navy">{Math.round(result.pct * 100)}%</p>
           <p className="mt-1 text-muted-foreground">{result.correct} of {result.total} correct · pass mark {PASS_THRESHOLD * 100}%</p>
           <div className="mt-3">{result.passed ? <Chip tone="ok">Passed – saved to Skills Passport</Chip> : <Chip tone="alert">Not yet passed</Chip>}</div>
