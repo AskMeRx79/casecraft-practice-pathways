@@ -61,6 +61,7 @@ function LearnerHome() {
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-3 border-y py-4"><div><h2 className="text-xl font-bold">Hypertension Prescribing Academy</h2><p className="text-sm text-muted-foreground">17 fictional encounters · Assess · Prescribe · Monitor · Escalate · Evidence · Reflect</p></div><Button asChild><Link to="/academy">Open academy<ArrowRight/></Link></Button></div>
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
         <Panel title="Skills Passport" icon={Award} action={<Link to="/passport" className="text-xs font-semibold text-primary">View</Link>}>
           <ul className="space-y-2.5">{competencies.map((c) => <li key={c.id}><div className="mb-1 flex justify-between text-xs"><span className="font-semibold text-navy">{c.name}</span><span className="text-muted-foreground">{scores[c.id].score}%</span></div><Bar value={scores[c.id].score} label={c.name} /></li>)}</ul>

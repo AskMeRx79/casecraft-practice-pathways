@@ -21,6 +21,7 @@ export function competencyScores(state: AppState) {
   if (state.reflection.learned) add("documentation", 10);
   for (const c of hypertensionCases) {
     const p = state.cases[c.id]; if (!p) continue;
+    if(c.id!=="foundation"&&c.id!=="intermediate"&&c.id!=="advanced"&&c.id!=="complex")continue;
     for (const d of c.decisions) { const o = d.options.find(o => o.id === p.decisions[d.id]); if (o?.quality === "best") c.competencies.forEach(id => add(id, 5)); }
   }
   const map:Record<string,string>={assessment:'Assessment',reasoning:'Prescribing choice',pharmacology:'Dose / formulation',monitoring:'Monitoring',safety:'Safety checks',documentation:'Documentation','formulary-supply':'Formulary & Supply','administration-frailty':'Administration & Frailty'};
