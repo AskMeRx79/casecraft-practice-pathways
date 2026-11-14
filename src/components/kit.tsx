@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { ShieldAlert, BookMarked, FileText, HardDriveDownload, Globe } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { EvidenceSource, ReviewStatus } from "@/lib/data";
+import { GlossCard } from "./GlossCard";
 
 export function Pictogram({ icon: Icon, tone = "primary", className }: { icon: LucideIcon; tone?: "primary" | "alert"; className?: string }) {
   return (
@@ -14,7 +15,7 @@ export function Pictogram({ icon: Icon, tone = "primary", className }: { icon: L
 
 export function Panel({ children, className, title, icon, action }: { children: ReactNode; className?: string; title?: string; icon?: LucideIcon; action?: ReactNode }) {
   return (
-    <section className={cn("card-surface p-5 fade-up", className)}>
+    <GlossCard className={cn("fade-up", className)}>
       {title && (
         <header className="mb-4 flex items-center gap-3">
           {icon && <Pictogram icon={icon} />}
@@ -23,7 +24,7 @@ export function Panel({ children, className, title, icon, action }: { children: 
         </header>
       )}
       {children}
-    </section>
+    </GlossCard>
   );
 }
 
@@ -40,10 +41,10 @@ export function PageHeader({ eyebrow, title, intro, children }: { eyebrow?: stri
   );
 }
 
-export function Bar({ value, tone = "primary", label }: { value: number; tone?: "primary" | "muted"; label?: string }) {
+export function Bar({ value, tone = "primary", label }: { value: number; tone?: "primary" | "muted" | "success"; label?: string }) {
   return (
     <div className="h-2 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
-      <div className={cn("h-full rounded-full transition-all duration-700", tone === "primary" ? "bg-primary" : "bg-navy-muted")} style={{ width: `${Math.min(100, value)}%` }} />
+      <div className={cn("h-full rounded-full transition-all duration-700", tone === "success" ? "bg-success" : tone === "primary" ? "bg-primary" : "bg-navy-muted")} style={{ width: `${Math.min(100, value)}%` }} />
     </div>
   );
 }
@@ -54,14 +55,14 @@ export function Chip({ children, tone = "default" }: { children: ReactNode; tone
     primary: "bg-primary-soft text-primary",
     alert: "bg-destructive-soft text-destructive",
     warn: "bg-warning-soft text-navy",
-    ok: "bg-primary-soft text-primary ring-1 ring-primary/20",
+    ok: "bg-success-soft text-success-strong ring-1 ring-success/20",
     navy: "bg-navy text-navy-foreground",
   };
   return <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold", tones[tone])}>{children}</span>;
 }
 
 export function StatusChip({ status }: { status: ReviewStatus }) {
-  if (status === "current") return <Chip tone="ok">Current</Chip>;
+  if (status === "current") return <Chip tone="primary">Current</Chip>;
   if (status === "review_due") return <Chip tone="warn">Review due</Chip>;
   return <Chip>Archived</Chip>;
 }
@@ -73,7 +74,7 @@ export function KindChip({ source }: { source: EvidenceSource }) {
 }
 
 export function OfflineChip({ available }: { available: boolean }) {
-  return available ? <Chip tone="ok"><HardDriveDownload className="size-3" /> Offline</Chip> : <Chip>Online only</Chip>;
+  return available ? <Chip tone="primary"><HardDriveDownload className="size-3" /> Offline</Chip> : <Chip>Online only</Chip>;
 }
 
 export function SafetyNote({ className }: { className?: string }) {

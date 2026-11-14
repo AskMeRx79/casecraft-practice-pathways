@@ -33,3 +33,6 @@ use the editor.
 - Prototype state lives in one client store (`src/lib/store.tsx`) persisted to IndexedDB, with a local sync-event queue flushed when online; no backend yet, so this is the single place to swap in a real API.
 - Seeded content and entities live in `src/lib/data.ts`; all cases must be fictional and never contain patient-identifiable data.
 - tsconfig has `noUncheckedIndexedAccess`/`exactOptionalPropertyTypes` off to keep prototype code concise.
+- Pathway consultations share one case runner with per-case progress and immutable decision-time information records in the central store, so cases never overwrite each other.
+- Monographs use modular MISTIME records with review metadata and a shared Quick View/Deep Dive renderer, keeping reference entry points consistent.
+- Only the guarded offline wrapper registers the generated PWA worker on published, non-preview origins; HTML is network-first to avoid stale previews.
