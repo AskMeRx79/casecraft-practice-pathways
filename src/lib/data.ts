@@ -196,7 +196,7 @@ export const cohort = [
 ];
 
 export const modulePacks = [
-  { id: "pack-htn", title: "Hypertension Medication Review", sizeMb: 18.4, contents: "Case, images, 4 quick references, assessment, reflection" },
+  { id: "pack-htn", title: "Hypertension pathway", sizeMb: 18.4, contents: "4 cases, images, 6 MISTIME monographs, quick references, questions, source metadata and reflection" },
   { id: "pack-ckd", title: "CKD & medicines (coming soon)", sizeMb: 14.1, contents: "Pre-release" },
 ];
 
