@@ -36,3 +36,7 @@ use the editor.
 - Pathway consultations share one case runner with per-case progress and immutable decision-time information records in the central store, so cases never overwrite each other.
 - Monographs use modular MISTIME records with review metadata and a shared Quick View/Deep Dive renderer, keeping reference entry points consistent.
 - Only the guarded offline wrapper registers the generated PWA worker on published, non-preview origins; HTML is network-first to avoid stale previews.
+
+- Academy encounters extend the seeded case bank through a browser-safe content module; pure deterministic prescribing rules gate safe completion, and neither AI text nor educator-preview role toggles can override critical failures.
+- Prescription drafts, immutable attempts and journal appraisals persist in the existing central IndexedDB store, preserving device-local prototype boundaries.
+- Curated resources retain verification/access metadata, and ICB preferences are configurable demo/unconfigured records; live formulary and supply verification must never be implied.

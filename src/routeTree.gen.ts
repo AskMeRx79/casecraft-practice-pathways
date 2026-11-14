@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AcademyRouteImport } from './routes/academy'
 import { Route as AdvisorRouteImport } from './routes/advisor'
 import { Route as AssessmentRouteImport } from './routes/assessment'
 import { Route as CpdRouteImport } from './routes/cpd'
@@ -19,6 +20,10 @@ import { Route as MissionsRouteImport } from './routes/missions'
 import { Route as MonographsRouteImport } from './routes/monographs'
 import { Route as PassportRouteImport } from './routes/passport'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as AcademyIndexRouteImport } from './routes/academy.index'
+import { Route as AcademyChallengeRouteImport } from './routes/academy.challenge'
+import { Route as AcademyEvidenceRouteImport } from './routes/academy.evidence'
+import { Route as AcademyJournalClubRouteImport } from './routes/academy.journal-club'
 import { Route as MonographsIndexRouteImport } from './routes/monographs.index'
 import { Route as MonographsDrugIdRouteImport } from './routes/monographs.$drugId'
 import { Route as PracticelabIndexRouteImport } from './routes/practicelab.index'
@@ -29,6 +34,11 @@ import { Route as PracticelabHypertensionCaseIdRouteImport } from './routes/prac
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AcademyRoute = AcademyRouteImport.update({
+  id: '/academy',
+  path: '/academy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdvisorRoute = AdvisorRouteImport.update({
@@ -76,6 +86,26 @@ const ProfileRoute = ProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AcademyIndexRoute = AcademyIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AcademyRoute,
+} as any)
+const AcademyChallengeRoute = AcademyChallengeRouteImport.update({
+  id: '/challenge',
+  path: '/challenge',
+  getParentRoute: () => AcademyRoute,
+} as any)
+const AcademyEvidenceRoute = AcademyEvidenceRouteImport.update({
+  id: '/evidence',
+  path: '/evidence',
+  getParentRoute: () => AcademyRoute,
+} as any)
+const AcademyJournalClubRoute = AcademyJournalClubRouteImport.update({
+  id: '/journal-club',
+  path: '/journal-club',
+  getParentRoute: () => AcademyRoute,
+} as any)
 const MonographsIndexRoute = MonographsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -111,6 +141,7 @@ const PracticelabHypertensionCaseIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/academy': typeof AcademyRouteWithChildren
   '/advisor': typeof AdvisorRoute
   '/assessment': typeof AssessmentRoute
   '/cpd': typeof CpdRoute
@@ -120,8 +151,12 @@ export interface FileRoutesByFullPath {
   '/monographs': typeof MonographsRouteWithChildren
   '/passport': typeof PassportRoute
   '/profile': typeof ProfileRoute
+  '/academy/challenge': typeof AcademyChallengeRoute
+  '/academy/evidence': typeof AcademyEvidenceRoute
+  '/academy/journal-club': typeof AcademyJournalClubRoute
   '/monographs/$drugId': typeof MonographsDrugIdRoute
   '/practicelab/hypertension': typeof PracticelabHypertensionRouteWithChildren
+  '/academy/': typeof AcademyIndexRoute
   '/monographs/': typeof MonographsIndexRoute
   '/practicelab/': typeof PracticelabIndexRoute
   '/practicelab/hypertension/$caseId': typeof PracticelabHypertensionCaseIdRoute
@@ -137,7 +172,11 @@ export interface FileRoutesByTo {
   '/missions': typeof MissionsRoute
   '/passport': typeof PassportRoute
   '/profile': typeof ProfileRoute
+  '/academy/challenge': typeof AcademyChallengeRoute
+  '/academy/evidence': typeof AcademyEvidenceRoute
+  '/academy/journal-club': typeof AcademyJournalClubRoute
   '/monographs/$drugId': typeof MonographsDrugIdRoute
+  '/academy': typeof AcademyIndexRoute
   '/monographs': typeof MonographsIndexRoute
   '/practicelab': typeof PracticelabIndexRoute
   '/practicelab/hypertension/$caseId': typeof PracticelabHypertensionCaseIdRoute
@@ -146,6 +185,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/academy': typeof AcademyRouteWithChildren
   '/advisor': typeof AdvisorRoute
   '/assessment': typeof AssessmentRoute
   '/cpd': typeof CpdRoute
@@ -155,8 +195,12 @@ export interface FileRoutesById {
   '/monographs': typeof MonographsRouteWithChildren
   '/passport': typeof PassportRoute
   '/profile': typeof ProfileRoute
+  '/academy/challenge': typeof AcademyChallengeRoute
+  '/academy/evidence': typeof AcademyEvidenceRoute
+  '/academy/journal-club': typeof AcademyJournalClubRoute
   '/monographs/$drugId': typeof MonographsDrugIdRoute
   '/practicelab/hypertension': typeof PracticelabHypertensionRouteWithChildren
+  '/academy/': typeof AcademyIndexRoute
   '/monographs/': typeof MonographsIndexRoute
   '/practicelab/': typeof PracticelabIndexRoute
   '/practicelab/hypertension/$caseId': typeof PracticelabHypertensionCaseIdRoute
@@ -166,6 +210,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/academy'
     | '/advisor'
     | '/assessment'
     | '/cpd'
@@ -175,8 +220,12 @@ export interface FileRouteTypes {
     | '/monographs'
     | '/passport'
     | '/profile'
+    | '/academy/challenge'
+    | '/academy/evidence'
+    | '/academy/journal-club'
     | '/monographs/$drugId'
     | '/practicelab/hypertension'
+    | '/academy/'
     | '/monographs/'
     | '/practicelab/'
     | '/practicelab/hypertension/$caseId'
@@ -192,7 +241,11 @@ export interface FileRouteTypes {
     | '/missions'
     | '/passport'
     | '/profile'
+    | '/academy/challenge'
+    | '/academy/evidence'
+    | '/academy/journal-club'
     | '/monographs/$drugId'
+    | '/academy'
     | '/monographs'
     | '/practicelab'
     | '/practicelab/hypertension/$caseId'
@@ -200,6 +253,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/academy'
     | '/advisor'
     | '/assessment'
     | '/cpd'
@@ -209,8 +263,12 @@ export interface FileRouteTypes {
     | '/monographs'
     | '/passport'
     | '/profile'
+    | '/academy/challenge'
+    | '/academy/evidence'
+    | '/academy/journal-club'
     | '/monographs/$drugId'
     | '/practicelab/hypertension'
+    | '/academy/'
     | '/monographs/'
     | '/practicelab/'
     | '/practicelab/hypertension/$caseId'
@@ -219,6 +277,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AcademyRoute: typeof AcademyRouteWithChildren
   AdvisorRoute: typeof AdvisorRoute
   AssessmentRoute: typeof AssessmentRoute
   CpdRoute: typeof CpdRoute
@@ -239,6 +298,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/academy': {
+      id: '/academy'
+      path: '/academy'
+      fullPath: '/academy'
+      preLoaderRoute: typeof AcademyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/advisor': {
@@ -304,6 +370,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/academy/': {
+      id: '/academy/'
+      path: '/'
+      fullPath: '/academy/'
+      preLoaderRoute: typeof AcademyIndexRouteImport
+      parentRoute: typeof AcademyRoute
+    }
+    '/academy/challenge': {
+      id: '/academy/challenge'
+      path: '/challenge'
+      fullPath: '/academy/challenge'
+      preLoaderRoute: typeof AcademyChallengeRouteImport
+      parentRoute: typeof AcademyRoute
+    }
+    '/academy/evidence': {
+      id: '/academy/evidence'
+      path: '/evidence'
+      fullPath: '/academy/evidence'
+      preLoaderRoute: typeof AcademyEvidenceRouteImport
+      parentRoute: typeof AcademyRoute
+    }
+    '/academy/journal-club': {
+      id: '/academy/journal-club'
+      path: '/journal-club'
+      fullPath: '/academy/journal-club'
+      preLoaderRoute: typeof AcademyJournalClubRouteImport
+      parentRoute: typeof AcademyRoute
+    }
     '/monographs/': {
       id: '/monographs/'
       path: '/'
@@ -349,6 +443,23 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AcademyRouteChildren {
+  AcademyChallengeRoute: typeof AcademyChallengeRoute
+  AcademyEvidenceRoute: typeof AcademyEvidenceRoute
+  AcademyJournalClubRoute: typeof AcademyJournalClubRoute
+  AcademyIndexRoute: typeof AcademyIndexRoute
+}
+
+const AcademyRouteChildren: AcademyRouteChildren = {
+  AcademyChallengeRoute: AcademyChallengeRoute,
+  AcademyEvidenceRoute: AcademyEvidenceRoute,
+  AcademyJournalClubRoute: AcademyJournalClubRoute,
+  AcademyIndexRoute: AcademyIndexRoute,
+}
+
+const AcademyRouteWithChildren =
+  AcademyRoute._addFileChildren(AcademyRouteChildren)
+
 interface MonographsRouteChildren {
   MonographsDrugIdRoute: typeof MonographsDrugIdRoute
   MonographsIndexRoute: typeof MonographsIndexRoute
@@ -381,6 +492,7 @@ const PracticelabHypertensionRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AcademyRoute: AcademyRouteWithChildren,
   AdvisorRoute: AdvisorRoute,
   AssessmentRoute: AssessmentRoute,
   CpdRoute: CpdRoute,
