@@ -27,7 +27,7 @@ function Passport() {
   const s = competencyScores(state);
   const best = bestAttempt(state.attempts);
   const applied = missions.filter((m) => state.missions[m.id]?.status === "applied").length;
-  const reviews = state.threads.filter((t) => t.learner === "You" && t.status === "answered").length + 1;
+  const reviews = state.threads.filter((t) => t.learner === "You" && t.status === "answered").length;
   return (
     <div>
       <PageHeader eyebrow="Skills Passport" title="Hypertension Medication Review" intro="Assessed competence comes from cases, assessments, missions and clinician review. Confidence is your own rating — we keep them separate." />
@@ -39,7 +39,7 @@ function Passport() {
         <Stat label="Last assessed" value={<span className="text-lg">{best ? new Date(best.at).toLocaleDateString("en-GB") : "—"}</span>} />
       </div>
       <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
-        <Panel title="Competencies" icon={Award} action={<button className="text-xs font-semibold text-primary" onClick={() => setEditing(!editing)}>{editing ? "Done" : "Rate my confidence"}</button>}>
+        <section><header className="mb-4 flex items-center justify-between gap-3"><h2 className="text-xl font-bold">Competencies</h2><Button variant="ghost" size="sm" onClick={() => setEditing(!editing)}>{editing ? "Done" : "Rate my confidence"}</Button></header>
           <ul className="space-y-5">
             {competencies.map((c) => (
               <li key={c.id}><CompetencyCard achieved={s[c.id].score >= 80}>
@@ -55,7 +55,7 @@ function Passport() {
               </CompetencyCard></li>
             ))}
           </ul>
-        </Panel>
+        </section>
         <RecallCard />
       </div>
     </div>

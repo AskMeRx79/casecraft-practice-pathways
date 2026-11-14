@@ -10,6 +10,7 @@ export const emptyCaseProgress = (): CaseProgress => ({ revealed: [], decisions:
 export interface AppState {
   cases: Record<string, CaseProgress>;
   monographAnswers: Record<string, number>;
+  activeCaseId?: string;
   role: RoleId;
   forceOffline: boolean;
   revealed: string[];

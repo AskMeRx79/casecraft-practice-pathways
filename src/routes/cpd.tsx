@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { FileCheck2, Printer, Wand2, Award } from "lucide-react";
 import { toast } from "sonner";
-import { hypertensionCase, missions } from "@/lib/data";
+import { hypertensionCase, hypertensionCases, missions } from "@/lib/data";
 import { useApp, bestAttempt } from "@/lib/store";
 import { PageHeader, Panel, Chip, SafetyNote } from "@/components/kit";
 import { Button } from "@/components/ui/button";
@@ -28,18 +28,20 @@ const fields = [
 function CPD() {
   const { state, update } = useApp();
   const best = bestAttempt(state.attempts);
-  const mission = missions[0];
+  const current = hypertensionCases.find(c=>c.id===state.activeCaseId) ?? hypertensionCases[0];
+  const completedAt = state.cases[current.id]?.completedAt;
+  const mission = missions.find(m=>m.caseId===current.id) ?? missions[0];
   const ms = state.missions[mission.id];
   const accredited = false;
 
   const generate = () => {
-    const unsafe = hypertensionCase.decisions.filter((d) => d.options.find((o) => o.id === state.decisions[d.id])?.quality === "unsafe").length;
+    const unsafe = current.decisions.filter((d) => d.options.find((o) => o.id === state.cases[current.id]?.decisions[d.id])?.quality === "unsafe").length;
     update((s) => ({ ...s, reflection: {
-      learned: "Clinic BP alone can overstate control; home readings and postural symptoms changed my whole plan for David." + (unsafe ? " I initially chose an unsafe escalation and saw the falls consequence." : ""),
-      knowledge: "Updated: NICE HBPM target <135/85; tamsulosin as a cause of postural hypotension; NSAID + ACE inhibitor renal risk and 1–2 week U&E recheck.",
-      differently: "Ask every hypertension review patient about dizziness on standing, measure standing BP where appropriate and reconcile OTC/hospital-started medicines.",
+      learned: current.learning + (unsafe ? " I need to revisit the safety consequences of my decisions." : ""),
+      knowledge: current.outcomes.join("; "),
+      differently: `Apply ${current.outcomes[0].toLowerCase()} and document my reasoning in a supervised review.`,
       evidence: ms?.status === "applied" ? `Workplace mission applied: ${ms.impact}` : "Complete the postural symptoms workplace mission and record the impact.",
-    } }), { type: "reflection_generated", detail: hypertensionCase.title });
+    } }), { type: "reflection_generated", detail: current.title });
     toast.success("Draft reflection generated — edit it to make it yours.");
   };
 
@@ -60,7 +62,7 @@ function CPD() {
         <div className="space-y-5">
           <Panel title="Record details">
             <dl className="space-y-2 text-sm">
-              {[["Completion date", state.caseCompletedAt ? new Date(state.caseCompletedAt).toLocaleDateString("en-GB") : "Not completed"], ["Learning time", "45 min (case 25 · assessment 10 · reflection 10)"], ["Assessment score", best ? `${Math.round(best.pct * 100)}% ${best.passed ? "(pass)" : "(not passed)"}` : "Not attempted"], ["Linked case", hypertensionCase.title], ["Linked mission", `${mission.title} – ${ms?.status === "applied" ? "applied" : "pending"}`]].map(([k, v]) => (
+              {[["Completion date", completedAt ? new Date(completedAt).toLocaleDateString("en-GB") : "Not completed"], ["Estimated case time", `${current.minutes} minutes`], ["Assessment score", best ? `${Math.round(best.pct * 100)}% ${best.passed ? "(pass)" : "(not passed)"}` : "Not attempted"], ["Linked case", current.title], ["Linked mission", `${mission.title} – ${ms?.status === "applied" ? "applied" : "pending"}`]].map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-3 border-b pb-2 last:border-0"><dt className="text-muted-foreground">{k}</dt><dd className="text-right font-semibold text-navy">{v}</dd></div>
               ))}
             </dl>
@@ -69,12 +71,12 @@ function CPD() {
             <div className="navy-band p-5 text-center"><Award className="mx-auto size-8" /><p className="mt-1 font-display text-lg font-extrabold">Completion record</p><p className="text-xs text-navy-muted">Flexylen PracticeLab</p></div>
             <div className="p-5 text-center">
               <p className="text-sm text-muted-foreground">This records that</p><p className="font-display text-xl font-extrabold text-navy">Amara Okafor</p>
-              <p className="text-sm text-muted-foreground">completed</p><p className="font-semibold text-navy">{hypertensionCase.title}</p>
-              <p className="mt-2 text-xs text-muted-foreground">{state.caseCompletedAt ? new Date(state.caseCompletedAt).toLocaleDateString("en-GB", { dateStyle: "long" }) : "Pending completion"} · {best ? `${Math.round(best.pct * 100)}%` : "—"}</p>
+              <p className="text-sm text-muted-foreground">completed</p><p className="font-semibold text-navy">{current.title}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{completedAt ? new Date(completedAt).toLocaleDateString("en-GB", { dateStyle: "long" }) : "Pending completion"} · {best ? `${Math.round(best.pct * 100)}%` : "—"}</p>
               <div className="mt-3">{accredited ? <Chip tone="ok">Accredited</Chip> : <Chip tone="alert">Completion record – not formal accreditation</Chip>}</div>
             </div>
           </div>
-          <div className="flex gap-2"><Button variant="outline" onClick={() => window.print()} disabled={!state.caseCompletedAt}><Printer /> Print / save PDF</Button><Button asChild variant="ghost"><Link to="/passport">Skills Passport</Link></Button></div>
+          <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => window.print()} disabled={!completedAt}><Printer /> Print / save PDF</Button><Button asChild variant="ghost"><Link to="/passport">Skills Passport</Link></Button></div>
           <SafetyNote />
         </div>
       </div>

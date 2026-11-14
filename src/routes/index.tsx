@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Flame, FlaskConical, Target, HardDriveDownload, MessagesSquare, FileCheck2, Award } from "lucide-react";
-import { competencies, hypertensionCase, missions, modulePacks } from "@/lib/data";
-import { useApp, bestAttempt } from "@/lib/store";
+import { competencies, hypertensionCases, missions, modulePacks } from "@/lib/data";
+import { useApp, bestAttempt, emptyCaseProgress } from "@/lib/store";
 import { competencyScores } from "@/lib/passport";
 import { Bar, Chip, Panel, fmtDate } from "@/components/kit";
 import { Button } from "@/components/ui/button";
@@ -30,9 +30,10 @@ function Home() {
 function LearnerHome() {
   const { state, online } = useApp();
   const scores = competencyScores(state);
-  const decided = Object.keys(state.decisions).length;
-  const progress = state.caseCompletedAt ? 100 : Math.round(((state.revealed.length > 0 ? 1 : 0) + decided) / 4 * 100);
-  const mission = missions[0];
+  const current = hypertensionCases.find(c=>c.id===state.activeCaseId) ?? hypertensionCases.find(c=>!state.cases[c.id]?.completedAt) ?? hypertensionCases[0];
+  const cp = state.cases[current.id] ?? emptyCaseProgress();
+  const progress = Math.round(Object.keys(cp.decisions).length/current.decisions.length*100);
+  const mission = missions.find(m=>m.caseId===current.id) ?? missions[0];
   const ms = state.missions[mission.id];
   const best = bestAttempt(state.attempts);
   const hour = new Date().getHours();
@@ -48,13 +49,13 @@ function LearnerHome() {
         <img src={consult} alt="Pharmacist consultation (illustrative)" width={1280} height={768} className="absolute inset-0 h-full w-full object-cover" />
         <div className="hero-overlay absolute inset-0" />
         <div className="relative max-w-xl p-6 text-navy-foreground sm:p-10 [&_h2]:text-navy-foreground">
-          <p className="section-bar">{state.caseCompletedAt ? "Case completed" : state.revealed.length ? "Continue current case" : "Recommended PracticeLab case"}</p>
-          <h2 className="mt-3 text-3xl font-extrabold sm:text-4xl">{hypertensionCase.title}</h2>
-          <p className="mt-1 text-navy-muted">David, 62 · fictional · {hypertensionCase.minutes} min · works offline</p>
+          <p className="section-bar">{cp.completedAt ? "Case completed" : cp.revealed.length ? "Continue current case" : "Recommended PracticeLab case"}</p>
+          <h2 className="mt-3 text-3xl font-extrabold sm:text-4xl">{current.title}</h2>
+          <p className="mt-1 text-navy-muted">{current.complexity} · fictional · {current.minutes} min</p>
           <div className="mt-4 max-w-sm"><Bar value={progress} label="Case progress" /><p className="mt-1 text-xs text-navy-muted">{progress}% complete</p></div>
           <div className="mt-5 flex flex-wrap gap-2">
-            <Button asChild size="lg"><Link to="/practicelab/hypertension">{state.caseCompletedAt ? "Review case" : state.revealed.length ? "Continue" : "Start case"} <ArrowRight /></Link></Button>
-            {state.caseCompletedAt && <Button asChild variant="onNavy" size="lg"><Link to="/assessment">{best ? `Assessment: ${Math.round(best.pct * 100)}%` : "Take assessment"}</Link></Button>}
+            <Button asChild size="lg"><Link to="/practicelab/hypertension/$caseId" params={{caseId:current.id}}>{cp.completedAt ? "Review case" : cp.revealed.length ? "Continue" : "Start case"} <ArrowRight /></Link></Button>
+            {cp.completedAt && <Button asChild variant="onNavy" size="lg"><Link to="/assessment">{best ? `Assessment: ${Math.round(best.pct * 100)}%` : "Take assessment"}</Link></Button>}
           </div>
           <p className="mt-5 text-xs text-navy-muted">Educational support, not a substitute for clinical judgement. Fictional case.</p>
         </div>
@@ -75,8 +76,8 @@ function LearnerHome() {
         </Panel>
         <Panel title="Advisor availability" icon={MessagesSquare}>
           <ul className="space-y-2 text-sm">
-            <li className="flex justify-between"><span>AI Coach & Consultant</span>{online ? <Chip tone="ok">Available</Chip> : <Chip tone="warn">Offline hints</Chip>}</li>
-            <li className="flex justify-between"><span>Senior Clinical Pharmacist</span>{online ? <Chip tone="ok">~1 working day</Chip> : <Chip>Online only</Chip>}</li>
+            <li className="flex justify-between"><span>Coach & Consultant</span><Chip tone="primary">Pre-authored hints</Chip></li>
+            <li className="flex justify-between"><span>Human advisor queue</span>{online ? <Chip tone="primary">Local demo</Chip> : <Chip>Online only</Chip>}</li>
           </ul>
           <Button asChild variant="outline" size="sm" className="mt-3"><Link to="/advisor">Open Advisor</Link></Button>
         </Panel>

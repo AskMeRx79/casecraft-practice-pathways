@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { MessageCircle, Pill, Activity, FlaskConical, History, Leaf, BookOpen, LifeBuoy, ArrowRight, CheckCircle2, AlertTriangle, RotateCcw } from "lucide-react";
 import { type PathwayCase, type ActionCategory, canCommitDecision, pathwayHint, competencies, hypertensionCases } from "@/lib/data";
@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 const categories:{label:string;id:ActionCategory;icon:typeof Pill}[]=[{label:"Ask",id:"Ask",icon:MessageCircle},{label:"Medicines",id:"Check Medicines",icon:Pill},{label:"Observations",id:"Check Observations",icon:Activity},{label:"Results",id:"Check Results",icon:FlaskConical},{label:"History",id:"Review History",icon:History},{label:"Lifestyle",id:"Lifestyle",icon:Leaf}];
 export function CaseRunner({ c }: { c:PathwayCase }) {
  const {state,update}=useApp();const progress=state.cases[c.id]??emptyCaseProgress();const [category,setCategory]=useState<ActionCategory>("Ask");const [pick,setPick]=useState<string|null>(null);const [feedback,setFeedback]=useState<string|null>(null);const [evidence,setEvidence]=useState(false);const [advisor,setAdvisor]=useState(false);
+ useEffect(()=>{update(s=>s.activeCaseId===c.id?s:{...s,activeCaseId:c.id});},[c.id,update]);
  const pending=c.decisions.find(d=>!progress.decisions[d.id]);const current=c.decisions.find(d=>d.id===feedback)??pending;const done=!pending&&!feedback;const findings=c.actions.filter(a=>progress.revealed.includes(a.id));
  const change=(fn:(p:CaseProgress)=>CaseProgress,type?:string,detail?:string)=>update(s=>({...s,cases:{...s.cases,[c.id]:fn(s.cases[c.id]??emptyCaseProgress())}}),type?{type,detail:detail??c.title}:undefined);
  const reveal=(id:string)=>change(p=>({...p,revealed:p.revealed.includes(id)?p.revealed:[...p.revealed,id]}),"case_information",`${c.title}: ${id}`);

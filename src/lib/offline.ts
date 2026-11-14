@@ -22,5 +22,8 @@ export async function saveOfflinePack(id: string) {
  const cache=await caches.open("flexylen-packs-v1");
  const images=c ? [patientImages[id],ace] : [...Object.values(patientImages),ace];
  await cache.addAll(images.filter((u):u is string=>Boolean(u)));
+ const pages=await caches.open("flexylen-pages");
+ const paths=["/practicelab/hypertension", "/monographs", "/library", "/assessment", "/missions", "/passport", "/cpd", ...(c?[c]:hypertensionCases).map(c=>`/practicelab/hypertension/${c.id}`), ...drugMonographs.map(d=>`/monographs/${d.id}`)];
+ await Promise.all(paths.map(async path=>{const response=await fetch(path,{credentials:"same-origin"});if(!response.ok)throw new Error("Pack page unavailable");await pages.put(new Request(`${location.origin}${path}`),response);}));
  await cache.put(new Request(`${location.origin}/offline-content/${id}.json`),new Response(JSON.stringify({ cases:c?[c]:hypertensionCases,monographs:drugMonographs,evidence:evidenceSources }),{headers:{"Content-Type":"application/json"}}));
 }
