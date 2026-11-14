@@ -25,7 +25,7 @@ export function CaseRunner({ c }: { c:PathwayCase }) {
  const reveal=(id:string)=>change(p=>({...p,revealed:p.revealed.includes(id)?p.revealed:[...p.revealed,id]}),"case_information",`${c.title}: ${id}`);
  const commit=()=>{if(!pick||!pending||!canCommitDecision(pending,progress.revealed))return;const id=pick;change(p=>{const decisions={...p.decisions,[pending.id]:id};const complete=c.decisions.every(d=>Boolean(decisions[d.id]));return {...p,decisions,decisionRecords:[...p.decisionRecords,{decisionId:pending.id,optionId:id,sought:[...p.revealed],at:new Date().toISOString()}],...(complete?{completedAt:new Date().toISOString()}:{})};},"case_decision",`${c.title}: ${pending.id} → ${id}`);setFeedback(pending.id);setPick(null);};
  const nextCase=hypertensionCases[hypertensionCases.indexOf(c)+1];
-  const safeIds=new Set(hypertensionCases.filter(x=>scenarioFor(x.id)?state.prescribingAttempts.some(a=>a.caseId===x.id&&a.result.passed):x.decisions.every(d=>d.options.find(o=>o.id===state.cases[x.id]?.decisions[d.id])?.quality==="best")).map(x=>x.id));
+  const safeIds=new Set(hypertensionCases.filter((x,i)=>i>=4?state.prescribingAttempts.some(a=>a.caseId===x.id&&a.result.passed):x.decisions.every(d=>d.options.find(o=>o.id===state.cases[x.id]?.decisions[d.id])?.quality==="best")).map(x=>x.id));
   const allowed=hypertensionCases.indexOf(c)<4||academyUnlocked(hypertensionCases.indexOf(c),safeIds,hypertensionCases.map(x=>x.id),state.role!=="learner");
   const safeComplete=hypertensionCases.indexOf(c)>=4?state.prescribingAttempts.some(a=>a.caseId===c.id&&a.result.passed):c.decisions.every(d=>d.options.find(o=>o.id===progress.decisions[d.id])?.quality==="best");
   if(!hydrated)return <p className="py-8 text-muted-foreground">Loading saved encounter…</p>;
