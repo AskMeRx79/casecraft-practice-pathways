@@ -3,7 +3,7 @@ import { ArrowRight, Flame, FlaskConical, Target, HardDriveDownload, MessagesSqu
 import { competencies, hypertensionCase, missions, modulePacks } from "@/lib/data";
 import { useApp, bestAttempt } from "@/lib/store";
 import { competencyScores } from "@/lib/passport";
-import { Bar, Chip, Panel, SafetyNote, fmtDate } from "@/components/kit";
+import { Bar, Chip, Panel, fmtDate } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { RecallCard } from "@/components/RecallCard";
 import { AdvisorDashboard, SupervisorDashboard } from "@/components/RoleDashboards";
