@@ -1,0 +1,26 @@
+import { hypertensionCases, drugMonographs, evidenceSources } from "./data";
+import foundation from "@/assets/patient-foundation.jpg";
+import intermediate from "@/assets/patient-intermediate.jpg";
+import advanced from "@/assets/patient-advanced.jpg";
+import complex from "@/assets/patient-complex.jpg";
+import ace from "@/assets/ace-mechanism.jpg";
+export const patientImages: Record<string, string> = { foundation, intermediate, advanced, complex };
+export function offlineRegistrationBlocked(host: string, prod: boolean, framed: boolean, disabled: boolean) {
+ const h=host.toLowerCase(); const label=h.split(".")[0];
+ return !prod || framed || disabled || (/\.(lovable\.app|gpt-eng\.com|gptengineer\.run)$/.test(h) && (/^(?:id-preview|preview)(?:-[a-z0-9]+)?--.+$/.test(label) || /^project--.+-dev$/.test(label))) || /(^|\.)(lovableproject\.com|lovableproject-dev\.com|beta\.lovable\.dev)$/.test(h);
+}
+export async function registerOfflineSupport() {
+ if (!("serviceWorker" in navigator)) return;
+ if (offlineRegistrationBlocked(location.hostname, import.meta.env.PROD, window.self !== window.top, new URLSearchParams(location.search).get("sw")==="off")) {
+  const regs=await navigator.serviceWorker.getRegistrations();
+  await Promise.all(regs.filter(r=>[r.active,r.waiting,r.installing].some(w=>w && new URL(w.scriptURL).pathname==="/sw.js")).map(r=>r.unregister())); return;
+ }
+ await navigator.serviceWorker.register("/sw.js");
+}
+export async function saveOfflinePack(id: string) {
+ const c=hypertensionCases.find(c=>c.id===id);
+ const cache=await caches.open("flexylen-packs-v1");
+ const images=c ? [patientImages[id],ace] : [...Object.values(patientImages),ace];
+ await cache.addAll(images.filter((u):u is string=>Boolean(u)));
+ await cache.put(new Request(`${location.origin}/offline-content/${id}.json`),new Response(JSON.stringify({ cases:c?[c]:hypertensionCases,monographs:drugMonographs,evidence:evidenceSources }),{headers:{"Content-Type":"application/json"}}));
+}
