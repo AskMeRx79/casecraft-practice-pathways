@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/advisor")({
   head: () => ({ meta: [
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
     { title: "Advisor Ladder – Flexylen PracticeLab" },
     { name: "description", content: "AI Coach, AI Consultant and Human Advisor support for your learning." },
     { property: "og:title", content: "Advisor Ladder – Flexylen PracticeLab" },

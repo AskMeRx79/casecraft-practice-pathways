@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({ meta: [
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
     { title: "Profile & Settings – Flexylen PracticeLab" },
     { name: "description", content: "Profession, organisation, advisor preference, offline downloads, accessibility and privacy." },
     { property: "og:title", content: "Profile & Settings – Flexylen PracticeLab" },

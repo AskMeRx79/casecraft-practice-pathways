@@ -42,7 +42,7 @@ export function AdvisorDashboard() {
         {t && (
           <Panel key={t.id}>
             <div className="flex flex-wrap items-center gap-2"><Chip tone="alert">Fictional case</Chip><Chip tone="primary">{t.caseTitle}</Chip><Chip>Step: {t.decision}</Chip></div>
-            <div className="mt-3 rounded-xl bg-muted p-3 text-sm"><p className="font-semibold text-navy">Case context</p><p className="text-muted-foreground">David, 62 (fictional). Clinic BP 158/94, HBPM 136/84. Postural light-headedness, near-fall. Ramipril, amlodipine, atorvastatin; recently tamsulosin and OTC ibuprofen. eGFR 74 → 64.</p></div>
+            <div className="mt-3 rounded-xl bg-muted p-3 text-sm"><p className="font-semibold text-navy">Case context</p><p className="text-muted-foreground">{t.caseContext ?? "Legacy fictional case: clinic BP 158/94, HBPM 136/84. Postural symptoms, tamsulosin and ibuprofen exposure."}</p></div>
             <dl className="mt-3 grid gap-3 sm:grid-cols-3">
               {[["What I think is happening", t.thinking], ["What I would do", t.wouldDo], ["What I am unsure about", t.unsure]].map(([k, v]) => (
                 <div key={k} className="rounded-xl border p-3"><dt className="text-xs font-bold uppercase text-primary">{k}</dt><dd className="mt-1 text-sm text-navy">{v || "—"}</dd></div>
@@ -64,7 +64,7 @@ export function AdvisorDashboard() {
 }
 
 function heat(v: number) {
-  if (v >= 80) return "bg-navy text-navy-foreground";
+  if (v >= 80) return "bg-success-strong text-success-foreground";
   if (v >= 65) return "bg-primary text-primary-foreground";
   if (v >= 50) return "bg-chart-4 text-navy";
   return "bg-destructive-soft text-destructive";
@@ -92,7 +92,7 @@ export function SupervisorDashboard() {
               ))}</tbody>
             </table>
           </div>
-          <div className="mt-3 flex flex-wrap gap-3 text-xs text-muted-foreground"><span className="flex items-center gap-1"><span className="size-3 rounded bg-navy" />≥80</span><span className="flex items-center gap-1"><span className="size-3 rounded bg-primary" />65–79</span><span className="flex items-center gap-1"><span className="size-3 rounded bg-chart-4" />50–64</span><span className="flex items-center gap-1"><span className="size-3 rounded bg-destructive-soft" />&lt;50</span></div>
+          <div className="mt-3 flex flex-wrap gap-3 text-xs text-muted-foreground"><span className="flex items-center gap-1"><span className="size-3 rounded bg-success-strong" />≥80</span><span className="flex items-center gap-1"><span className="size-3 rounded bg-primary" />65–79</span><span className="flex items-center gap-1"><span className="size-3 rounded bg-chart-4" />50–64</span><span className="flex items-center gap-1"><span className="size-3 rounded bg-destructive-soft" />&lt;50</span></div>
         </Panel>
         <div className="space-y-5">
           <Panel title="Needing support" icon={AlertTriangle}>
@@ -104,7 +104,7 @@ export function SupervisorDashboard() {
             </ul>
           </Panel>
           <Panel title="Assessment performance">
-            <ul className="space-y-2 text-sm">{cohort.map((c) => <li key={c.id}><div className="flex justify-between"><span>{c.name}</span><span className={c.assessment >= 80 ? "font-bold text-primary" : "font-bold text-destructive"}>{c.assessment}%</span></div></li>)}</ul>
+            <ul className="space-y-2 text-sm">{cohort.map((c) => <li key={c.id}><div className="flex justify-between"><span>{c.name}</span><span className={c.assessment >= 80 ? "font-bold text-success-strong" : "font-bold text-destructive"}>{c.assessment}%</span></div></li>)}</ul>
           </Panel>
         </div>
       </div>

@@ -177,7 +177,7 @@ export const recallPrompt: RecallPrompt = { id: "r1", caseId: "htn-david", dueIn
   options: ["Switch ramipril to losartan", "Move the alpha-blocker to bedtime and reassess standing BP", "Add a diuretic", "Stop all antihypertensives"], correct: 1,
   explanation: "Bedtime dosing of alpha-blockers reduces orthostatic symptoms; reassess with standing BP." };
 
-export interface AdvisorThread { id: string; learner: string; caseTitle: string; decision: string; status: "pending" | "answered" | "escalated"; thinking: string; wouldDo: string; unsure: string; submitted: string; reply?: string; advisorTitle: string }
+export interface AdvisorThread { id: string; learner: string; caseTitle: string; decision: string; caseContext?: string; status: "pending" | "answered" | "escalated"; thinking: string; wouldDo: string; unsure: string; submitted: string; reply?: string; advisorTitle: string }
 export const seedThreads: AdvisorThread[] = [
   { id: "t1", learner: "Learner J.P.", caseTitle: "Hypertension Medication Review", decision: "Medicines plan", status: "pending", submitted: "2026-11-14T09:12:00Z", advisorTitle: "Senior Clinical Pharmacist",
     thinking: "Tamsulosin is causing postural drop.", wouldDo: "Suggest switching to bedtime dosing.", unsure: "Whether I should also reduce amlodipine." },

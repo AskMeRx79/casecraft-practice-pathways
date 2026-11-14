@@ -5,10 +5,12 @@ import { assessmentQuestions as Q, PASS_THRESHOLD, scoreAttempt } from "@/lib/da
 import { useApp, bestAttempt } from "@/lib/store";
 import { Bar, Chip, PageHeader, Panel } from "@/components/kit";
 import { Button } from "@/components/ui/button";
+import { MonographSheet } from "@/components/MonographSheet";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/assessment")({
   head: () => ({ meta: [
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
     { title: "Hypertension assessment – Flexylen" },
     { name: "description", content: "Five-question applied assessment for the Hypertension Medication Review case." },
     { property: "og:title", content: "Hypertension assessment – Flexylen" },
@@ -19,6 +21,7 @@ export const Route = createFileRoute("/assessment")({
 
 function Assessment() {
   const { state, update } = useApp();
+  const [drug, setDrug] = useState<string | null>(null);
   const [i, setI] = useState(0);
   const [answers, setAnswers] = useState<number[]>([]);
   const [pick, setPick] = useState<number | null>(null);
@@ -46,8 +49,10 @@ function Assessment() {
           <div className="mt-3">{result.passed ? <Chip tone="ok">Passed – saved to Skills Passport</Chip> : <Chip tone="alert">Not yet passed</Chip>}</div>
         </div>
         <ul className="mt-5 space-y-2">
-          {Q.map((qq, k) => <li key={qq.id} className="flex gap-2 text-sm">{answers[k] === qq.correct ? <CheckCircle2 className="size-4 shrink-0 text-primary" /> : <XCircle className="size-4 shrink-0 text-destructive" />}<span><strong className="text-navy">{qq.domain}:</strong> {qq.explanation}</span></li>)}
+          {Q.map((qq, k) => <li key={qq.id} className="flex gap-2 text-sm">{answers[k] === qq.correct ? <CheckCircle2 className="size-4 shrink-0 text-success-strong" /> : <XCircle className="size-4 shrink-0 text-destructive" />}<span><strong className="text-navy">{qq.domain}:</strong> {qq.explanation}</span></li>)}
         </ul>
+        <Button variant="outline" className="mt-4" onClick={() => setDrug("ramipril")}>Review Ramipril monograph</Button>
+        <MonographSheet id={drug} onClose={() => setDrug(null)} />
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           {result.passed ? <Button asChild><Link to="/missions">Get your workplace mission <ArrowRight /></Link></Button> : null}
           <Button variant="outline" onClick={retry}><RotateCcw /> {result.passed ? "Retake" : "Retry with feedback"}</Button>
@@ -69,10 +74,12 @@ function Assessment() {
           {q.options.map((o, k) => (
             <button key={o} role="radio" aria-checked={pick === k} disabled={submitted} onClick={() => setPick(k)} className={cn("w-full rounded-xl border p-3 text-left text-sm font-semibold text-navy transition-all",
               !submitted && pick === k && "border-primary bg-primary-soft", !submitted && pick !== k && "hover:border-primary/60",
-              submitted && k === q.correct && "border-primary bg-primary-soft", submitted && pick === k && k !== q.correct && "border-destructive bg-destructive-soft")}>{o}</button>
+              submitted && k === q.correct && "border-success bg-success-soft", submitted && pick === k && k !== q.correct && "border-destructive bg-destructive-soft")}>{o}</button>
           ))}
         </div>
-        {submitted && <div className={cn("mt-4 rounded-xl p-3 text-sm fade-up", pick === q.correct ? "bg-primary-soft" : "bg-destructive-soft")}><strong className={pick === q.correct ? "text-primary" : "text-destructive"}>{pick === q.correct ? "Correct." : "Not quite."}</strong> {q.explanation}</div>}
+        {submitted && <div className={cn("mt-4 rounded-xl p-3 text-sm fade-up", pick === q.correct ? "bg-success-soft" : "bg-destructive-soft")}><strong className={pick === q.correct ? "text-success-strong" : "text-destructive"}>{pick === q.correct ? "Correct." : "Not quite."}</strong> {q.explanation}</div>}
+        {submitted && <Button className="mt-3" variant="outline" onClick={() => setDrug("ramipril")}>Open related drug monograph</Button>}
+        <MonographSheet id={drug} onClose={() => setDrug(null)} />
         <div className="mt-4">{submitted ? <Button onClick={next}>{i + 1 < Q.length ? "Next question" : "See result"} <ArrowRight /></Button> : <Button onClick={submit} disabled={pick === null}>Submit answer</Button>}</div>
       </Panel>
     </div>

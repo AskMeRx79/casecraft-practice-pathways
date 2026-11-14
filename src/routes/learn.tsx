@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/learn")({
   head: () => ({ meta: [
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
     { title: "Learn – Flexylen PracticeLab" },
     { name: "description", content: "Short Clinical Pearls, Refreshers and Applied CPD linked to what you want to get better at doing." },
     { property: "og:title", content: "Learn – Flexylen PracticeLab" },

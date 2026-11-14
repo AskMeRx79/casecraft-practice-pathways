@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 
 export const Route = createFileRoute("/missions")({
   head: () => ({ meta: [
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
     { title: "Workplace Missions – Flexylen PracticeLab" },
     { name: "description", content: "Apply what you practised in real clinics and evidence the impact." },
     { property: "og:title", content: "Workplace Missions – Flexylen PracticeLab" },

@@ -11,6 +11,7 @@ import consult from "@/assets/consultation.jpg";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
     { title: "Flexylen PracticeLab – Learn by doing in primary care" },
     { name: "description", content: "A digital apprenticeship for UK primary care pharmacists: realistic cases, advisors, skills passport and CPD." },
     { property: "og:title", content: "Flexylen PracticeLab" },

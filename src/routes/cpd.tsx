@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 
 export const Route = createFileRoute("/cpd")({
   head: () => ({ meta: [
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
     { title: "CPD Record – Flexylen PracticeLab" },
     { name: "description", content: "Structured reflection and completion record from your PracticeLab learning." },
     { property: "og:title", content: "CPD Record – Flexylen PracticeLab" },

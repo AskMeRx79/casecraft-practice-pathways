@@ -1,4 +1,4 @@
-import { assessmentQuestions, hypertensionCase, missions } from "./data";
+import { assessmentQuestions, hypertensionCase, hypertensionCases, missions } from "./data";
 import type { AppState } from "./store";
 import { bestAttempt } from "./store";
 
@@ -19,6 +19,10 @@ export function competencyScores(state: AppState) {
   if (best) assessmentQuestions.forEach((q, i) => best.answers[i] === q.correct && domainMap[q.domain].forEach((c) => add(c, 8)));
   for (const m of missions) if (state.missions[m.id]?.status === "applied") add(m.competencyId, 15);
   if (state.reflection.learned) add("documentation", 10);
+  for (const c of hypertensionCases) {
+    const p = state.cases[c.id]; if (!p) continue;
+    for (const d of c.decisions) { const o = d.options.find(o => o.id === p.decisions[d.id]); if (o?.quality === "best") c.competencies.forEach(id => add(id, 5)); }
+  }
   for (const k of Object.keys(out)) out[k].score = Math.min(100, out[k].score);
   return out;
 }

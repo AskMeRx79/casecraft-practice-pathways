@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { HardDriveDownload, Trash2, BookOpen, ScrollText, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -7,10 +7,12 @@ import { useApp } from "@/lib/store";
 import { Chip, KindChip, OfflineChip, PageHeader, Panel, StatusChip, fmtDate } from "@/components/kit";
 import { SourceDetail } from "@/components/EvidenceDrawer";
 import { Button } from "@/components/ui/button";
+import { OfflineDownload } from "@/components/OfflineDownload";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/library")({
   head: () => ({ meta: [
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
     { title: "Library – Flexylen PracticeLab" },
     { name: "description", content: "Evidence sources, offline module packs and your learning audit trail." },
     { property: "og:title", content: "Library – Flexylen PracticeLab" },
@@ -23,14 +25,10 @@ function LibraryPage() {
   const { state, update, online } = useApp();
   const [active, setActive] = useState<EvidenceSource | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const download = (id: string, title: string) => {
-    if (!online) { toast.error("Downloads need a connection."); return; }
-    setBusy(id);
-    setTimeout(() => { update((s) => ({ ...s, downloads: { ...s.downloads, [id]: new Date().toISOString() } }), { type: "download", detail: title }); setBusy(null); toast.success(`${title} saved for offline use`); }, 1400);
-  };
   return (
     <div>
-      <PageHeader eyebrow="Library" title="Evidence & downloads" intro="Every source shows its version, last review date and content status." />
+      <PageHeader eyebrow="Library" title="Evidence & downloads" intro="Evidence sources and monographs · hypertension module includes all six drug references." />
+      <Button asChild variant="outline" className="mb-5"><Link to="/monographs"><BookOpen /> Drug Monographs</Link></Button>
       <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
         <Panel title="Evidence sources" icon={BookOpen}>
           <ul className="divide-y">
@@ -50,7 +48,7 @@ function LibraryPage() {
                 <p className="font-semibold text-navy">{p.title}</p><p className="text-xs text-muted-foreground">{p.contents} · {p.sizeMb} MB</p>
                 <div className="mt-2 flex items-center gap-2">
                   {d ? <><Chip tone="ok">Downloaded {fmtDate(d)}</Chip><Button variant="ghost" size="icon" aria-label="Remove download" onClick={() => update((s) => { const n = { ...s.downloads }; delete n[p.id]; return { ...s, downloads: n }; }, { type: "download_removed", detail: p.title })}><Trash2 /></Button></>
-                    : <Button size="sm" disabled={soon || busy === p.id} onClick={() => download(p.id, p.title)}>{busy === p.id ? <><Loader2 className="animate-spin" /> Downloading…</> : soon ? "Coming soon" : "Download"}</Button>}
+                    : soon ? <Chip>Coming soon</Chip> : <OfflineDownload id={p.id} />}
                 </div>
               </li>); })}</ul>
           </Panel>
