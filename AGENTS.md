@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Prototype state lives in one client store (`src/lib/store.tsx`) persisted to IndexedDB, with a local sync-event queue flushed when online; no backend yet, so this is the single place to swap in a real API.
+- Seeded content and entities live in `src/lib/data.ts`; all cases must be fictional and never contain patient-identifiable data.
+- tsconfig has `noUncheckedIndexedAccess`/`exactOptionalPropertyTypes` off to keep prototype code concise.
