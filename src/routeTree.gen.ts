@@ -20,6 +20,7 @@ import { Route as PassportRouteImport } from './routes/passport'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as PracticelabIndexRouteImport } from './routes/practicelab.index'
 import { Route as PracticelabHypertensionRouteImport } from './routes/practicelab.hypertension'
+import { Route as PracticelabHypertensionIndexRouteImport } from './routes/practicelab.hypertension.index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -76,6 +77,12 @@ const PracticelabHypertensionRoute = PracticelabHypertensionRouteImport.update({
   path: '/practicelab/hypertension',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PracticelabHypertensionIndexRoute =
+  PracticelabHypertensionIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => PracticelabHypertensionRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -87,8 +94,9 @@ export interface FileRoutesByFullPath {
   '/missions': typeof MissionsRoute
   '/passport': typeof PassportRoute
   '/profile': typeof ProfileRoute
-  '/practicelab/hypertension': typeof PracticelabHypertensionRoute
+  '/practicelab/hypertension': typeof PracticelabHypertensionRouteWithChildren
   '/practicelab/': typeof PracticelabIndexRoute
+  '/practicelab/hypertension/': typeof PracticelabHypertensionIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -100,8 +108,8 @@ export interface FileRoutesByTo {
   '/missions': typeof MissionsRoute
   '/passport': typeof PassportRoute
   '/profile': typeof ProfileRoute
-  '/practicelab/hypertension': typeof PracticelabHypertensionRoute
   '/practicelab': typeof PracticelabIndexRoute
+  '/practicelab/hypertension': typeof PracticelabHypertensionIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -114,8 +122,9 @@ export interface FileRoutesById {
   '/missions': typeof MissionsRoute
   '/passport': typeof PassportRoute
   '/profile': typeof ProfileRoute
-  '/practicelab/hypertension': typeof PracticelabHypertensionRoute
+  '/practicelab/hypertension': typeof PracticelabHypertensionRouteWithChildren
   '/practicelab/': typeof PracticelabIndexRoute
+  '/practicelab/hypertension/': typeof PracticelabHypertensionIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -131,6 +140,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/practicelab/hypertension'
     | '/practicelab/'
+    | '/practicelab/hypertension/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -142,8 +152,8 @@ export interface FileRouteTypes {
     | '/missions'
     | '/passport'
     | '/profile'
-    | '/practicelab/hypertension'
     | '/practicelab'
+    | '/practicelab/hypertension'
   id:
     | '__root__'
     | '/'
@@ -157,6 +167,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/practicelab/hypertension'
     | '/practicelab/'
+    | '/practicelab/hypertension/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -169,7 +180,7 @@ export interface RootRouteChildren {
   MissionsRoute: typeof MissionsRoute
   PassportRoute: typeof PassportRoute
   ProfileRoute: typeof ProfileRoute
-  PracticelabHypertensionRoute: typeof PracticelabHypertensionRoute
+  PracticelabHypertensionRoute: typeof PracticelabHypertensionRouteWithChildren
   PracticelabIndexRoute: typeof PracticelabIndexRoute
 }
 
@@ -252,8 +263,29 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PracticelabHypertensionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/practicelab/hypertension/': {
+      id: '/practicelab/hypertension/'
+      path: '/'
+      fullPath: '/practicelab/hypertension/'
+      preLoaderRoute: typeof PracticelabHypertensionIndexRouteImport
+      parentRoute: typeof PracticelabHypertensionRoute
+    }
   }
 }
+
+interface PracticelabHypertensionRouteChildren {
+  PracticelabHypertensionIndexRoute: typeof PracticelabHypertensionIndexRoute
+}
+
+const PracticelabHypertensionRouteChildren: PracticelabHypertensionRouteChildren =
+  {
+    PracticelabHypertensionIndexRoute: PracticelabHypertensionIndexRoute,
+  }
+
+const PracticelabHypertensionRouteWithChildren =
+  PracticelabHypertensionRoute._addFileChildren(
+    PracticelabHypertensionRouteChildren,
+  )
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -265,7 +297,7 @@ const rootRouteChildren: RootRouteChildren = {
   MissionsRoute: MissionsRoute,
   PassportRoute: PassportRoute,
   ProfileRoute: ProfileRoute,
-  PracticelabHypertensionRoute: PracticelabHypertensionRoute,
+  PracticelabHypertensionRoute: PracticelabHypertensionRouteWithChildren,
   PracticelabIndexRoute: PracticelabIndexRoute,
 }
 export const routeTree = rootRouteImport
