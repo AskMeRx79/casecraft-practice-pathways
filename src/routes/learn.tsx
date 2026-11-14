@@ -1,0 +1,46 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { Clock, Sparkles, BookOpen, GraduationCap } from "lucide-react";
+import { learnResources, type LearnResource } from "@/lib/data";
+import { Chip, PageHeader, Panel, Pictogram } from "@/components/kit";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/learn")({
+  head: () => ({ meta: [
+    { title: "Learn – Flexylen PracticeLab" },
+    { name: "description", content: "Short Clinical Pearls, Refreshers and Applied CPD linked to what you want to get better at doing." },
+    { property: "og:title", content: "Learn – Flexylen PracticeLab" },
+    { property: "og:description", content: "What do you want to get better at doing?" },
+  ] }),
+  component: Learn,
+});
+
+const goals = [...new Set(learnResources.map((r) => r.goal))];
+const icons = { "Clinical Pearl": Sparkles, "Clinical Refresher": BookOpen, "Applied CPD": GraduationCap };
+
+function Learn() {
+  const [goal, setGoal] = useState(goals[0]);
+  const [open, setOpen] = useState<LearnResource | null>(null);
+  const list = learnResources.filter((r) => r.goal === goal);
+  return (
+    <div>
+      <PageHeader eyebrow="Learn" title="What do you want to get better at doing?" intro="Pick a skill. We'll suggest a short resource linked to your PracticeLab case." />
+      <div className="mb-6 flex flex-wrap gap-2" role="radiogroup">
+        {goals.map((g) => <button key={g} role="radio" aria-checked={goal === g} onClick={() => { setGoal(g); setOpen(null); }} className={cn("rounded-full border px-4 py-2 text-sm font-semibold", goal === g ? "border-primary bg-primary text-primary-foreground" : "bg-card text-navy hover:border-primary")}>{g}</button>)}
+      </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        {list.map((r) => { const I = icons[r.format]; return (
+          <Panel key={r.id}>
+            <div className="flex items-start gap-3"><Pictogram icon={I} /><div className="flex-1"><div className="flex flex-wrap gap-1.5"><Chip tone="primary">{r.format}</Chip><Chip><Clock className="size-3" /> {r.minutes}</Chip></div><h2 className="mt-2 text-lg font-bold">{r.title}</h2><p className="text-xs text-muted-foreground">Linked to: Hypertension Medication Review</p></div></div>
+            {open?.id === r.id ? (
+              <ul className="mt-3 space-y-1.5 fade-up">{r.points.map((p) => <li key={p} className="rounded-lg border-l-4 border-primary bg-primary-soft/50 p-2 text-sm">{p}</li>)}</ul>
+            ) : null}
+            <div className="mt-4 flex gap-2"><Button size="sm" onClick={() => setOpen(open?.id === r.id ? null : r)}>{open?.id === r.id ? "Close" : "Start"}</Button><Button asChild size="sm" variant="ghost"><Link to="/practicelab/hypertension">Practise in case</Link></Button></div>
+          </Panel>
+        ); })}
+      </div>
+      <p className="mt-6 text-sm text-muted-foreground">Formats: Clinical Pearl 5–8 min · Clinical Refresher 12–15 min · Applied CPD 25–30 min.</p>
+    </div>
+  );
+}

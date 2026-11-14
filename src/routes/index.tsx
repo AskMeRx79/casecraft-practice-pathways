@@ -1,23 +1,90 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowRight, Flame, FlaskConical, Target, HardDriveDownload, MessagesSquare, FileCheck2, Award } from "lucide-react";
+import { competencies, hypertensionCase, missions, modulePacks } from "@/lib/data";
+import { useApp, bestAttempt } from "@/lib/store";
+import { competencyScores } from "@/lib/passport";
+import { Bar, Chip, Panel, SafetyNote, fmtDate } from "@/components/kit";
+import { Button } from "@/components/ui/button";
+import { RecallCard } from "@/components/RecallCard";
+import { AdvisorDashboard, SupervisorDashboard } from "@/components/RoleDashboards";
+import consult from "@/assets/consultation.jpg";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({ meta: [
+    { title: "Flexylen PracticeLab – Learn by doing in primary care" },
+    { name: "description", content: "A digital apprenticeship for UK primary care pharmacists: realistic cases, advisors, skills passport and CPD." },
+    { property: "og:title", content: "Flexylen PracticeLab" },
+    { property: "og:description", content: "Learn by doing: realistic cases, decisions, consequences and reflection." },
+  ] }),
+  component: Home,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+function Home() {
+  const { state } = useApp();
+  if (state.role === "advisor") return <AdvisorDashboard />;
+  if (state.role === "supervisor") return <SupervisorDashboard />;
+  return <LearnerHome />;
+}
+
+function LearnerHome() {
+  const { state, online } = useApp();
+  const scores = competencyScores(state);
+  const decided = Object.keys(state.decisions).length;
+  const progress = state.caseCompletedAt ? 100 : Math.round(((state.revealed.length > 0 ? 1 : 0) + decided) / 4 * 100);
+  const mission = missions[0];
+  const ms = state.missions[mission.id];
+  const best = bestAttempt(state.attempts);
+  const hour = new Date().getHours();
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3 fade-up">
+        <div><p className="text-sm text-muted-foreground">Good {hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"},</p><h1 className="text-3xl font-extrabold">Amara</h1></div>
+        <Chip tone="primary"><Flame className="size-3.5" /> 6-day learning streak</Chip>
+      </div>
+
+      <div className="card-surface grid overflow-hidden fade-up md:grid-cols-[1.2fr_1fr]">
+        <div className="p-6">
+          <p className="text-xs font-bold uppercase tracking-widest text-primary">{state.caseCompletedAt ? "Case completed" : state.revealed.length ? "Continue current case" : "Recommended PracticeLab case"}</p>
+          <h2 className="mt-1 text-2xl font-extrabold">{hypertensionCase.title}</h2>
+          <p className="mt-1 text-muted-foreground">David, 62 · fictional · {hypertensionCase.minutes} min · works offline</p>
+          <div className="mt-4 max-w-sm"><Bar value={progress} label="Case progress" /><p className="mt-1 text-xs text-muted-foreground">{progress}% complete</p></div>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Button asChild size="lg"><Link to="/practicelab/hypertension">{state.caseCompletedAt ? "Review case" : state.revealed.length ? "Continue" : "Start case"} <ArrowRight /></Link></Button>
+            {state.caseCompletedAt && <Button asChild variant="outline" size="lg"><Link to="/assessment">{best ? `Assessment: ${Math.round(best.pct * 100)}%` : "Take assessment"}</Link></Button>}
+          </div>
+          <SafetyNote className="mt-4" />
+        </div>
+        <img src={consult} alt="Pharmacist consultation (illustrative)" width={1280} height={768} className="h-full min-h-48 w-full object-cover" />
+      </div>
+
+      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        <Panel title="Skills Passport" icon={Award} action={<Link to="/passport" className="text-xs font-semibold text-primary">View</Link>}>
+          <ul className="space-y-2.5">{competencies.map((c) => <li key={c.id}><div className="mb-1 flex justify-between text-xs"><span className="font-semibold text-navy">{c.name}</span><span className="text-muted-foreground">{scores[c.id].score}%</span></div><Bar value={scores[c.id].score} label={c.name} /></li>)}</ul>
+        </Panel>
+        <Panel title="Workplace mission" icon={Target} action={<Chip tone={ms?.status === "applied" ? "ok" : "warn"}>{ms?.status === "applied" ? "Evidenced" : "Pending"}</Chip>}>
+          <p className="text-sm text-navy">{mission.task}</p>
+          <Button asChild variant="outline" size="sm" className="mt-3"><Link to="/missions">Update mission</Link></Button>
+        </Panel>
+        <RecallCard />
+        <Panel title="Offline modules" icon={HardDriveDownload} action={<Link to="/library" className="text-xs font-semibold text-primary">Manage</Link>}>
+          <ul className="space-y-2 text-sm">{modulePacks.map((p) => <li key={p.id} className="flex items-center justify-between gap-2"><span className="text-navy">{p.title}</span>{state.downloads[p.id] ? <Chip tone="ok">Downloaded</Chip> : <Chip>—</Chip>}</li>)}</ul>
+          <p className="mt-2 text-xs text-muted-foreground">Last downloaded {fmtDate(state.downloads["pack-htn"])}</p>
+        </Panel>
+        <Panel title="Advisor availability" icon={MessagesSquare}>
+          <ul className="space-y-2 text-sm">
+            <li className="flex justify-between"><span>AI Coach & Consultant</span>{online ? <Chip tone="ok">Available</Chip> : <Chip tone="warn">Offline hints</Chip>}</li>
+            <li className="flex justify-between"><span>Senior Clinical Pharmacist</span>{online ? <Chip tone="ok">~1 working day</Chip> : <Chip>Online only</Chip>}</li>
+          </ul>
+          <Button asChild variant="outline" size="sm" className="mt-3"><Link to="/advisor">Open Advisor</Link></Button>
+        </Panel>
+        <Panel title="CPD this year" icon={FileCheck2}>
+          <div className="flex items-end gap-2"><span className="font-display text-3xl font-extrabold text-navy">{(14.5 + (state.caseCompletedAt ? 0.75 : 0)).toFixed(1)}</span><span className="pb-1 text-sm text-muted-foreground">hours logged</span></div>
+          <p className="text-sm text-muted-foreground">{state.reflection.learned ? "1 reflection recorded this month" : "Reflection pending for current case"}</p>
+          <Button asChild variant="outline" size="sm" className="mt-3"><Link to="/cpd">Open CPD record</Link></Button>
+        </Panel>
+      </div>
+      <div className="flex"><Button asChild variant="ghost"><Link to="/practicelab"><FlaskConical /> Browse PracticeLab</Link></Button></div>
     </div>
   );
 }

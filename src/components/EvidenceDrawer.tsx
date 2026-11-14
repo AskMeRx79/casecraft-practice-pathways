@@ -1,0 +1,81 @@
+import { useState } from "react";
+import { BookOpen, ChevronLeft, Eye } from "lucide-react";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { evidenceSources, type EvidenceSource } from "@/lib/data";
+import { useApp } from "@/lib/store";
+import { Chip, KindChip, OfflineChip, StatusChip, fmtDate } from "./kit";
+import { Button } from "./ui/button";
+import { cn } from "@/lib/utils";
+
+export function SourceDetail({ source, context }: { source: EvidenceSource; context?: string }) {
+  const { online } = useApp();
+  const blocked = !online && !source.offline;
+  return (
+    <div className="space-y-3 fade-up">
+      <div className="flex flex-wrap gap-1.5"><Chip tone="primary">{source.publisher}</Chip><KindChip source={source} /><StatusChip status={source.status} /><OfflineChip available={source.offline} /></div>
+      <h3 className="text-lg font-bold">{source.title}</h3>
+      <dl className="grid grid-cols-2 gap-2 text-xs">
+        <div className="rounded-lg bg-muted p-2"><dt className="text-muted-foreground">Version / date</dt><dd className="font-semibold">{source.version}</dd></div>
+        <div className="rounded-lg bg-muted p-2"><dt className="text-muted-foreground">Last reviewed</dt><dd className="font-semibold">{source.lastReviewed}</dd></div>
+      </dl>
+      {blocked ? (
+        <p className="rounded-lg border border-destructive/30 bg-destructive-soft p-3 text-sm text-destructive">Current evidence lookup is online only. This source isn't in your downloaded pack — reconnect to view it.</p>
+      ) : (
+        <>
+          <p className="text-sm text-muted-foreground">{source.summary}</p>
+          <ul className="space-y-2">
+            {source.keyPoints.map((k) => <li key={k} className="rounded-lg border-l-4 border-primary bg-primary-soft/50 p-2.5 text-sm">{k}</li>)}
+          </ul>
+          {source.status === "archived" && <p className="text-xs font-semibold text-destructive">Archived content — retained for audit only. Do not use in practice.</p>}
+        </>
+      )}
+      {context && <p className="text-xs text-muted-foreground">Opening recorded for: {context}</p>}
+    </div>
+  );
+}
+
+export function EvidenceDrawer({ open, onOpenChange, highlight = [], context }: { open: boolean; onOpenChange: (o: boolean) => void; highlight?: string[]; context?: string }) {
+  const { state, update } = useApp();
+  const [active, setActive] = useState<EvidenceSource | null>(null);
+  const list = [...evidenceSources].filter((s) => s.status !== "archived").sort((a, b) => Number(highlight.includes(b.id)) - Number(highlight.includes(a.id)));
+  const openSource = (s: EvidenceSource) => {
+    setActive(s);
+    update((st) => ({ ...st, sourcesOpened: [...st.sourcesOpened, { id: s.id, at: new Date().toISOString() }] }), { type: "evidence_opened", detail: `${s.publisher}: ${s.title}${context ? ` (${context})` : ""}` });
+  };
+  return (
+    <Sheet open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) setActive(null); }}>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+        <SheetHeader>
+          <SheetTitle className="flex items-center gap-2 font-display text-navy"><BookOpen className="size-5 text-primary" /> Evidence drawer</SheetTitle>
+          <SheetDescription>Sources most relevant to this step appear first. Each opening is recorded in your learning log.</SheetDescription>
+        </SheetHeader>
+        <div className="px-4 pb-6">
+          {active ? (
+            <>
+              <Button variant="ghost" size="sm" className="mb-2 -ml-2" onClick={() => setActive(null)}><ChevronLeft /> All sources</Button>
+              <SourceDetail source={active} context={context} />
+            </>
+          ) : (
+            <ul className="space-y-2">
+              {list.map((s) => {
+                const opened = state.sourcesOpened.filter((o) => o.id === s.id);
+                return (
+                  <li key={s.id}>
+                    <button onClick={() => openSource(s)} className={cn("w-full rounded-xl border p-3 text-left transition-colors hover:border-primary", highlight.includes(s.id) && "border-primary/50 bg-primary-soft/40")}>
+                      <div className="flex flex-wrap items-center gap-1.5"><Chip tone="primary">{s.publisher}</Chip><KindChip source={s} />{highlight.includes(s.id) && <Chip tone="navy">Relevant now</Chip>}</div>
+                      <p className="mt-1.5 text-sm font-semibold text-navy">{s.title}</p>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                        <span>{s.version}</span><OfflineChip available={s.offline} />
+                        {opened.length > 0 && <span className="flex items-center gap-1"><Eye className="size-3" /> opened {fmtDate(opened[opened.length - 1].at)}</span>}
+                      </div>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
