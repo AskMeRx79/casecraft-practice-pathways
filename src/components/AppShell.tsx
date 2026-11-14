@@ -1,6 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { Wifi, WifiOff, RefreshCw, FlaskConical, GraduationCap, MessagesSquare, Award, Target, Library, FileCheck2, Settings, Home } from "lucide-react";
+import { Wifi, WifiOff, RefreshCw, FlaskConical, GraduationCap, MessagesSquare, Award, Target, Library, FileCheck2, Settings, Home, Pill } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { fmtDate } from "./kit";
 import { cn } from "@/lib/utils";
@@ -14,6 +14,7 @@ const nav = [
   { to: "/passport", label: "Skills Passport", icon: Award },
   { to: "/missions", label: "Missions", icon: Target },
   { to: "/library", label: "Library", icon: Library },
+  { to: "/monographs", label: "Drug Monographs", icon: Pill },
   { to: "/cpd", label: "CPD Record", icon: FileCheck2 },
   { to: "/profile", label: "Profile", icon: Settings },
 ] as const;
