@@ -6,3 +6,9 @@
 - [x] Searchable six-drug MISTIME library, complete Ramipril exemplar, Quick View/Deep Dive and committed mini-cases
 - [x] Monograph entry points from evidence, advisor, assessment and passport; source governance and offline module inclusion
 - [x] Rule tests and desktop/mobile journey verification (18 tests; four case flows, Ramipril, evidence, advisor and cache checked)
+- [ ] Hypertension Prescribing Academy with development map and progressive learner access
+- [ ] Verify and curate requested guidelines, trials, educational resources and journal discovery links
+- [ ] Expand to 14 fictional cases, retaining the original four
+- [ ] Interactive simulated prescription pad, safety-gated rubric, remediation and prescribing debrief
+- [ ] Journal Club, 30-minute challenge, Skills Passport links and offline academy packs
+- [ ] Clinical rule tests and desktop/mobile end-to-end verification
