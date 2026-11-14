@@ -4,7 +4,7 @@ import { emptyCaseProgress } from "@/lib/store";
 import { offlineRegistrationBlocked } from "@/lib/offline";
 
 describe("Hypertension pathway rules", () => {
- it("offers exactly four ordered complexity levels",()=>expect(hypertensionCases.map(c=>c.complexity)).toEqual(["Foundation","Intermediate","Advanced","Complex"]));
+ it("retains the original four ordered complexity levels",()=>expect(hypertensionCases.slice(0,4).map(c=>c.complexity)).toEqual(["Foundation","Intermediate","Advanced","Complex"]));
  it("keeps each fictional case within 10–15 minutes",()=>{expect(hypertensionCases.every(c=>c.fictional&&c.minutes>=10&&c.minutes<=15)).toBe(true);});
  it("starts the foundation patient at age 48, 154/96, without treatment or known CVD",()=>{const c=hypertensionCases[0];expect(c.patient.age).toBe(48);expect(c.initialFacts.map(f=>f.value)).toEqual(["154/96 mmHg","None","None"]);});
  it("starts the intermediate patient at age 62, 152/94 on ramipril 2.5 mg",()=>{const c=hypertensionCases[1];expect(c.patient.age).toBe(62);expect(c.initialFacts.map(f=>f.value)).toEqual(["152/94 mmHg","Ramipril 2.5 mg once daily"]);});
