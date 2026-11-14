@@ -8,7 +8,9 @@
 - [x] Rule tests and desktop/mobile journey verification (18 tests; four case flows, Ramipril, evidence, advisor and cache checked)
 - [ ] Hypertension Prescribing Academy with development map and progressive learner access
 - [ ] Verify and curate requested guidelines, trials, educational resources and journal discovery links
-- [ ] Expand to 14 fictional cases, retaining the original four
+- [ ] Expand to 17 fictional cases, retaining the original four, including shortage, pregnancy and care-home dysphagia
 - [ ] Interactive simulated prescription pad, safety-gated rubric, remediation and prescribing debrief
 - [ ] Journal Club, 30-minute challenge, Skills Passport links and offline academy packs
 - [ ] Clinical rule tests and desktop/mobile end-to-end verification
+- [ ] Configurable ICB formulary, Socratic exception coach and justified-departure scoring
+- [ ] Dated fictional supply bulletin, pregnancy and administration hard safety gates
