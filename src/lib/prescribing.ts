@@ -17,7 +17,8 @@ export function markPrescription(id:string,d:PrescriptionDraft,sought:string[],f
  score("Dose / formulation",!rx||(has(d.dose,["verify"])&&has(d.strength,["verify"])&&d.formulation.length>2&&has(d.frequency,["verify"])&&d.doseVerified&&d.route==="oral"&&d.quantity.length>0),"Record formulation, quantity and source-conditional dose/strength/frequency using ‘verify’; confirm SmPC/BNF and educator verification. No exact dose is auto-approved.",rx);
  score("Safety checks",safetyChecks.every(x=>d.checks.includes(x)),"Complete allergy, contraindication, kidney, K, Na, pregnancy, interactions, standing BP, scope and formulary checks.",true);
  score("Monitoring",d.monitorDays>0&&d.monitorDays<=c.monitorDays&&has(d.monitoring,rx&&d.drug!=="amlodipine"?["BP","renal","potassium"]:["BP"])&&d.followup.length>=12,"Provide case-specific BP/labs, named follow-up and timing (within "+c.monitorDays+" days for this scenario).",true);
- score("Counselling",d.shared&&d.target.length>3&&has(d.counselling,c.counselling),"Include shared decision, BP target and counselling: "+c.counselling.join(", "));
+ const targetOK=id==="pregnancy-26"||id==="pregnancy-planning"?has(d.target,["135/85"]):id==="albuminuric-ckd"?has(d.target,["130/80"]):id==="carehome-dysphagia"||id==="frailty"?has(d.target,["standing"]):has(d.target,["140/90"])||has(d.target,["135/85"]);
+ score("Counselling",d.shared&&targetOK&&has(d.counselling,c.counselling),"Include shared decision, an appropriate case-specific BP target and counselling: "+c.counselling.join(", "));
  score("Documentation",has(d.documentation,c.documentation)&&d.documentation.length>=35&&d.indication.length>5,"Document indication, assessment, shared reasoning and case record requirements: "+c.documentation.join(", "));
  score("Escalation",d.referral===c.referral,"Use case-specific pathway: "+c.referral,c.referral!=="planned");
  const departs=coachIntervention(d.drug,f)||["supply-shortage","carehome-dysphagia"].includes(id)||(id.includes("pregnancy")&&rx);
@@ -34,7 +35,7 @@ export function markPrescription(id:string,d:PrescriptionDraft,sought:string[],f
   if(id==="pregnancy-planning"&&d.pregnancyAction!=="preconception-review")critical.push("Arrange pregnancy-specific alternative/preconception review.");
  }
  if(id==="carehome-dysphagia")score("Administration & Frailty",d.administration==="SALT-prescriber-plan"&&d.consent==="consensual-documented"&&["salt","capacity","smPC","mar"].every(x=>sought.includes(x))&&d.checks.includes("standing"),"No unsupported MR crushing, unassessed thin liquid or covert use. SALT, prescriber, consent, falls and MAR/care plan are mandatory.",true);
- else scores["Administration & Frailty"]=100;
+ 
  const pct=Math.round(Object.values(scores).reduce((a,b)=>a+b,0)/Object.keys(scores).length);
  return {scores,critical:[...new Set(critical)],feedback,passed:critical.length===0&&Object.values(scores).every(x=>x===100),pct,sources:c.sources,educatorStatus:"Training rubric only — dose verification and real educator sign-off pending"};
 }
