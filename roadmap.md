@@ -6,11 +6,11 @@
 - [x] Searchable six-drug MISTIME library, complete Ramipril exemplar, Quick View/Deep Dive and committed mini-cases
 - [x] Monograph entry points from evidence, advisor, assessment and passport; source governance and offline module inclusion
 - [x] Rule tests and desktop/mobile journey verification (18 tests; four case flows, Ramipril, evidence, advisor and cache checked)
-- [ ] Hypertension Prescribing Academy with development map and progressive learner access
-- [ ] Verify and curate requested guidelines, trials, educational resources and journal discovery links
-- [ ] Expand to 17 fictional cases, retaining the original four, including shortage, pregnancy and care-home dysphagia
-- [ ] Interactive simulated prescription pad, safety-gated rubric, remediation and prescribing debrief
-- [ ] Journal Club, 30-minute challenge, Skills Passport links and offline academy packs
-- [ ] Clinical rule tests and desktop/mobile end-to-end verification
-- [ ] Configurable ICB formulary, Socratic exception coach and justified-departure scoring
-- [ ] Dated fictional supply bulletin, pregnancy and administration hard safety gates
+- [x] Hypertension Prescribing Academy with development map and progressive learner access; original four remain accessible
+- [x] Curated 24 destinations; source pages checked, PATHWAY-2 indexed abstract verified (requested full text inaccessible), MST login-only explicitly labelled
+- [x] Expand to 17 fictional cases, retaining the original four, including shortage, pregnancy and care-home dysphagia
+- [x] Interactive simulated prescription pad, safety-gated rubric, remediation and prescribing debrief; exact dosing awaits educator verification
+- [x] Journal Club, 30-minute challenge, Skills Passport links and offline academy packs (17 cases / 24 summaries cached; published offline reopening remains unverified)
+- [x] 55 clinical/routing tests and desktop/mobile flows; safe/unsafe/remediation, pregnancy, dysphagia, supply exception, ICB persistence and passport read-back verified without page errors
+- [x] Configurable ICB demo/unconfigured/unverified formulary, pre-authored Socratic exception coach and justified-departure scoring
+- [x] Dated fictional supply bulletin, pregnancy and administration hard safety gates; real clinical review/sign-off and live supply/formulary services not connected

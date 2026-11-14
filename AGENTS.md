@@ -31,7 +31,7 @@ use the editor.
 
 ## Project rules
 - Prototype state lives in one client store (`src/lib/store.tsx`) persisted to IndexedDB, with a local sync-event queue flushed when online; no backend yet, so this is the single place to swap in a real API.
-- Seeded content and entities live in `src/lib/data.ts`; all cases must be fictional and never contain patient-identifiable data.
+- Seeded content is assembled by `src/lib/data.ts` from focused browser-safe clinical modules; all cases must be fictional and never contain patient-identifiable data.
 - tsconfig has `noUncheckedIndexedAccess`/`exactOptionalPropertyTypes` off to keep prototype code concise.
 - Pathway consultations share one case runner with per-case progress and immutable decision-time information records in the central store, so cases never overwrite each other.
 - Monographs use modular MISTIME records with review metadata and a shared Quick View/Deep Dive renderer, keeping reference entry points consistent.
