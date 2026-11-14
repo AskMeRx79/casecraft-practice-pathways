@@ -5,7 +5,12 @@ import { seedThreads, type AdvisorThread, type RoleId } from "./data";
 export interface SyncEvent { id: string; type: string; at: string; detail: string; synced: boolean }
 export interface Attempt { answers: number[]; pct: number; passed: boolean; at: string }
 export interface MissionState { status: "pending" | "applied" | "not_yet" | "na"; reflection?: string; impact?: string; at?: string }
+export interface CaseProgress { revealed: string[]; decisions: Record<string, string>; decisionRecords: { decisionId: string; optionId: string; sought: string[]; at: string }[]; notes: string; completedAt?: string }
+export const emptyCaseProgress = (): CaseProgress => ({ revealed: [], decisions: {}, decisionRecords: [], notes: "" });
 export interface AppState {
+  cases: Record<string, CaseProgress>;
+  monographAnswers: Record<string, number>;
+  activeCaseId?: string;
   role: RoleId;
   forceOffline: boolean;
   revealed: string[];
@@ -27,9 +32,10 @@ export interface AppState {
 }
 
 const initial: AppState = {
+  cases: {}, monographAnswers: {},
   role: "learner", forceOffline: false, revealed: [], decisions: {}, notes: "", sourcesOpened: [], advisorUse: [],
   threads: seedThreads, attempts: [], missions: {}, reflection: { learned: "", knowledge: "", differently: "", evidence: "" },
-  recall: { status: "scheduled" }, confidence: { assessment: 75, reasoning: 70, pharmacology: 80, monitoring: 60, safety: 65, documentation: 70 }, downloads: { "pack-htn": "2026-11-10T08:00:00Z" }, events: [], lastSynced: "2026-11-14T08:02:00Z",
+  recall: { status: "scheduled" }, confidence: { assessment: 75, reasoning: 70, pharmacology: 80, monitoring: 60, safety: 65, documentation: 70 }, downloads: {}, events: [], lastSynced: "2026-11-14T08:02:00Z",
   settings: { profession: "pharm", role: "PCN Clinical Pharmacist", region: "North West", organisation: "Example ICB", advisor: "coach", largeText: false, reduceMotion: false, analytics: true },
 };
 

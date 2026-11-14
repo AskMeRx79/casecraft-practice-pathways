@@ -16,10 +16,15 @@ import { Route as CpdRouteImport } from './routes/cpd'
 import { Route as LearnRouteImport } from './routes/learn'
 import { Route as LibraryRouteImport } from './routes/library'
 import { Route as MissionsRouteImport } from './routes/missions'
+import { Route as MonographsRouteImport } from './routes/monographs'
 import { Route as PassportRouteImport } from './routes/passport'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as MonographsIndexRouteImport } from './routes/monographs.index'
+import { Route as MonographsDrugIdRouteImport } from './routes/monographs.$drugId'
 import { Route as PracticelabIndexRouteImport } from './routes/practicelab.index'
 import { Route as PracticelabHypertensionRouteImport } from './routes/practicelab.hypertension'
+import { Route as PracticelabHypertensionIndexRouteImport } from './routes/practicelab.hypertension.index'
+import { Route as PracticelabHypertensionCaseIdRouteImport } from './routes/practicelab.hypertension.$caseId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -56,6 +61,11 @@ const MissionsRoute = MissionsRouteImport.update({
   path: '/missions',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MonographsRoute = MonographsRouteImport.update({
+  id: '/monographs',
+  path: '/monographs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PassportRoute = PassportRouteImport.update({
   id: '/passport',
   path: '/passport',
@@ -65,6 +75,16 @@ const ProfileRoute = ProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
   getParentRoute: () => rootRouteImport,
+} as any)
+const MonographsIndexRoute = MonographsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => MonographsRoute,
+} as any)
+const MonographsDrugIdRoute = MonographsDrugIdRouteImport.update({
+  id: '/$drugId',
+  path: '/$drugId',
+  getParentRoute: () => MonographsRoute,
 } as any)
 const PracticelabIndexRoute = PracticelabIndexRouteImport.update({
   id: '/practicelab/',
@@ -76,6 +96,18 @@ const PracticelabHypertensionRoute = PracticelabHypertensionRouteImport.update({
   path: '/practicelab/hypertension',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PracticelabHypertensionIndexRoute =
+  PracticelabHypertensionIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => PracticelabHypertensionRoute,
+  } as any)
+const PracticelabHypertensionCaseIdRoute =
+  PracticelabHypertensionCaseIdRouteImport.update({
+    id: '/$caseId',
+    path: '/$caseId',
+    getParentRoute: () => PracticelabHypertensionRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -85,10 +117,15 @@ export interface FileRoutesByFullPath {
   '/learn': typeof LearnRoute
   '/library': typeof LibraryRoute
   '/missions': typeof MissionsRoute
+  '/monographs': typeof MonographsRouteWithChildren
   '/passport': typeof PassportRoute
   '/profile': typeof ProfileRoute
-  '/practicelab/hypertension': typeof PracticelabHypertensionRoute
+  '/monographs/$drugId': typeof MonographsDrugIdRoute
+  '/practicelab/hypertension': typeof PracticelabHypertensionRouteWithChildren
+  '/monographs/': typeof MonographsIndexRoute
   '/practicelab/': typeof PracticelabIndexRoute
+  '/practicelab/hypertension/$caseId': typeof PracticelabHypertensionCaseIdRoute
+  '/practicelab/hypertension/': typeof PracticelabHypertensionIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -100,8 +137,11 @@ export interface FileRoutesByTo {
   '/missions': typeof MissionsRoute
   '/passport': typeof PassportRoute
   '/profile': typeof ProfileRoute
-  '/practicelab/hypertension': typeof PracticelabHypertensionRoute
+  '/monographs/$drugId': typeof MonographsDrugIdRoute
+  '/monographs': typeof MonographsIndexRoute
   '/practicelab': typeof PracticelabIndexRoute
+  '/practicelab/hypertension/$caseId': typeof PracticelabHypertensionCaseIdRoute
+  '/practicelab/hypertension': typeof PracticelabHypertensionIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -112,10 +152,15 @@ export interface FileRoutesById {
   '/learn': typeof LearnRoute
   '/library': typeof LibraryRoute
   '/missions': typeof MissionsRoute
+  '/monographs': typeof MonographsRouteWithChildren
   '/passport': typeof PassportRoute
   '/profile': typeof ProfileRoute
-  '/practicelab/hypertension': typeof PracticelabHypertensionRoute
+  '/monographs/$drugId': typeof MonographsDrugIdRoute
+  '/practicelab/hypertension': typeof PracticelabHypertensionRouteWithChildren
+  '/monographs/': typeof MonographsIndexRoute
   '/practicelab/': typeof PracticelabIndexRoute
+  '/practicelab/hypertension/$caseId': typeof PracticelabHypertensionCaseIdRoute
+  '/practicelab/hypertension/': typeof PracticelabHypertensionIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -127,10 +172,15 @@ export interface FileRouteTypes {
     | '/learn'
     | '/library'
     | '/missions'
+    | '/monographs'
     | '/passport'
     | '/profile'
+    | '/monographs/$drugId'
     | '/practicelab/hypertension'
+    | '/monographs/'
     | '/practicelab/'
+    | '/practicelab/hypertension/$caseId'
+    | '/practicelab/hypertension/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -142,8 +192,11 @@ export interface FileRouteTypes {
     | '/missions'
     | '/passport'
     | '/profile'
-    | '/practicelab/hypertension'
+    | '/monographs/$drugId'
+    | '/monographs'
     | '/practicelab'
+    | '/practicelab/hypertension/$caseId'
+    | '/practicelab/hypertension'
   id:
     | '__root__'
     | '/'
@@ -153,10 +206,15 @@ export interface FileRouteTypes {
     | '/learn'
     | '/library'
     | '/missions'
+    | '/monographs'
     | '/passport'
     | '/profile'
+    | '/monographs/$drugId'
     | '/practicelab/hypertension'
+    | '/monographs/'
     | '/practicelab/'
+    | '/practicelab/hypertension/$caseId'
+    | '/practicelab/hypertension/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -167,9 +225,10 @@ export interface RootRouteChildren {
   LearnRoute: typeof LearnRoute
   LibraryRoute: typeof LibraryRoute
   MissionsRoute: typeof MissionsRoute
+  MonographsRoute: typeof MonographsRouteWithChildren
   PassportRoute: typeof PassportRoute
   ProfileRoute: typeof ProfileRoute
-  PracticelabHypertensionRoute: typeof PracticelabHypertensionRoute
+  PracticelabHypertensionRoute: typeof PracticelabHypertensionRouteWithChildren
   PracticelabIndexRoute: typeof PracticelabIndexRoute
 }
 
@@ -224,6 +283,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MissionsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/monographs': {
+      id: '/monographs'
+      path: '/monographs'
+      fullPath: '/monographs'
+      preLoaderRoute: typeof MonographsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/passport': {
       id: '/passport'
       path: '/passport'
@@ -237,6 +303,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/profile'
       preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/monographs/': {
+      id: '/monographs/'
+      path: '/'
+      fullPath: '/monographs/'
+      preLoaderRoute: typeof MonographsIndexRouteImport
+      parentRoute: typeof MonographsRoute
+    }
+    '/monographs/$drugId': {
+      id: '/monographs/$drugId'
+      path: '/$drugId'
+      fullPath: '/monographs/$drugId'
+      preLoaderRoute: typeof MonographsDrugIdRouteImport
+      parentRoute: typeof MonographsRoute
     }
     '/practicelab/': {
       id: '/practicelab/'
@@ -252,8 +332,52 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PracticelabHypertensionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/practicelab/hypertension/': {
+      id: '/practicelab/hypertension/'
+      path: '/'
+      fullPath: '/practicelab/hypertension/'
+      preLoaderRoute: typeof PracticelabHypertensionIndexRouteImport
+      parentRoute: typeof PracticelabHypertensionRoute
+    }
+    '/practicelab/hypertension/$caseId': {
+      id: '/practicelab/hypertension/$caseId'
+      path: '/$caseId'
+      fullPath: '/practicelab/hypertension/$caseId'
+      preLoaderRoute: typeof PracticelabHypertensionCaseIdRouteImport
+      parentRoute: typeof PracticelabHypertensionRoute
+    }
   }
 }
+
+interface MonographsRouteChildren {
+  MonographsDrugIdRoute: typeof MonographsDrugIdRoute
+  MonographsIndexRoute: typeof MonographsIndexRoute
+}
+
+const MonographsRouteChildren: MonographsRouteChildren = {
+  MonographsDrugIdRoute: MonographsDrugIdRoute,
+  MonographsIndexRoute: MonographsIndexRoute,
+}
+
+const MonographsRouteWithChildren = MonographsRoute._addFileChildren(
+  MonographsRouteChildren,
+)
+
+interface PracticelabHypertensionRouteChildren {
+  PracticelabHypertensionCaseIdRoute: typeof PracticelabHypertensionCaseIdRoute
+  PracticelabHypertensionIndexRoute: typeof PracticelabHypertensionIndexRoute
+}
+
+const PracticelabHypertensionRouteChildren: PracticelabHypertensionRouteChildren =
+  {
+    PracticelabHypertensionCaseIdRoute: PracticelabHypertensionCaseIdRoute,
+    PracticelabHypertensionIndexRoute: PracticelabHypertensionIndexRoute,
+  }
+
+const PracticelabHypertensionRouteWithChildren =
+  PracticelabHypertensionRoute._addFileChildren(
+    PracticelabHypertensionRouteChildren,
+  )
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -263,9 +387,10 @@ const rootRouteChildren: RootRouteChildren = {
   LearnRoute: LearnRoute,
   LibraryRoute: LibraryRoute,
   MissionsRoute: MissionsRoute,
+  MonographsRoute: MonographsRouteWithChildren,
   PassportRoute: PassportRoute,
   ProfileRoute: ProfileRoute,
-  PracticelabHypertensionRoute: PracticelabHypertensionRoute,
+  PracticelabHypertensionRoute: PracticelabHypertensionRouteWithChildren,
   PracticelabIndexRoute: PracticelabIndexRoute,
 }
 export const routeTree = rootRouteImport

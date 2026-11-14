@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { MessagesSquare } from "lucide-react";
-import { hypertensionCase } from "@/lib/data";
+import { hypertensionCases, pathwayHint } from "@/lib/data";
 import { useApp } from "@/lib/store";
 import { PageHeader, Panel, fmtDate } from "@/components/kit";
 import { AdvisorLadder } from "@/components/AdvisorLadder";
@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/advisor")({
   head: () => ({ meta: [
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
     { title: "Advisor Ladder – Flexylen PracticeLab" },
     { name: "description", content: "AI Coach, AI Consultant and Human Advisor support for your learning." },
     { property: "og:title", content: "Advisor Ladder – Flexylen PracticeLab" },
@@ -20,7 +21,9 @@ export const Route = createFileRoute("/advisor")({
 
 function Advisor() {
   const { state } = useApp();
-  const [d, setD] = useState("d1");
+  const [d, setD] = useState("");
+  const steps = hypertensionCases.flatMap(c => c.decisions.map(decision => ({ c, decision })));
+  const selected = steps.find(x => x.decision.id === d) ?? steps.find(x => x.c.id === state.activeCaseId) ?? steps[0];
   if (state.role !== "learner") return <AdvisorDashboard />;
   const mine = state.threads.filter((t) => t.learner === "You");
   return (
@@ -29,11 +32,11 @@ function Advisor() {
       <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
         <Panel>
           <label className="mb-4 block text-sm font-semibold text-navy">Case step
-            <select value={d} onChange={(e) => setD(e.target.value)} className="mt-1 block w-full rounded-lg border bg-card p-2 text-sm">
-              {hypertensionCase.steps.filter((s) => s.decisionId).map((s) => <option key={s.id} value={s.decisionId}>{hypertensionCase.title} – {s.title}</option>)}
+            <select value={selected.decision.id} onChange={(e) => setD(e.target.value)} className="mt-1 block w-full rounded-lg border bg-card p-2 text-sm">
+              {steps.map(({ c, decision }) => <option key={decision.id} value={decision.id}>{c.complexity}: {c.title} – {decision.prompt}</option>)}
             </select>
           </label>
-          <AdvisorLadder key={d} decisionId={d} stepTitle={hypertensionCase.steps.find((s) => s.decisionId === d)!.title} />
+          <AdvisorLadder key={selected.decision.id} decisionId={selected.decision.id} stepTitle={selected.decision.prompt} customLadder={pathwayHint(selected.c, selected.decision)} caseTitle={selected.c.title} drugs={selected.c.drugs} />
         </Panel>
         <Panel title="My advisor queries" icon={MessagesSquare}>
           {mine.length === 0 ? <p className="text-sm text-muted-foreground">No queries yet. Level 3 sends your reasoning to a senior colleague.</p> : (

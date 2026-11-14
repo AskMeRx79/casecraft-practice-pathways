@@ -1,0 +1,3 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { HypertensionPathway } from "@/components/HypertensionPathway";
+export const Route=createFileRoute("/practicelab/hypertension/")({head:()=>({meta:[{title:"Hypertension pathway – Flexylen PracticeLab"},{name:"description",content:"Four fictional hypertension cases: confirmation, home BP, standing symptoms and apparent resistance."},{property:"og:title",content:"Hypertension pathway – Flexylen PracticeLab"},{property:"og:description",content:"Build competence through progressively harder real-world decisions."},{property:"og:type",content:"website"},{name:"twitter:card",content:"summary_large_image"}]}),component:HypertensionPathway});

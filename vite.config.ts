@@ -8,8 +8,16 @@
 // hosting already compresses at the edge.
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
+  vite: { plugins: [VitePWA({ strategies: "generateSW", filename: "sw.js", registerType: "autoUpdate", injectRegister: null, devOptions: { enabled: false }, manifest: false,
+    workbox: { globPatterns: ["**/*.{js,css,jpg,png,woff2,ico}"], maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, navigateFallback: null,
+      runtimeCaching: [
+        { urlPattern: ({ request, url }) => request.mode === "navigate" && url.origin === self.location.origin && !url.pathname.startsWith("/~oauth") && !url.pathname.startsWith("/api"), handler: "NetworkFirst", options: { cacheName: "flexylen-pages", networkTimeoutSeconds: 3, cacheableResponse: { statuses: [200] } } },
+        { urlPattern: ({ url }) => url.origin === self.location.origin && /\/[\w.-]+-[\w-]{8,}\.(js|css|jpg|png|woff2)$/.test(url.pathname), handler: "CacheFirst", options: { cacheName: "flexylen-assets", cacheableResponse: { statuses: [200] } } }
+      ] }
+  })] },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
