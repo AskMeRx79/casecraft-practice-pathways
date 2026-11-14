@@ -10,33 +10,167 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdvisorRouteImport } from './routes/advisor'
+import { Route as AssessmentRouteImport } from './routes/assessment'
+import { Route as CpdRouteImport } from './routes/cpd'
+import { Route as LearnRouteImport } from './routes/learn'
+import { Route as LibraryRouteImport } from './routes/library'
+import { Route as MissionsRouteImport } from './routes/missions'
+import { Route as PassportRouteImport } from './routes/passport'
+import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as PracticelabIndexRouteImport } from './routes/practicelab.index'
+import { Route as PracticelabHypertensionRouteImport } from './routes/practicelab.hypertension'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdvisorRoute = AdvisorRouteImport.update({
+  id: '/advisor',
+  path: '/advisor',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AssessmentRoute = AssessmentRouteImport.update({
+  id: '/assessment',
+  path: '/assessment',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CpdRoute = CpdRouteImport.update({
+  id: '/cpd',
+  path: '/cpd',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LearnRoute = LearnRouteImport.update({
+  id: '/learn',
+  path: '/learn',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LibraryRoute = LibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MissionsRoute = MissionsRouteImport.update({
+  id: '/missions',
+  path: '/missions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PassportRoute = PassportRouteImport.update({
+  id: '/passport',
+  path: '/passport',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfileRoute = ProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PracticelabIndexRoute = PracticelabIndexRouteImport.update({
+  id: '/practicelab/',
+  path: '/practicelab/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PracticelabHypertensionRoute = PracticelabHypertensionRouteImport.update({
+  id: '/practicelab/hypertension',
+  path: '/practicelab/hypertension',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/advisor': typeof AdvisorRoute
+  '/assessment': typeof AssessmentRoute
+  '/cpd': typeof CpdRoute
+  '/learn': typeof LearnRoute
+  '/library': typeof LibraryRoute
+  '/missions': typeof MissionsRoute
+  '/passport': typeof PassportRoute
+  '/profile': typeof ProfileRoute
+  '/practicelab/hypertension': typeof PracticelabHypertensionRoute
+  '/practicelab/': typeof PracticelabIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/advisor': typeof AdvisorRoute
+  '/assessment': typeof AssessmentRoute
+  '/cpd': typeof CpdRoute
+  '/learn': typeof LearnRoute
+  '/library': typeof LibraryRoute
+  '/missions': typeof MissionsRoute
+  '/passport': typeof PassportRoute
+  '/profile': typeof ProfileRoute
+  '/practicelab/hypertension': typeof PracticelabHypertensionRoute
+  '/practicelab': typeof PracticelabIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/advisor': typeof AdvisorRoute
+  '/assessment': typeof AssessmentRoute
+  '/cpd': typeof CpdRoute
+  '/learn': typeof LearnRoute
+  '/library': typeof LibraryRoute
+  '/missions': typeof MissionsRoute
+  '/passport': typeof PassportRoute
+  '/profile': typeof ProfileRoute
+  '/practicelab/hypertension': typeof PracticelabHypertensionRoute
+  '/practicelab/': typeof PracticelabIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/advisor'
+    | '/assessment'
+    | '/cpd'
+    | '/learn'
+    | '/library'
+    | '/missions'
+    | '/passport'
+    | '/profile'
+    | '/practicelab/hypertension'
+    | '/practicelab/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/advisor'
+    | '/assessment'
+    | '/cpd'
+    | '/learn'
+    | '/library'
+    | '/missions'
+    | '/passport'
+    | '/profile'
+    | '/practicelab/hypertension'
+    | '/practicelab'
+  id:
+    | '__root__'
+    | '/'
+    | '/advisor'
+    | '/assessment'
+    | '/cpd'
+    | '/learn'
+    | '/library'
+    | '/missions'
+    | '/passport'
+    | '/profile'
+    | '/practicelab/hypertension'
+    | '/practicelab/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdvisorRoute: typeof AdvisorRoute
+  AssessmentRoute: typeof AssessmentRoute
+  CpdRoute: typeof CpdRoute
+  LearnRoute: typeof LearnRoute
+  LibraryRoute: typeof LibraryRoute
+  MissionsRoute: typeof MissionsRoute
+  PassportRoute: typeof PassportRoute
+  ProfileRoute: typeof ProfileRoute
+  PracticelabHypertensionRoute: typeof PracticelabHypertensionRoute
+  PracticelabIndexRoute: typeof PracticelabIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +182,91 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/advisor': {
+      id: '/advisor'
+      path: '/advisor'
+      fullPath: '/advisor'
+      preLoaderRoute: typeof AdvisorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/assessment': {
+      id: '/assessment'
+      path: '/assessment'
+      fullPath: '/assessment'
+      preLoaderRoute: typeof AssessmentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cpd': {
+      id: '/cpd'
+      path: '/cpd'
+      fullPath: '/cpd'
+      preLoaderRoute: typeof CpdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/learn': {
+      id: '/learn'
+      path: '/learn'
+      fullPath: '/learn'
+      preLoaderRoute: typeof LearnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/library': {
+      id: '/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof LibraryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/missions': {
+      id: '/missions'
+      path: '/missions'
+      fullPath: '/missions'
+      preLoaderRoute: typeof MissionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/passport': {
+      id: '/passport'
+      path: '/passport'
+      fullPath: '/passport'
+      preLoaderRoute: typeof PassportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/practicelab/': {
+      id: '/practicelab/'
+      path: '/practicelab'
+      fullPath: '/practicelab/'
+      preLoaderRoute: typeof PracticelabIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/practicelab/hypertension': {
+      id: '/practicelab/hypertension'
+      path: '/practicelab/hypertension'
+      fullPath: '/practicelab/hypertension'
+      preLoaderRoute: typeof PracticelabHypertensionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdvisorRoute: AdvisorRoute,
+  AssessmentRoute: AssessmentRoute,
+  CpdRoute: CpdRoute,
+  LearnRoute: LearnRoute,
+  LibraryRoute: LibraryRoute,
+  MissionsRoute: MissionsRoute,
+  PassportRoute: PassportRoute,
+  ProfileRoute: ProfileRoute,
+  PracticelabHypertensionRoute: PracticelabHypertensionRoute,
+  PracticelabIndexRoute: PracticelabIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
