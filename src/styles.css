@@ -105,6 +105,7 @@
   --sidebar-border: oklch(0.913 0.028 253.2);
   --sidebar-ring: oklch(0.492 0.183 258.7);
   --shadow-card: 0 1px 2px oklch(0.248 0.094 258.6 / 0.05), 0 12px 32px -16px oklch(0.248 0.094 258.6 / 0.18);
+  --gradient-overlay: linear-gradient(90deg, oklch(0.248 0.094 258.6 / 0.96) 0%, oklch(0.308 0.105 258.2 / 0.85) 45%, oklch(0.308 0.105 258.2 / 0.1) 100%);
   --gradient-navy: linear-gradient(135deg, oklch(0.248 0.094 258.6), oklch(0.308 0.105 258.2));
 }
 
@@ -147,6 +148,9 @@
   background: var(--color-primary); color: var(--color-primary-foreground);
   border-radius: 9999px; padding: 0.3rem 0.9rem;
   font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+}
+@utility hero-overlay {
+  background: var(--gradient-overlay);
 }
 @utility image-hero {
   position: relative; overflow: hidden; border-radius: var(--radius-3xl);

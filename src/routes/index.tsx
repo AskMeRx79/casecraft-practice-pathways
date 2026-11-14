@@ -39,23 +39,24 @@ function LearnerHome() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3 fade-up">
-        <div><p className="text-sm text-muted-foreground">Good {hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"},</p><h1 className="text-3xl font-extrabold">Amara</h1></div>
+        <div><p className="text-sm text-muted-foreground">Good {hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"},</p><h1 className="text-4xl font-extrabold sm:text-5xl">Amara</h1></div>
         <Chip tone="primary"><Flame className="size-3.5" /> 6-day learning streak</Chip>
       </div>
 
-      <div className="card-surface grid overflow-hidden fade-up md:grid-cols-[1.2fr_1fr]">
-        <div className="p-6">
-          <p className="text-xs font-bold uppercase tracking-widest text-primary">{state.caseCompletedAt ? "Case completed" : state.revealed.length ? "Continue current case" : "Recommended PracticeLab case"}</p>
-          <h2 className="mt-1 text-2xl font-extrabold">{hypertensionCase.title}</h2>
-          <p className="mt-1 text-muted-foreground">David, 62 · fictional · {hypertensionCase.minutes} min · works offline</p>
-          <div className="mt-4 max-w-sm"><Bar value={progress} label="Case progress" /><p className="mt-1 text-xs text-muted-foreground">{progress}% complete</p></div>
+      <div className="image-hero fade-up shadow-xl">
+        <img src={consult} alt="Pharmacist consultation (illustrative)" width={1280} height={768} className="absolute inset-0 h-full w-full object-cover" />
+        <div className="hero-overlay absolute inset-0" />
+        <div className="relative max-w-xl p-6 text-navy-foreground sm:p-10 [&_h2]:text-navy-foreground">
+          <p className="section-bar">{state.caseCompletedAt ? "Case completed" : state.revealed.length ? "Continue current case" : "Recommended PracticeLab case"}</p>
+          <h2 className="mt-3 text-3xl font-extrabold sm:text-4xl">{hypertensionCase.title}</h2>
+          <p className="mt-1 text-navy-muted">David, 62 · fictional · {hypertensionCase.minutes} min · works offline</p>
+          <div className="mt-4 max-w-sm"><Bar value={progress} label="Case progress" /><p className="mt-1 text-xs text-navy-muted">{progress}% complete</p></div>
           <div className="mt-5 flex flex-wrap gap-2">
             <Button asChild size="lg"><Link to="/practicelab/hypertension">{state.caseCompletedAt ? "Review case" : state.revealed.length ? "Continue" : "Start case"} <ArrowRight /></Link></Button>
-            {state.caseCompletedAt && <Button asChild variant="outline" size="lg"><Link to="/assessment">{best ? `Assessment: ${Math.round(best.pct * 100)}%` : "Take assessment"}</Link></Button>}
+            {state.caseCompletedAt && <Button asChild variant="onNavy" size="lg"><Link to="/assessment">{best ? `Assessment: ${Math.round(best.pct * 100)}%` : "Take assessment"}</Link></Button>}
           </div>
-          <SafetyNote className="mt-4" />
+          <p className="mt-5 text-xs text-navy-muted">Educational support, not a substitute for clinical judgement. Fictional case.</p>
         </div>
-        <img src={consult} alt="Pharmacist consultation (illustrative)" width={1280} height={768} className="h-full min-h-48 w-full object-cover" />
       </div>
 
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">

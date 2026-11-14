@@ -64,8 +64,8 @@ export function AdvisorDashboard() {
 }
 
 function heat(v: number) {
-  if (v >= 80) return "bg-primary text-primary-foreground";
-  if (v >= 65) return "bg-chart-2 text-primary-foreground";
+  if (v >= 80) return "bg-navy text-navy-foreground";
+  if (v >= 65) return "bg-primary text-primary-foreground";
   if (v >= 50) return "bg-chart-4 text-navy";
   return "bg-destructive-soft text-destructive";
 }
@@ -92,7 +92,7 @@ export function SupervisorDashboard() {
               ))}</tbody>
             </table>
           </div>
-          <div className="mt-3 flex flex-wrap gap-3 text-xs text-muted-foreground"><span className="flex items-center gap-1"><span className="size-3 rounded bg-primary" />≥80</span><span className="flex items-center gap-1"><span className="size-3 rounded bg-chart-2" />65–79</span><span className="flex items-center gap-1"><span className="size-3 rounded bg-chart-4" />50–64</span><span className="flex items-center gap-1"><span className="size-3 rounded bg-destructive-soft" />&lt;50</span></div>
+          <div className="mt-3 flex flex-wrap gap-3 text-xs text-muted-foreground"><span className="flex items-center gap-1"><span className="size-3 rounded bg-navy" />≥80</span><span className="flex items-center gap-1"><span className="size-3 rounded bg-primary" />65–79</span><span className="flex items-center gap-1"><span className="size-3 rounded bg-chart-4" />50–64</span><span className="flex items-center gap-1"><span className="size-3 rounded bg-destructive-soft" />&lt;50</span></div>
         </Panel>
         <div className="space-y-5">
           <Panel title="Needing support" icon={AlertTriangle}>
