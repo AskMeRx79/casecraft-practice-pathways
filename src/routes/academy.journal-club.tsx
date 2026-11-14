@@ -1,0 +1,4 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { JournalClub } from "@/components/JournalClub";
+import { PageHeader } from "@/components/kit";
+export const Route=createFileRoute('/academy/journal-club')({head:()=>({meta:[{title:'Hypertension Journal Club – Flexylen'},{name:'description',content:'Appraise PATHWAY-2, SPRINT and OPTIMISE and compare trial findings with NICE and the individual case.'},{property:'og:title',content:'Hypertension Journal Club – Flexylen'},{property:'og:description',content:'PICO, absolute effects, harms and case transfer with committed educational appraisal.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}]}),component:()=> <div><PageHeader title="Journal Club" eyebrow="Evidence appraisal"/><JournalClub/></div>});

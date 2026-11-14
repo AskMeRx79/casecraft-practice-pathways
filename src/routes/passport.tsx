@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { CompetencyCard } from "@/components/GlossCard";
 import { Slider } from "@/components/ui/slider";
 import { RecallCard } from "@/components/RecallCard";
+import { DevelopmentMap } from "@/components/Academy";
 
 export const Route = createFileRoute("/passport")({
   head: () => ({ meta: [
@@ -47,7 +48,7 @@ function Passport() {
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
                   <div><p className="mb-1 text-xs font-semibold text-primary">Assessed competence · {s[c.id].score}%</p><Bar tone={s[c.id].score >= 80 ? "success" : "primary"} value={s[c.id].score} label={`${c.name} assessed`} /></div>
                   <div><p className="mb-1 text-xs font-semibold text-muted-foreground">Self-rated confidence · {state.confidence[c.id]}%</p>
-                    {editing ? <Slider value={[state.confidence[c.id]]} max={100} step={5} onValueChange={([v]) => update((st) => ({ ...st, confidence: { ...st.confidence, [c.id]: v } }))} aria-label={`${c.name} confidence`} /> : <Bar tone="muted" value={state.confidence[c.id]} label={`${c.name} confidence`} />}
+                    {editing ? <Slider value={[state.confidence[c.id]??0]} max={100} step={5} onValueChange={([v]) => update((st) => ({ ...st, confidence: { ...st.confidence, [c.id]: v } }))} aria-label={`${c.name} confidence`} /> : <Bar tone="muted" value={state.confidence[c.id]??0} label={`${c.name} confidence`} />}
                   </div>
                 </div>
                 {state.confidence[c.id] - s[c.id].score > 25 && <p className="mt-1 text-xs font-semibold text-destructive">Confidence is well ahead of assessed evidence — consider a PracticeLab case.</p>}
@@ -58,6 +59,7 @@ function Passport() {
         </section>
         <RecallCard />
       </div>
+      <section className="mt-7"><h2 className="mb-3 text-2xl font-bold">Simulated prescribing evidence</h2><p className="mb-3 text-xs text-muted-foreground">Deterministic educational marking; real educator sign-off pending. Failed safety gates are never passed evidence.</p>{state.prescribingAttempts.length===0?<p>No prescribing attempts yet.</p>:state.prescribingAttempts.map((a,i)=><div key={`${a.at}-${i}`} className="flex flex-wrap items-center justify-between gap-2 border-b py-3"><div><strong>{hypertensionCases.find(c=>c.id===a.caseId)?.title}</strong><p className="text-xs text-muted-foreground">Attempt {i+1} · {a.result.pct}% · {a.result.critical.length} critical omissions · {a.at}</p></div><Chip tone={a.result.passed?'ok':'alert'}>{a.result.passed?'Safe training completion':'Not passed'}</Chip></div>)}</section><DevelopmentMap/>
     </div>
   );
 }

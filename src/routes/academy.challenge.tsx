@@ -1,0 +1,3 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { Challenge } from "@/components/Academy";
+export const Route=createFileRoute('/academy/challenge')({head:()=>({meta:[{title:'Applied Prescribing Challenge – Flexylen'},{name:'description',content:'A 30-minute estimated first-prescription encounter with assessment, reasoning, safety and debrief.'},{property:'og:title',content:'Applied Prescribing Challenge – Flexylen'},{property:'og:description',content:'An interactive training encounter with seven estimated stages.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}]}),component:Challenge});
