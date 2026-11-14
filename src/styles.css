@@ -169,4 +169,5 @@
 
 .portrait-foundation { object-position: center; }
 .mechanism-placeholder { background: var(--gradient-card); }
+.safety-surface { background: linear-gradient(165deg, var(--card), var(--destructive-soft)); }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
