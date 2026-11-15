@@ -1,4 +1,5 @@
 # Tasks
+- [ ] Confirm cobalt dominance with subordinate emerald accents; preserve gloss and verify desktop/mobile
 - [x] Consistency sweep: advisor sheets/role dashboards purple, recall/assessment gold, missions emerald, Journal Club purple appraisal; offline notice contrast repaired; records/settings unchanged; 59 tests and build OK
 - [x] Restore full category palette, visible curved reflections and bevel across shared surfaces; blue/gold monograph ribbons, emerald monitoring and red safety, all six images retained
 - [x] Desktop/mobile screenshots inspected for Home, monograph library, Ramipril, Amlodipine, PracticeLab and live PrescriptionPad; computed reflection/content stacking verified; 59 tests pass and build OK
