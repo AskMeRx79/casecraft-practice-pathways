@@ -9,6 +9,7 @@ import pulseAsset from '@/assets/flexylen-pulse-palpation.png.asset.json';
 import retinaAsset from '@/assets/flexylen-fundoscopy-examination.png.asset.json';
 import oedemaAsset from '@/assets/flexylen-ankle-oedema-examination.png.asset.json';
 import seatedAsset from '@/assets/seated-bp-consultation.jpg.asset.json';
+import fundusAsset from '@/assets/cdc-20475-hypertensive-retinopathy.jpg.asset.json';
 import { hypertensionCases, canCommitDecision } from '@/lib/data';
 import { inclusivePatientImages } from '@/lib/patient-portraits';
 import { emptyPrescription, markPrescription, scenarioFor, safetyChecks } from '@/lib/prescribing';
@@ -39,5 +40,7 @@ describe('Illustrated examination integration',()=>{
  it('provides seven distinct teaching scenes with accessible descriptions and sources',()=>{expect(new Set(clinicalTechniques.map(t=>t.image)).size).toBe(7);expect(clinicalTechniques.every(t=>t.alt.length>40&&t.caption.length>40&&t.source.url.startsWith('https://www.nice.org.uk/'))).toBe(true);});
  it.each([['seated',seatedAsset],['pulse',pulseAsset],['cuff',cuffAsset],['home',homeAsset],['postural',posturalAsset],['oedema',oedemaAsset],['retina',retinaAsset]])('maps %s to its matching uploaded scene and offline image pack',(id,asset)=>{const t=clinicalTechniques.find(t=>t.id===id);expect(t?.image).toBe(asset.url);expect(t?.kind).toBe('photo');expect(techniqueAssets).toContain(asset.url);});
  it('keeps the requested studio learning flow',()=>{expect(clinicalTechniques.map(t=>t.id)).toEqual(['seated','pulse','cuff','home','postural','oedema','retina']);});
+ it('retains the examination scene and caches the distinct CDC findings photograph',()=>{const t=clinicalTechniques.find(t=>t.id==='retina');expect(t?.image).toBe(retinaAsset.url);expect(t?.findings?.image).toBe(fundusAsset.url);expect(t?.findings?.image).not.toBe(t?.image);expect(techniqueAssets).toContain(fundusAsset.url);expect(techniqueAssets).toHaveLength(8);});
+ it('preserves NICE severe clinic BP criteria and retinal escalation findings',()=>{const e=clinicalTechniques.find(t=>t.id==='retina')?.findings?.escalation;expect(e?.systolic).toBe(180);expect(e?.diastolic).toBe(120);expect(e?.findings).toEqual(['retinal haemorrhage','papilloedema']);expect(e?.sourceUrl).toBe('https://www.nice.org.uk/guidance/ng136/chapter/recommendations');});
  it('supports keyboard-accessible enlargement and closes with Escape',()=>{render(<ClinicalTechniqueCard technique={clinicalTechniques[0]}/>);fireEvent.click(screen.getByRole('button',{name:'Enlarge Seated BP: set up a reliable reading'}));expect(screen.getByRole('dialog')).toBeVisible();fireEvent.click(screen.getByRole('button',{name:'Zoom illustration'}));expect(screen.getByRole('button',{name:'Fit illustration'})).toBeVisible();fireEvent.keyDown(screen.getByRole('dialog'),{key:'Escape'});expect(screen.queryByRole('dialog')).toBeNull();});
 });
