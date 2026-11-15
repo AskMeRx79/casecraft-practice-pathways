@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Pill, ShieldAlert, CheckCircle2, BookOpen, Activity } from "lucide-react";
+import { ArrowRight, Pill, ShieldAlert, CheckCircle2, BookOpen } from "lucide-react";
 import { type DrugMonograph, hypertensionCases } from "@/lib/data";
 import { useApp } from "@/lib/store";
 import { GlossCard, SafetyCard, EvidenceCard, DecisionCard } from "./GlossCard";
@@ -9,12 +9,13 @@ import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
 import { OfflineDownload } from "./OfflineDownload";
 import { cn } from "@/lib/utils";
-import ace from "@/assets/ace-mechanism.jpg";
+import { monographIllustrations } from "@/lib/monograph-illustrations";
 import { academyResources } from "@/lib/academy-resources";
 
 export function MonographView({ drug }: { drug: DrugMonograph }) {
  const {state,update}=useApp();const [deep,setDeep]=useState(false);const [pick,setPick]=useState<number|null>(null);
  const committed=state.monographAnswers[drug.id];
+ const visual=monographIllustrations[drug.id];
  return <div className="space-y-6">
   <header className="border-b pb-5">
    <div className="flex flex-wrap items-start justify-between gap-3"><div className="flex items-center gap-3"><Pictogram icon={Pill}/><div><p className="text-xs font-bold uppercase text-primary">Drug of the day · MISTIME</p><h1 className="text-3xl font-extrabold">{drug.name}</h1><p className="text-muted-foreground">{drug.drugClass}</p></div></div><OfflineDownload id={`drug-${drug.id}`}/></div>
@@ -24,7 +25,7 @@ export function MonographView({ drug }: { drug: DrugMonograph }) {
   <div className="flex gap-1 rounded-full bg-muted p-1 w-fit" role="group" aria-label="Reference depth"><Button size="sm" variant={!deep?"default":"ghost"} aria-pressed={!deep} onClick={()=>setDeep(false)}>Quick View</Button><Button size="sm" variant={deep?"default":"ghost"} aria-pressed={deep} onClick={()=>setDeep(true)}>Deep Dive</Button></div>
   <p className="text-sm text-muted-foreground">Educational draft · clinical approval and source verification pending. Immediate safety and patient suitability precede supply, guideline and local preferences; no unverified local policy overrides safety.</p>
   <figure className="overflow-hidden border-b pb-5">
-   {drug.id==="ramipril"?<img src={ace} width={1536} height={1024} className="mx-auto max-h-80 w-full object-contain" alt="Conceptual ACE blockade illustration linking enzyme inhibition, a relaxed blood vessel and kidney; not a molecular structure reference"/>:<div className="mechanism-placeholder flex min-h-28 items-center justify-center gap-4 rounded-xl"><Pictogram icon={drug.id==="bisoprolol"?Activity:Pill}/><span className="text-sm font-semibold text-muted-foreground">{drug.drugClass} · mechanism illustration pending</span></div>}
+   {visual&&<><img src={visual.src} width={1536} height={1024} className="mx-auto aspect-[3/2] w-full max-w-2xl rounded-lg object-contain" alt={visual.alt}/><div className="mt-4 border-l-2 border-primary pl-3"><p className="text-sm font-bold text-navy">{visual.target}</p><p className="mt-1 text-sm leading-relaxed">{visual.effect}</p><p className="mt-2 text-xs text-muted-foreground">Conceptual educational illustration · not an exact molecular structure or transport schematic · clinical review pending.</p></div></>}
    <figcaption className="mt-3 flex flex-wrap items-center justify-center gap-2">{drug.pathway.map((p,i)=><span key={p} className="flex items-center gap-2 text-xs font-semibold text-navy">{i>0&&<ArrowRight className="size-4 text-primary"/>}{p}</span>)}</figcaption>
    <p className="mt-3 text-sm leading-relaxed">{drug.mechanism}</p>
   </figure>
