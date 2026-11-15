@@ -1,3 +1,4 @@
+import { contrastContexts, stepOne } from "./treatment-context";
 import { evidenceSources, type Decision, type DecisionOption } from "./data";
 
 export type DecisionStatus = "Appropriate" | "Needs improvement" | "Unsafe";
@@ -44,6 +45,14 @@ export function decisionTeaching(caseId: string, d: Decision, selected: Decision
     preferred = "Offer a suitable step-1 agent after shared decision, eligibility and baseline review; verify the starting dose and arrange follow-up. A CCB can be appropriate at age ≥55 without type 2 diabetes, but age alone does not determine the drug.";
     steps = firstPrescriptionPlan;
     Object.assign(reasons, { safe: "This is the preferred approach after eligibility, shared decision and conditional product verification.", unsafe: "Prescribing without baseline checks or shared decision can miss contraindications, interactions or an unsuitable treatment choice.", review: "Time-bound senior/pharmacy verification is acceptable when needed, but must include an owned interim plan and not indefinitely postpone stage-2 treatment." });
+  }
+  const context=contrastContexts[caseId];
+  if(context){
+    const rule=stepOne(context);
+    why=`The same clinic 164/100 and ABPM 156/96 confirm stage 2. ${rule.why}`;
+    preferred=`Discuss ${rule.preferred.toLowerCase()} alongside lifestyle after contraindication, medicine, renal/electrolyte and shared-decision review. No numeric dose is verified.`;
+    alternative=context.blackAfricanCaribbean && (context.diabetes||context.albuminuria)?"ACEi is not automatically contraindicated. A reasoned ACEi alternative or disease-specific departure requires educator review; the automated training gate validates only the preferred ARB proposal, not every possible alternative.":"If the preferred class is unsuitable, check NG136 intolerance and disease-specific guidance and obtain educator review; do not substitute blindly.";
+    steps=["Confirm stage 2 and discuss benefits, harms and patient preferences.","Ask and document self-reported family origin; confirm diabetes, albuminuria, CVD/HF and pregnancy relevance without using the portrait as evidence.",`Review eligibility and current product sources before offering ${rule.preferred.toLowerCase()}; real formulary and dose verification remain required.`,rule.class==="ccb"?"Arrange BP/side-effect review within 4 weeks in this training plan; discuss dizziness and ankle swelling.":"Check baseline renal function, potassium and sodium; repeat renal/potassium testing in 1–2 weeks after ACEi/ARB initiation or dose change, earlier if higher risk under SPS guidance; review BP within a month.","Document reasoning, shared decisions, named follow-up and urgent symptom safety-netting."];
   }
   return { status, why, preferred, alternative, steps, alternatives: d.options.filter(o => o.id !== selected.id).map(o => ({ choice: o.text, reason: reasons[o.id] ?? `${o.feedback} ${o.consequence}` })) };
 }
