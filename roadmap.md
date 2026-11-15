@@ -1,6 +1,6 @@
 # Tasks
-- [ ] Restore full category palette and visible laminated gloss across shared surfaces and monographs
-- [ ] Desktop/mobile screenshot checks for Home, monographs, PracticeLab and PrescriptionPad; regression tests
+- [x] Restore full category palette, visible curved reflections and bevel across shared surfaces; blue/gold monograph ribbons, emerald monitoring and red safety, all six images retained
+- [x] Desktop/mobile screenshots inspected for Home, monograph library, Ramipril, Amlodipine, PracticeLab and live PrescriptionPad; computed reflection/content stacking verified; 59 tests pass and build OK
 - [x] Gloss card system and controlled emerald achievement styling
 - [x] Four seeded hypertension cases and independent persistent case progress
 - [x] Pathway landing, shared consultation runner, hints, evidence and escalation
