@@ -20,7 +20,7 @@ export function CkdLearnPanel() {
         <div className="flex flex-wrap items-start gap-3">
           <Pictogram icon={Stethoscope} />
           <div className="min-w-0 flex-1">
-            <Chip tone="info">Case scenario · fictional</Chip>
+            <Chip tone="primary">Case scenario · fictional</Chip>
             <h2 className="mt-2 text-xl font-bold">Albuminuria Changes the Context</h2>
             <p className="text-sm text-muted-foreground">Existing PracticeLab case</p>
           </div>
