@@ -30,7 +30,7 @@ export const inclusivePatientImages:Record<string,string> = {
  "young-adult":pb4,
  "step-two":pb5,
  "ace-renal":pb6,
- "severe-bp":pc1,
+ "severe-bp":pd5,
  "pregnancy-planning":pd2,
  "frailty":pc3,
  "resistant-ckd":pc4,
@@ -43,5 +43,5 @@ export const inclusivePatientImages:Record<string,string> = {
  "context-south-asian-48":pa2,
  "context-black-diabetes":pa3,
  "context-age-58":pa4,
- "context-albuminuria":pd5,
+ "context-albuminuria":pc1,
 };
