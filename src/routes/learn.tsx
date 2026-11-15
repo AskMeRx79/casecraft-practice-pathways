@@ -1,3 +1,4 @@
+import { CkdLearnPanel } from "@/components/CkdLearnPanel";
 import { TechniqueCards } from "@/components/ClinicalTechniqueCard";
 import { clinicalSources } from "@/lib/treatment-context";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -34,7 +35,7 @@ function Learn() {
           {[...goals, "studio"].map((value) => <TabsTrigger key={value} value={value} className="min-h-10 max-w-full whitespace-normal rounded-lg border bg-card px-4 py-2 text-left font-semibold text-navy data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">{value === "studio" ? "Physical Examination Studio" : value}</TabsTrigger>)}
         </TabsList>
         {goals.map((value) => <TabsContent key={value} value={value}>
-      <div className="grid gap-4 md:grid-cols-2">
+      {value === "Treat hypertension in CKD" ? <CkdLearnPanel /> : <div className="grid gap-4 md:grid-cols-2">
         {learnResources.filter((r) => r.goal === value).map((r) => { const I = icons[r.format]; return (
           <Panel key={r.id} color="gold">
             <div className="flex items-start gap-3"><Pictogram icon={I} tone="gold" /><div className="flex-1"><div className="flex flex-wrap gap-1.5"><Chip tone="warn">{r.format}</Chip><Chip><Clock className="size-3" /> {r.minutes}</Chip></div><h2 className="mt-2 text-lg font-bold">{r.title}</h2><p className="text-xs text-muted-foreground">Linked to: {r.linkedCaseLabel ?? "Hypertension Medication Review"}</p></div></div>
@@ -44,7 +45,7 @@ function Learn() {
             <div className="mt-4 flex gap-2"><Button size="sm" onClick={() => setOpen(open?.id === r.id ? null : r)}>{open?.id === r.id ? "Close" : "Start"}</Button><Button asChild size="sm" variant="ghost">{r.linkedCase === "albuminuric-ckd" ? <Link to="/practicelab/hypertension/$caseId" params={{ caseId: "albuminuric-ckd" }}>Practise the CKD case</Link> : <Link to="/practicelab/hypertension">Practise in case</Link>}</Button></div>
           </Panel>
         ); })}
-      </div>
+      </div>}
         </TabsContent>)}
         <TabsContent value="studio">
           <h2 className="text-2xl font-bold">Physical Examination Studio</h2>
