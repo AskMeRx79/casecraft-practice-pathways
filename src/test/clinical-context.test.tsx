@@ -1,7 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { stepOne, contrastContexts } from '@/lib/treatment-context';
-import { clinicalTechniques, techniquesForAction } from '@/lib/clinical-techniques';
+import { clinicalTechniques, techniqueAssets, techniquesForAction } from '@/lib/clinical-techniques';
+import posturalAsset from '@/assets/flexylen-postural-bp-standing.png.asset.json';
+import cuffAsset from '@/assets/flexylen-cuff-sizing-both-arms.png.asset.json';
+import homeAsset from '@/assets/flexylen-abpm-hbpm-diary.png.asset.json';
+import pulseAsset from '@/assets/flexylen-pulse-palpation.png.asset.json';
+import retinaAsset from '@/assets/flexylen-fundoscopy-examination.png.asset.json';
+import oedemaAsset from '@/assets/flexylen-ankle-oedema-examination.png.asset.json';
+import seatedAsset from '@/assets/seated-bp-consultation.jpg.asset.json';
 import { hypertensionCases, canCommitDecision } from '@/lib/data';
 import { inclusivePatientImages } from '@/lib/patient-portraits';
 import { emptyPrescription, markPrescription, scenarioFor, safetyChecks } from '@/lib/prescribing';
@@ -29,6 +36,8 @@ describe('NICE context distinctions',()=>{
 describe('Illustrated examination integration',()=>{
  it('maps all 22 cases to independent local portraits',()=>{expect(hypertensionCases.every(c=>Boolean(inclusivePatientImages[c.id]))).toBe(true);expect(new Set(Object.values(inclusivePatientImages)).size).toBe(22);});
  it('maps standing actions to postural and BP technique to seated/cuff/home',()=>{expect(techniquesForAction('advanced','standing','Check Observations')).toEqual(['postural']);expect(techniquesForAction('foundation','confirm','Check Observations')).toEqual(['seated','cuff','home']);});
- it('provides seven distinct local diagrams with accessible descriptions and sources',()=>{expect(new Set(clinicalTechniques.map(t=>t.image)).size).toBe(7);expect(clinicalTechniques.every(t=>t.alt.length>40&&t.caption.length>40&&t.source.url.startsWith('https://www.nice.org.uk/'))).toBe(true);});
+ it('provides seven distinct teaching scenes with accessible descriptions and sources',()=>{expect(new Set(clinicalTechniques.map(t=>t.image)).size).toBe(7);expect(clinicalTechniques.every(t=>t.alt.length>40&&t.caption.length>40&&t.source.url.startsWith('https://www.nice.org.uk/'))).toBe(true);});
+ it.each([['seated',seatedAsset],['pulse',pulseAsset],['cuff',cuffAsset],['home',homeAsset],['postural',posturalAsset],['oedema',oedemaAsset],['retina',retinaAsset]])('maps %s to its matching uploaded scene and offline image pack',(id,asset)=>{const t=clinicalTechniques.find(t=>t.id===id);expect(t?.image).toBe(asset.url);expect(t?.kind).toBe('photo');expect(techniqueAssets).toContain(asset.url);});
+ it('keeps the requested studio learning flow',()=>{expect(clinicalTechniques.map(t=>t.id)).toEqual(['seated','pulse','cuff','home','postural','oedema','retina']);});
  it('supports keyboard-accessible enlargement and closes with Escape',()=>{render(<ClinicalTechniqueCard technique={clinicalTechniques[0]}/>);fireEvent.click(screen.getByRole('button',{name:'Enlarge Seated BP: set up a reliable reading'}));expect(screen.getByRole('dialog')).toBeVisible();fireEvent.click(screen.getByRole('button',{name:'Zoom illustration'}));expect(screen.getByRole('button',{name:'Fit illustration'})).toBeVisible();fireEvent.keyDown(screen.getByRole('dialog'),{key:'Escape'});expect(screen.queryByRole('dialog')).toBeNull();});
 });

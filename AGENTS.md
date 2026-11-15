@@ -46,6 +46,7 @@ use the editor.
 - Serve transparent outlined vector logos from public/brand through surface-aware BrandLogo; derive small raster app icons from the simplified vector and use navy only for platform-required opaque icon backing, keeping contrast consistent without font dependencies.
 - Committed decision teaching uses browser-safe case-specific records with a generic evidence-based fallback; question retries preserve immutable attempts and findings while clearing only the latest answer/completion, and Rx corrections describe saved submitted fields without changing deterministic safety gates.
 - Keep context-contrast encounters independently keyed and append-only after the core pathway; a pure shared treatment-context rule supplies post-commit teaching and conservative Rx validation, so saved facts never mutate when comparing patients.
-- A shared clinical-technique registry connects local SVG instructional diagrams, source-linked captions, case actions, accessible enlargement and offline packs; portrait identity is defined only by fictional history, never inferred from pixels.
+- A shared clinical-technique registry connects CDN scene pointers, source-linked captions, case actions, accessible enlargement and offline packs; portrait identity is defined only by fictional history, never inferred from pixels.
+- Learn uses accessible shared tabs to separate ordered technique cards from existing learning-goal resources, keeping each scene and its teaching metadata in the registry.
 
 - Persist an independent case-aware drug-choice verdict on each new prescribing attempt; derive legacy display without mutating history, and never allow a correct drug verdict to bypass full prescription safety gates.
