@@ -206,6 +206,9 @@
  border-color: color-mix(in srgb, var(--surface-accent) 40%, var(--border));
  border-top: 4px solid var(--surface-accent);
 }
+.card-surface.gloss-emerald {
+ background: linear-gradient(155deg, var(--success-soft), var(--card) 55%, color-mix(in srgb, var(--success) 8%, var(--card)));
+}
 .brand-nav { --nav-accent: var(--primary); border-bottom: 2px solid var(--nav-accent); }
 .brand-nav > svg { color: var(--nav-accent); }
 .brand-nav[data-active="true"] { background: var(--nav-accent); color: var(--navy-foreground); }
@@ -217,10 +220,10 @@
 .nav-red { --nav-accent: var(--destructive); }
 [data-section="learning"] { --section-accent: var(--education); }
 [data-section="reflection"] { --section-accent: var(--reflection); }
-[data-section="consultation"] { --section-accent: var(--success); }
+[data-section="consultation"] { --section-accent: var(--primary); }
 [data-section="learning"] .section-bar { background: var(--education); color: var(--navy); }
 [data-section="reflection"] .section-bar { background: var(--reflection); }
-[data-section="consultation"] .section-bar { background: var(--success); }
+[data-section="consultation"] .section-bar { background: var(--primary); }
 [data-section="learning"] .card-surface:not([data-gloss-tone="red"]):not([data-gloss-tone="emerald"]) { --surface-accent: var(--education); border-top: 4px solid var(--education); background: linear-gradient(155deg,var(--education-soft),var(--card) 60%,var(--education-soft)); }
 [data-section="reflection"] .card-surface:not([data-gloss-tone="red"]):not([data-gloss-tone="emerald"]) { --surface-accent: var(--reflection); border-top: 4px solid var(--reflection); background: linear-gradient(155deg,var(--reflection-soft),var(--card) 60%,var(--reflection-soft)); }
 .monograph-ribbon { background: linear-gradient(115deg,var(--primary),var(--navy)); color: var(--primary-foreground); border-bottom: 5px solid var(--education); }

@@ -8,7 +8,7 @@ import type { RoleId } from "@/lib/data";
 
 const nav = [
   { to: "/", label: "Home", icon: Home },
-  { accent: "emerald", to: "/practicelab", label: "PracticeLab", icon: FlaskConical },
+  { to: "/practicelab", label: "PracticeLab", icon: FlaskConical },
   { to: "/learn", label: "Learn", icon: GraduationCap, accent: "gold" },
   { accent: "purple", to: "/advisor", label: "Advisor", icon: MessagesSquare },
   { accent: "purple", to: "/passport", label: "Skills Passport", icon: Award },
