@@ -14,3 +14,5 @@
 - [x] 55 clinical/routing tests and desktop/mobile flows; safe/unsafe/remediation, pregnancy, dysphagia, supply exception, ICB persistence and passport read-back verified without page errors
 - [x] Configurable ICB demo/unconfigured/unverified formulary, pre-authored Socratic exception coach and justified-departure scoring
 - [x] Dated fictional supply bulletin, pregnancy and administration hard safety gates; real clinical review/sign-off and live supply/formulary services not connected
+- [ ] Six distinct bundled mechanism illustrations, shared captions and thumbnails, offline cache inclusion and image verification
+- [ ] Published PWA offline reopening check (requires publication; preview workers remain disabled)

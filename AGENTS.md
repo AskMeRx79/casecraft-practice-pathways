@@ -40,3 +40,5 @@ use the editor.
 - Academy encounters extend the seeded case bank through a browser-safe content module; pure deterministic prescribing rules gate safe completion, and neither AI text nor educator-preview role toggles can override critical failures.
 - Prescription drafts, immutable attempts and journal appraisals persist in the existing central IndexedDB store, preserving device-local prototype boundaries.
 - Curated resources retain verification/access metadata, and ICB preferences are configurable demo/unconfigured records; live formulary and supply verification must never be implied.
+
+- A shared browser-safe monograph illustration registry supplies bundled images, accessible mechanism metadata and offline-pack URLs, preventing reference entry points from drifting.
