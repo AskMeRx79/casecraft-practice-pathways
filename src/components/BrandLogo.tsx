@@ -1,11 +1,11 @@
 import { cn } from "@/lib/utils";
 
-/** Flat, outlined vector artwork; the light backing preserves blue contrast on navy. */
-export function BrandLogo({ compact = false, className }: { compact?: boolean; className?: string }) {
+/** Transparent outlined artwork, with a tailored blue treatment for navy surfaces. */
+export function BrandLogo({ compact = false, surface = "light", className }: { compact?: boolean; surface?: "light" | "dark"; className?: string }) {
   return (
-    <span className={cn("inline-flex shrink-0 items-center rounded-lg bg-card px-2 py-1", className)}>
+    <span className={cn("inline-flex shrink-0 items-center px-2 py-1", className)}>
       <img
-        src={compact ? "/brand/flexylen-logo-icon.svg" : "/brand/flexylen-logo-horizontal.svg"}
+        src={`/brand/flexylen-logo-${compact ? "icon" : "horizontal"}${surface === "dark" ? "-dark" : ""}.svg`}
         alt="Flexylen — Adaptive Clinical Intelligence"
         width={compact ? 124 : 548}
         height={compact ? 108 : 112}

@@ -43,4 +43,4 @@ use the editor.
 
 - A shared browser-safe monograph illustration registry supplies bundled images, accessible mechanism metadata and offline-pack URLs, preventing reference entry points from drifting.
 - Shared card surfaces paint the clipped specular layer at z-index 1, direct content at 2 and the edge bevel at 3; never use a negative reflection layer, which can hide behind the background.
-- Serve outlined vector logos from public/brand through BrandLogo, deriving small raster app icons from the simplified vector; this keeps print, app identity and shared branding consistent without font dependencies.
+- Serve transparent outlined vector logos from public/brand through surface-aware BrandLogo; derive small raster app icons from the simplified vector and use navy only for platform-required opaque icon backing, keeping contrast consistent without font dependencies.
