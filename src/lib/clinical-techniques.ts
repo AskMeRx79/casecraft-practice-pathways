@@ -16,6 +16,6 @@ export function techniquesForAction(caseId:string,id:string,category:string){
  if(id==='examination')return caseId==='amlodipine-oedema'?['oedema','pulse']:['postural','pulse'];
  if(id==='baseline'||(id==='bloods'&&caseId==='severe-bp'))return ['retina'];
  if(['home','confirm','technique','a-homebp'].includes(id))return ['seated','cuff','home'];
- if(category==='Examine')return ['postural','pulse','oedema'];
+ if(category==='Examine')return caseId==='amlodipine-oedema'?['oedema','pulse']:['seated','cuff','pulse'];
  return [];
 }

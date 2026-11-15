@@ -235,6 +235,7 @@ export const hypertensionCases: PathwayCase[] = [
 ];
 hypertensionCases.push(...buildAcademyCases());
 competencies.push({id:"formulary-supply",name:"Formulary & Supply",description:"Justifies patient-specific departures and maintains lawful continuity of supply."},{id:"administration-frailty",name:"Administration & Frailty",description:"Assesses swallowing, formulation, consent, falls and care-home administration."});
+for (const c of hypertensionCases.slice(0,4)) c.actions.push(action("physical-technique","Examine","Review pulse and physical BP examination technique","Use the illustrated technique with trained supervision; no additional patient finding is implied."));
 for (const c of hypertensionCases) c.steps = [{id:"gather",title:"Gather information"}, ...c.decisions.map(d=>({id:d.id,title:d.id.endsWith("1")?"Interpret findings":"Agree a plan",decisionId:d.id})),{id:"debrief",title:"Debrief"}];
 export function getPathwayCase(id: string) { return hypertensionCases.find(c => c.id === id); }
 export function canCommitDecision(d: Decision, sought: string[]) { return d.requires.every(id => sought.includes(id)); }
