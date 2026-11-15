@@ -27,7 +27,8 @@ export async function saveOfflinePack(id: string) {
  const c=hypertensionCases.find(c=>c.id===id);
  const cache=await caches.open("flexylen-packs-v1");
  const images=c ? [patientImages[id],...monographIllustrationAssets,maternal,supply,swallowing] : [...new Set(Object.values(patientImages)),...monographIllustrationAssets];
- await cache.addAll(images.filter((u):u is string=>Boolean(u)));
+ const brandAssets = ["/brand/flexylen-logo-icon.svg", "/brand/flexylen-logo-icon-dark.svg", "/brand/flexylen-logo-horizontal.svg", "/brand/flexylen-logo-horizontal-dark.svg", "/brand/flexylen-logo-small.svg", "/brand/flexylen-logo-small-dark.svg", "/favicon.svg", "/favicon.png"];
+ await cache.addAll([...images.filter((u):u is string=>Boolean(u)), ...brandAssets]);
  const pages=await caches.open("flexylen-pages");
  const paths=["/academy", "/academy/evidence", "/academy/journal-club", "/academy/challenge", "/practicelab", "/practicelab/hypertension", "/monographs", "/library", "/assessment", "/missions", "/passport", "/cpd", ...(c?[c]:hypertensionCases).map(c=>`/practicelab/hypertension/${c.id}`), ...drugMonographs.map(d=>`/monographs/${d.id}`)];
  await Promise.all(paths.map(async path=>{const response=await fetch(path,{credentials:"same-origin"});if(!response.ok)throw new Error("Pack page unavailable");await pages.put(new Request(`${location.origin}${path}`),response);}));
