@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { RecallCard } from "@/components/RecallCard";
 import { AdvisorDashboard, SupervisorDashboard } from "@/components/RoleDashboards";
 import consult from "@/assets/consultation.jpg";
+import { BrandLogo } from "@/components/BrandLogo";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
@@ -41,7 +42,7 @@ function LearnerHome() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3 fade-up">
-        <div><p className="text-sm text-muted-foreground">Good {hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"},</p><h1 className="text-4xl font-extrabold sm:text-5xl">Amara</h1></div>
+        <div className="flex items-center gap-3"><BrandLogo compact /><div><p className="text-sm text-muted-foreground">Good {hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"},</p><h1 className="text-4xl font-extrabold sm:text-5xl">Amara</h1></div></div>
         <Chip tone="primary"><Flame className="size-3.5" /> 6-day learning streak</Chip>
       </div>
 

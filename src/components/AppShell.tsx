@@ -5,6 +5,7 @@ import { useApp } from "@/lib/store";
 import { fmtDate } from "./kit";
 import { cn } from "@/lib/utils";
 import type { RoleId } from "@/lib/data";
+import { BrandLogo } from "./BrandLogo";
 
 const nav = [
   { to: "/", label: "Home", icon: Home },
@@ -29,9 +30,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="px-3 pt-3 sm:px-5">
         <header className="navy-band mx-auto max-w-7xl rounded-3xl px-4 py-3 sm:px-6">
           <div className="flex flex-wrap items-center gap-3">
-            <Link to="/" className="flex items-center gap-2">
-              <span className="flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground"><svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" /><path d="M5.5 12h3l1.5-3 2.5 6 1.5-3h4.5" /></svg></span>
-              <span className="font-display font-extrabold leading-tight">Flexylen<span className="block text-xs font-semibold text-navy-muted">PracticeLab</span></span>
+            <Link to="/" aria-label="Flexylen PracticeLab home" className="flex flex-wrap items-center gap-2">
+              <BrandLogo />
+              <span className="text-xs font-semibold text-navy-muted">PracticeLab</span>
             </Link>
             <div className="ml-auto flex flex-wrap items-center gap-2 text-xs">
               <button
@@ -83,7 +84,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main data-section={path === "/learn" || path.startsWith("/library") ? "learning" : ["/cpd","/advisor","/passport"].some(p=>path.startsWith(p)) ? "reflection" : path.startsWith("/practicelab") || path.startsWith("/academy") || path === "/missions" ? "consultation" : "home"} className="mx-auto w-full max-w-7xl flex-1 px-3 py-6 sm:px-5 sm:py-8">{children}</main>
       <footer className="mt-10 bg-navy-deep text-navy-foreground">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-xs">
-          <span className="font-display text-sm font-extrabold">Flexylen PracticeLab</span>
+          <Link to="/" aria-label="Flexylen PracticeLab home" className="flex items-center gap-2"><BrandLogo /><span className="text-xs font-semibold">PracticeLab</span></Link>
           <span className="text-navy-muted">Educational support, not a substitute for clinical judgement · All cases fictional · Human advisors do not provide emergency clinical support.</span>
         </div>
       </footer>
