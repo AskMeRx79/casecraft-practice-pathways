@@ -50,3 +50,4 @@ use the editor.
 - Learn uses accessible shared tabs to separate ordered technique cards from existing learning-goal resources, keeping each scene and its teaching metadata in the registry.
 
 - Persist an independent case-aware drug-choice verdict on each new prescribing attempt; derive legacy display without mutating history, and never allow a correct drug verdict to bypass full prescription safety gates.
+- Failed browser module imports recover before app bootstrap and at route boundaries with at most one online document reload per tab session; router-only retries retain rejected imports, and learning data/caches must not be cleared.
