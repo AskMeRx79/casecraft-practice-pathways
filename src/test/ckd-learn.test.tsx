@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to, params }: { children: React.ReactNode; to: string; params?: Record<string, string> }) => (
-    <a href={`${to}/${params?.caseId ?? ''}`}>{children}</a>
+    <a href={`${to}/${params?.['caseId'] ?? ''}`}>{children}</a>
   ),
 }));
 
@@ -28,7 +28,7 @@ describe('CKD Learn tab', () => {
 
   it('paints the case scenario cobalt and the guidance gold, and links to the existing CKD case', () => {
     const { container } = render(<CkdLearnPanel />);
-    const cards = Array.from(container.querySelectorAll('section.card-surface'));
+    const cards = Array.from(container.querySelectorAll<HTMLElement>('section.card-surface'));
     expect(cards).toHaveLength(2);
     expect(cards[0]!.dataset.glossTone).toBe('blue');
     expect(cards[1]!.dataset.glossTone).toBe('gold');
