@@ -14,9 +14,11 @@ export function PrescribingDebrief({ attempt, number, onRetry }: { attempt: Pres
   const confirmed = isDrugChoiceConfirmed(choice);
   const passed = attempt.result.passed && confirmed && attempt.result.critical.length === 0;
   const corrections = prescribingCorrections(attempt);
-  const actionable = corrections.filter(c => c.domain !== 'Drug choice').flatMap(c => c.fields.length ? c.fields.map(field => ({ key: `${c.domain}:${field}`, text: `${c.domain}: ${field}`, detail: c.change, critical: c.critical })) : [{ key: c.domain, text: c.change, detail: c.why, critical: c.critical }]);
+  const priority:Record<string,number>={'Safety checks':0,Monitoring:1,Escalation:2,'Assessment':3,'Prescribing choice':4,'Clinical context':4,'Dose / formulation':5};
+  const actionable = corrections.filter(c => c.domain !== 'Drug choice').sort((a,b)=>(priority[a.domain]??6)-(priority[b.domain]??6)).flatMap(c => c.fields.length ? c.fields.map(field => ({ key: `${c.domain}:${field}`, text: `${c.domain}: ${field}`, detail: c.change, critical: c.critical })) : [{ key: c.domain, text: c.change, detail: c.why, critical: c.critical }]);
   const standalone = attempt.result.critical.filter(t => !corrections.some(c => c.ruleMessage === t)).map(text => ({ key: text, text, detail: text, critical: true }));
-  const items = [...standalone, ...actionable].sort((a,b) => Number(b.critical) - Number(a.critical));
+  const seen=new Set<string>();
+  const items = [...standalone, ...actionable].sort((a,b) => Number(b.critical) - Number(a.critical)).filter(item=>{const field=item.text.split(': ').slice(1).join(': ')||item.text;if(seen.has(field))return false;seen.add(field);return true;});
   if (!confirmed && !items.length) items.push({ key: 'choice', text: 'Resolve the drug-choice review before approval.', detail: choice.why, critical: false });
   const top = items.slice(0,3), other = items.slice(3);
   useEffect(() => { ref.current?.focus(); ref.current?.scrollIntoView?.({ block: 'start', behavior: 'instant' }); }, [attempt]);

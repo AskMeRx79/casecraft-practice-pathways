@@ -23,7 +23,7 @@ describe('Independent medicine verdict',()=>{
  it('hyperkalaemia CKD spironolactone is unsafe',()=>expect(choice('resistant-ckd','spironolactone').status).toBe('unsafe'));
  it('severe BP referral allows no drug but not new ramipril',()=>{expect(choice('severe-bp','none').status).toBe('no-drug-correct');expect(choice('severe-bp','ramipril').status).toBe('incorrect');});
  it('unknown case never passes',()=>{const r=markPrescription('unknown',draft(),[],formularies[1]);expect(r.drugChoice?.status).toBe('review');expect(r.passed).toBe(false);});
- it('correct drug missing allergy and monitoring remains not passed',()=>{const d=draft();d.checks=d.checks.filter(x=>x!=='allergy');d.monitoring='';const r=markPrescription('first-prescription',d,facts('first-prescription'),formularies[1]);expect(r.drugChoice?.status).toBe('correct');expect(r.passed).toBe(false);expect(r.scores['Safety checks']).toBe(0);expect(r.scores.Monitoring).toBe(0);});
+ it('correct drug missing allergy and monitoring remains not passed',()=>{const d=draft();d.checks=d.checks.filter(x=>x!=='allergy');d.monitoring='';const r=markPrescription('first-prescription',d,facts('first-prescription'),formularies[1]);expect(r.drugChoice?.status).toBe('correct');expect(r.passed).toBe(false);expect(r.scores['Safety checks']).toBe(0);expect(r.scores['Monitoring']).toBe(0);});
  it('wrong drug with complete checklist remains incorrect and not passed',()=>{const d=draft();d.drug='ramipril';const r=markPrescription('first-prescription',d,facts('first-prescription'),formularies[1]);expect(r.drugChoice?.status).toBe('incorrect');expect(r.scores['Safety checks']).toBe(100);expect(r.passed).toBe(false);});
 });
 describe('Compact debrief and saved attempts',()=>{
