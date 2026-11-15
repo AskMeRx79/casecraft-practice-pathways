@@ -3,22 +3,23 @@ import type { ReactNode } from "react";
 import { ShieldAlert, BookMarked, FileText, HardDriveDownload, Globe } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { EvidenceSource, ReviewStatus } from "@/lib/data";
-import { GlossCard } from "./GlossCard";
+import { GlossCard, type GlossColor } from "./GlossCard";
 
-export function Pictogram({ icon: Icon, tone = "primary", className }: { icon: LucideIcon; tone?: "primary" | "alert"; className?: string }) {
+export function Pictogram({ icon: Icon, tone = "primary", className }: { icon: LucideIcon; tone?: "primary" | "alert" | "gold" | "emerald" | "purple"; className?: string }) {
   return (
-    <span className={cn("pictogram", tone === "alert" && "bg-destructive text-destructive-foreground shadow-none", className)} aria-hidden>
+    <span className={cn("pictogram", tone === "alert" && "bg-destructive text-destructive-foreground shadow-none", tone === "gold" && "bg-education text-navy", tone === "emerald" && "bg-success text-success-foreground", tone === "purple" && "bg-reflection text-reflection-foreground", className)} aria-hidden>
       <Icon className="size-5" />
     </span>
   );
 }
 
-export function Panel({ children, className, title, icon, action }: { children: ReactNode; className?: string; title?: string; icon?: LucideIcon; action?: ReactNode }) {
+export function Panel({ children, className, title, icon, action, color }: { children: ReactNode; className?: string; title?: string; icon?: LucideIcon; action?: ReactNode; color?: GlossColor }) {
+  const tint = color ?? (title?.match(/CPD|Passport|Advisor|reflection/i) ? "purple" : title?.match(/Audit/i) ? "red" : title?.match(/mission|consultation/i) ? "emerald" : title?.match(/Evidence|learn/i) ? "gold" : undefined);
   return (
-    <GlossCard className={cn("fade-up", className)}>
+    <GlossCard color={tint} className={cn("fade-up", className)}>
       {title && (
         <header className="mb-4 flex items-center gap-3">
-          {icon && <Pictogram icon={icon} />}
+          {icon && <Pictogram icon={icon} tone={tint === "red" ? "alert" : tint === "blue" ? "primary" : tint ?? "primary"} />}
           <h2 className="flex-1 text-lg font-extrabold">{title}</h2>
           {action}
         </header>
@@ -88,7 +89,7 @@ export function SafetyNote({ className }: { className?: string }) {
 
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: string }) {
   return (
-    <div className="rounded-2xl border bg-card p-4 shadow-sm">
+    <div className="card-surface p-4">
       <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
       <p className="mt-1 font-display text-3xl font-extrabold text-navy">{value}</p>
       {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
