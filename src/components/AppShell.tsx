@@ -8,14 +8,14 @@ import type { RoleId } from "@/lib/data";
 
 const nav = [
   { to: "/", label: "Home", icon: Home },
-  { to: "/practicelab", label: "PracticeLab", icon: FlaskConical },
-  { to: "/learn", label: "Learn", icon: GraduationCap },
-  { to: "/advisor", label: "Advisor", icon: MessagesSquare },
-  { to: "/passport", label: "Skills Passport", icon: Award },
-  { to: "/missions", label: "Missions", icon: Target },
-  { to: "/library", label: "Library", icon: Library },
-  { to: "/monographs", label: "Drug Monographs", icon: Pill },
-  { to: "/cpd", label: "CPD Record", icon: FileCheck2 },
+  { accent: "emerald", to: "/practicelab", label: "PracticeLab", icon: FlaskConical },
+  { to: "/learn", label: "Learn", icon: GraduationCap, accent: "gold" },
+  { accent: "purple", to: "/advisor", label: "Advisor", icon: MessagesSquare },
+  { accent: "purple", to: "/passport", label: "Skills Passport", icon: Award },
+  { accent: "emerald", to: "/missions", label: "Missions", icon: Target },
+  { accent: "gold", to: "/library", label: "Library", icon: Library },
+  { accent: "gold", to: "/monographs", label: "Drug Monographs", icon: Pill },
+  { accent: "purple", to: "/cpd", label: "CPD Record", icon: FileCheck2 },
   { to: "/profile", label: "Profile", icon: Settings },
 ] as const;
 
@@ -65,7 +65,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {nav.map((n) => {
               const active = n.to === "/" ? path === "/" : path.startsWith(n.to);
               return (
-                <Link key={n.to} to={n.to} className={cn("flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors", active ? "bg-primary text-primary-foreground shadow" : "text-navy-muted hover:bg-navy-foreground/10 hover:text-navy-foreground")}>
+                <Link key={n.to} to={n.to} data-active={active} className={cn("brand-nav", "accent" in n && `nav-${n.accent}`,"flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors", active ? "shadow" : "text-navy-muted hover:bg-navy-foreground/10 hover:text-navy-foreground")}>
                   <n.icon className="size-4" /> {n.label}
                 </Link>
               );
@@ -80,7 +80,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       )}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-6 sm:px-5 sm:py-8">{children}</main>
+      <main data-section={path === "/learn" || path.startsWith("/library") ? "learning" : ["/cpd","/advisor","/passport"].some(p=>path.startsWith(p)) ? "reflection" : path.startsWith("/practicelab") || path.startsWith("/academy") || path === "/missions" ? "consultation" : "home"} className="mx-auto w-full max-w-7xl flex-1 px-3 py-6 sm:px-5 sm:py-8">{children}</main>
       <footer className="mt-10 bg-navy-deep text-navy-foreground">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-xs">
           <span className="font-display text-sm font-extrabold">Flexylen PracticeLab</span>
