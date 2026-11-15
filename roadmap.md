@@ -1,5 +1,5 @@
 # Tasks
-- [ ] Remove logo white backing; tailor transparent light/dark vectors and regenerate nonwhite app icons; inspect desktop/mobile and tiny sizes
+- [x] Removed logo white backing; transparent light/dark horizontal/icon/small vectors, transparent regular app icons and navy Apple/maskable icons; desktop/mobile and 16/24/32/64px inspected, 59 tests pass and build OK; app backgrounds unchanged
 - [x] Selected original outlined SVG horizontal/icon/small logos in shared header/footer and Home greeting; SVG/PNG favicon, 192/512 app icons, 512 maskable and 180 Apple icon; desktop/mobile screenshots checked, 59 tests pass and build OK; published installation/offline reopening awaits publication
 - [x] Cobalt PracticeLab navigation and section bars; softer secondary emerald surfaces; desktop/mobile Home, PracticeLab and Ramipril screenshots inspected, 17 blue case cards and emerald monitoring retained; 59 tests pass, build OK
 - [x] Consistency sweep: advisor sheets/role dashboards purple, recall/assessment gold, missions emerald, Journal Club purple appraisal; offline notice contrast repaired; records/settings unchanged; 59 tests and build OK
