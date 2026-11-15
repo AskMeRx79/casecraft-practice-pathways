@@ -31,7 +31,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header className="navy-band mx-auto max-w-7xl rounded-3xl px-4 py-3 sm:px-6">
           <div className="flex flex-wrap items-center gap-3">
             <Link to="/" aria-label="Flexylen PracticeLab home" className="flex flex-wrap items-center gap-2">
-              <BrandLogo />
+              <BrandLogo surface="dark" />
               <span className="text-xs font-semibold text-navy-muted">PracticeLab</span>
             </Link>
             <div className="ml-auto flex flex-wrap items-center gap-2 text-xs">
@@ -84,7 +84,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main data-section={path === "/learn" || path.startsWith("/library") ? "learning" : ["/cpd","/advisor","/passport"].some(p=>path.startsWith(p)) ? "reflection" : path.startsWith("/practicelab") || path.startsWith("/academy") || path === "/missions" ? "consultation" : "home"} className="mx-auto w-full max-w-7xl flex-1 px-3 py-6 sm:px-5 sm:py-8">{children}</main>
       <footer className="mt-10 bg-navy-deep text-navy-foreground">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-xs">
-          <Link to="/" aria-label="Flexylen PracticeLab home" className="flex items-center gap-2"><BrandLogo /><span className="text-xs font-semibold">PracticeLab</span></Link>
+          <Link to="/" aria-label="Flexylen PracticeLab home" className="flex items-center gap-2"><BrandLogo surface="dark" /><span className="text-xs font-semibold">PracticeLab</span></Link>
           <span className="text-navy-muted">Educational support, not a substitute for clinical judgement · All cases fictional · Human advisors do not provide emergency clinical support.</span>
         </div>
       </footer>
