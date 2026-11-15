@@ -44,3 +44,4 @@ use the editor.
 - A shared browser-safe monograph illustration registry supplies bundled images, accessible mechanism metadata and offline-pack URLs, preventing reference entry points from drifting.
 - Shared card surfaces paint the clipped specular layer at z-index 1, direct content at 2 and the edge bevel at 3; never use a negative reflection layer, which can hide behind the background.
 - Serve transparent outlined vector logos from public/brand through surface-aware BrandLogo; derive small raster app icons from the simplified vector and use navy only for platform-required opaque icon backing, keeping contrast consistent without font dependencies.
+- Committed decision teaching uses browser-safe case-specific records with a generic evidence-based fallback; question retries preserve immutable attempts and findings while clearing only the latest answer/completion, and Rx corrections describe saved submitted fields without changing deterministic safety gates.

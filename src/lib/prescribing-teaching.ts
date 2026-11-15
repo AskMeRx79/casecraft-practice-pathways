@@ -1,6 +1,6 @@
 import { scenarioFor, safetyChecks, type PrescribingAttempt } from "./prescribing";
 
-export interface DraftCorrection { domain: string; fields: string[]; entered: string; change: string; why: string; critical: boolean }
+export interface DraftCorrection { domain: string; fields: string[]; entered: string; change: string; why: string; critical: boolean; ruleMessage: string }
 export function prescribingCorrections(attempt: PrescribingAttempt): DraftCorrection[] {
   const d = attempt.draft, spec = scenarioFor(attempt.caseId);
   if (!spec) return [];
@@ -11,7 +11,7 @@ export function prescribingCorrections(attempt: PrescribingAttempt): DraftCorrec
   const doseMissing = [!contains(d.strength, ["verify"]) && "Strength", !contains(d.dose, ["verify"]) && "Dose", !contains(d.frequency, ["verify"]) && "Frequency", d.formulation.length <= 2 && "Formulation", !d.quantity && "Quantity / duration", d.route !== "oral" && "Route", !d.doseVerified && "Source verification checkbox"].filter((x): x is string => Boolean(x));
   const monitoringMissing = [!(d.monitorDays > 0 && d.monitorDays <= spec.monitorDays) && "First review / tests in days", !contains(d.monitoring, rx && d.drug !== "amlodipine" ? ["BP", "renal", "potassium"] : ["BP"]) && "Monitoring plan", d.followup.length < 12 && "Follow-up owner and arrangements"].filter((x): x is string => Boolean(x));
   const counsellingMissing = [!d.shared && "Shared decision checkbox", !d.target && "BP target and context", ...spec.counselling.filter(t => !contains(d.counselling, [t])).map(t => `Counselling: ${t}`)].filter((x): x is string => Boolean(x));
-  const map: Record<string, Omit<DraftCorrection, "domain" | "critical">> = {
+  const map: Record<string, Omit<DraftCorrection, "domain" | "critical" | "ruleMessage">> = {
     Assessment: { fields: missingInfo.map(id => `Information request: ${id}`), entered: `${attempt.sought.length} requests recorded`, change: `Request the missing case information: ${missingInfo.join(", ")}.`, why: "BP confirmation and baseline risk information must be available before a prescribing decision." },
     "Prescribing choice": { fields: [!spec.safePlans.includes(d.plan) && "Action", !spec.safeDrugs.includes(d.drug) && "Generic drug", d.clinicalReason.length < 20 && "Clinical reasoning"].filter((x): x is string => Boolean(x)), entered: `${d.plan || "No action"} / ${d.drug}; reasoning: ${d.clinicalReason || "not entered"}`, change: attempt.caseId === "first-prescription" ? "For this training variant, choose initiate with an eligible amlodipine/CCB proposal and person-specific reasoning. If eligibility is uncertain, obtain timely verification before real treatment; the rubric does not validate every possible first-line alternative." : spec.plan, why: attempt.caseId === "first-prescription" ? "Clinic 164/100 and ABPM 156/96 confirm stage 2. A CCB is often appropriate at age 58 without type 2 diabetes, not universally appropriate. Eligibility, comorbidities and family origin must be reviewed." : "The proposed action and medicine must fit this case rather than a generic formulary preference." },
     "Dose / formulation": { fields: doseMissing, entered: `Dose: ${d.dose || "blank"}; strength: ${d.strength || "blank"}; form: ${d.formulation || "blank"}; frequency: ${d.frequency || "blank"}; route: ${d.route}; quantity: ${d.quantity || "blank"}`, change: "Complete the listed product fields using source-conditional ‘verify’ wording for dose, strength and frequency; record a suitable formulation, route, quantity and verification commitment. No numeric dose is approved by this simulator.", why: "Exact dose and product suitability need current SmPC/BNF and educator verification; a checkbox is a future verification commitment, not evidence of completed verification." },
@@ -26,6 +26,7 @@ export function prescribingCorrections(attempt: PrescribingAttempt): DraftCorrec
     const teaching = map[domain] ?? { fields: [domain], entered: "See saved draft", change: attempt.result.feedback.find(t => t.includes("SALT")) ?? "Review the case-specific requirement with an educator.", why: "Case-specific administration and safety requirements cannot be bypassed." };
     const domainIndex = Object.keys(attempt.result.scores).indexOf(domain);
     const failedBefore = Object.values(attempt.result.scores).slice(0, domainIndex).filter(v => v !== 100).length;
-    return { domain, ...teaching, critical: attempt.result.critical.includes(attempt.result.feedback[failedBefore] ?? "") };
+    const ruleMessage = attempt.result.feedback[failedBefore] ?? "";
+    return { domain, ...teaching, ruleMessage, critical: attempt.result.critical.includes(ruleMessage) };
   });
 }
