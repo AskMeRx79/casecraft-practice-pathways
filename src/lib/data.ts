@@ -24,7 +24,7 @@ export interface ClinicalCase {
 export interface Competency { id: string; name: string; description: string }
 export interface AssessmentQuestion { id: string; domain: string; stem: string; options: string[]; correct: number; explanation: string; transfer?: boolean }
 export interface Mission { id: string; caseId: string; title: string; task: string; competencyId: string }
-export interface LearnResource { id: string; format: "Clinical Pearl" | "Clinical Refresher" | "Applied CPD"; minutes: string; title: string; goal: string; linkedCase: string; points: string[] }
+export interface LearnResource { id: string; format: "Clinical Pearl" | "Clinical Refresher" | "Applied CPD"; minutes: string; title: string; goal: string; linkedCase: string; linkedCaseLabel?: string; points: string[]; sources?: { label: string; url: string }[] }
 export interface RecallPrompt { id: string; caseId: string; dueInDays: number; question: string; options: string[]; correct: number; explanation: string }
 export interface HintLadder { decisionId: string; coachQuestions: string[]; hints: string[]; consultant: { text: string; sources: string[] } }
 
@@ -171,6 +171,18 @@ export const learnResources: LearnResource[] = [
   { id: "l3", format: "Clinical Refresher", minutes: "14 min", title: "Medicines that raise BP or cause dizziness", goal: "Find hidden contributors", linkedCase: "htn-david", points: ["NSAIDs, decongestants, steroids raise BP.", "Alpha-blockers, nitrates, diuretics cause postural drops.", "Always ask about OTC and hospital-started items."] },
   { id: "l4", format: "Clinical Refresher", minutes: "12 min", title: "ACE inhibitor monitoring that's actually useful", goal: "Plan safe monitoring", linkedCase: "htn-david", points: ["Baseline and 1–2 weeks after change.", "Accept up to 30% creatinine rise.", "Sick-day guidance."] },
   { id: "l5", format: "Applied CPD", minutes: "28 min", title: "De-prescribing antihypertensives in frailty", goal: "Make shared de-escalation decisions", linkedCase: "htn-david", points: ["Balance falls vs CV risk.", "Use shared decision-making.", "Plan structured step-down with monitoring."] },
+  { id: "l6", format: "Clinical Refresher", minutes: "14 min", title: "CKD and hypertension: match ACR to treatment", goal: "Treat hypertension in CKD", linkedCase: "albuminuric-ckd", linkedCaseLabel: "Albuminuria Changes the Context (CKD case)", points: [
+    "Start with confirmed CKD and reliable BP data: review eGFR, ACR, diabetes status, medicines (especially NSAIDs), volume status and postural symptoms. Use individual judgement in frailty or multimorbidity.",
+    "CKD with hypertension and ACR >30 mg/mmol: offer an ACE inhibitor or ARB, titrated to the highest licensed tolerated dose. CKD with diabetes: offer an ACEi or ARB when ACR is ≥3 mg/mmol. (NG203 1.6.4–1.6.7)",
+    "ACR ≤30 mg/mmol without diabetes: use the usual NG136 hypertension pathway — not every person with CKD automatically needs an ACEi/ARB. Never combine an ACE inhibitor with an ARB. (NG203 1.6.5–1.6.7; NG136 1.4)",
+    "Clinic targets: ACR <70 mg/mmol → <140/90 mmHg; ACR ≥70 mg/mmol → <130/80 mmHg. Consider symptoms, standing BP, frailty and individual tolerance. (NG203 1.6.1–1.6.2; NG136 targets table)",
+    "Before starting or increasing RAAS blockade, check creatinine/eGFR and potassium; recheck 1–2 weeks after initiation and after each dose increase. Do not routinely offer if pretreatment potassium is >5.0 mmol/L. (NG203 1.6.14–1.6.17)",
+    "If creatinine rises ≥30% or eGFR falls ≥25%: assess dehydration/volume depletion, NSAIDs and other causes, repeat tests, and follow NG203 dose/stop advice if the change persists without another cause. A small expected creatinine rise is not automatically AKI or a reason to stop. (NG203 1.6.18–1.6.21)",
+    "Above target despite tolerated first-line treatment: follow NG136 stepwise add-on treatment, review adherence, salt, volume and secondary causes, and seek renal/specialist advice where indicated. There is no single add-on rule for every CKD stage. (NG136 1.4)",
+  ], sources: [
+    { label: "NICE NG203 recommendations · 1.6.1–1.6.2, 1.6.4–1.6.7, 1.6.14–1.6.21", url: "https://www.nice.org.uk/guidance/ng203/chapter/recommendations" },
+    { label: "NICE NG136 recommendations · 1.4 and targets table", url: "https://www.nice.org.uk/guidance/ng136/chapter/recommendations" },
+  ] },
 ];
 
 export const recallPrompt: RecallPrompt = { id: "r1", caseId: "htn-david", dueInDays: 10,
