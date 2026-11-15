@@ -30,8 +30,8 @@ describe('CKD Learn tab', () => {
     const { container } = render(<CkdLearnPanel />);
     const cards = Array.from(container.querySelectorAll<HTMLElement>('section.card-surface'));
     expect(cards).toHaveLength(2);
-    expect(cards[0]!.dataset.glossTone).toBe('blue');
-    expect(cards[1]!.dataset.glossTone).toBe('gold');
+    expect(cards[0]!.dataset['glossTone']).toBe('blue');
+    expect(cards[1]!.dataset['glossTone']).toBe('gold');
     const link = screen.getByRole('link', { name: 'Open CKD case' });
     expect(link).toHaveAttribute('href', '/practicelab/hypertension/$caseId/albuminuric-ckd');
   });
