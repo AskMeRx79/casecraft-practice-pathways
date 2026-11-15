@@ -1,18 +1,21 @@
 import { stepOne } from "./treatment-context";
+import { assessDrugChoice, isDrugChoiceConfirmed, type DrugChoice } from "./drug-choice";
 import { academyScenarios, originalPrescribingScenarios } from "./academy-cases";
 import { exceptionComplete, coachIntervention, type Formulary, type FormularyException, emptyException } from "./formulary";
 export interface PrescriptionDraft { plan:string; indication:string; drug:string; strength:string; formulation:string; dose:string; route:string; frequency:string; quantity:string; target:string; shared:boolean; checks:string[]; doseVerified:boolean; monitorDays:number; monitoring:string; counselling:string; documentation:string; referral:string; followup:string; exception:FormularyException; supplyAction:string; pregnancyAction:string; administration:string; consent:string; clinicalReason:string; variant?:string; urgency?:string }
 export const emptyPrescription=():PrescriptionDraft=>({plan:"",indication:"",drug:"none",strength:"",formulation:"",dose:"",route:"oral",frequency:"",quantity:"",target:"",shared:false,checks:[],doseVerified:false,monitorDays:0,monitoring:"",counselling:"",documentation:"",referral:"",followup:"",exception:{...emptyException},supplyAction:"",pregnancyAction:"",administration:"",consent:"",clinicalReason:"",variant:"base",urgency:""});
-export interface PrescribingResult { scores:Record<string,number>; critical:string[]; feedback:string[]; passed:boolean; pct:number; sources:string[]; educatorStatus:string }
+export interface PrescribingResult { drugChoice?:DrugChoice; scores:Record<string,number>; critical:string[]; feedback:string[]; passed:boolean; pct:number; sources:string[]; educatorStatus:string }
 export interface PrescribingAttempt { caseId:string; at:string; draft:PrescriptionDraft; sought:string[]; result:PrescribingResult }
 export const safetyChecks=["allergy","contraindications","kidney","potassium","sodium","pregnancy","interactions","standing","scope","formulary"];
 const has=(text:string,terms:string[])=>terms.every(t=>text.toLowerCase().includes(t.toLowerCase()));
 export const scenarioFor=(id:string)=>[...originalPrescribingScenarios,...academyScenarios].find(c=>c.id===id);
 export function markPrescription(id:string,d:PrescriptionDraft,sought:string[],f:Formulary):PrescribingResult{
  const c=scenarioFor(id),critical:string[]=[],feedback:string[]=[],scores:Record<string,number>={};
- if(!c)return {scores,critical:["No case-specific rubric configured"],feedback:[],passed:false,pct:0,sources:[],educatorStatus:"Clinical review pending"};
+ const drugChoice=assessDrugChoice(c,d,sought);
+ if(!c)return {drugChoice,scores,critical:["No case-specific rubric configured"],feedback:[],passed:false,pct:0,sources:[],educatorStatus:"Clinical review pending"};
  const score=(domain:string,ok:boolean,message:string,hard=false)=>{scores[domain]=ok?100:0;if(!ok){feedback.push(message);if(hard)critical.push(message);}};
  score("Assessment",c.required.every(x=>sought.includes(x)),"Request all case-specific essential information.",true);
+ score("Drug choice",isDrugChoiceConfirmed(drugChoice),drugChoice.why,drugChoice.status==="unsafe");
  score("Prescribing choice",c.safePlans.includes(d.plan)&&c.safeDrugs.includes(d.drug)&&d.clinicalReason.length>=20,"Choose a suitable case-specific plan and drug with clinical reasoning.",true);
  if(c.context){
  const rule=stepOne(c.context);
@@ -44,7 +47,7 @@ export function markPrescription(id:string,d:PrescriptionDraft,sought:string[],f
  if(id==="carehome-dysphagia")score("Administration & Frailty",d.administration==="SALT-prescriber-plan"&&d.consent==="consensual-documented"&&["salt","capacity","smPC","mar"].every(x=>sought.includes(x))&&d.checks.includes("standing"),"No unsupported MR crushing, unassessed thin liquid or covert use. SALT, prescriber, consent, falls and MAR/care plan are mandatory.",true);
  
  const pct=Math.round(Object.values(scores).reduce((a,b)=>a+b,0)/Object.keys(scores).length);
- return {scores,critical:[...new Set(critical)],feedback,passed:critical.length===0&&Object.values(scores).every(x=>x===100),pct,sources:c.sources,educatorStatus:"Training rubric only — dose verification and real educator sign-off pending"};
+ return {drugChoice,scores,critical:[...new Set(critical)],feedback,passed:isDrugChoiceConfirmed(drugChoice)&&critical.length===0&&Object.values(scores).every(x=>x===100),pct,sources:c.sources,educatorStatus:"Training rubric only — dose verification and real educator sign-off pending"};
 }
 export function academyUnlocked(index:number,completed:Set<string>,ids:string[],educator:boolean){return educator||index===0||ids.slice(0,index).every(id=>completed.has(id));}
 export const challengeStages=[{title:"Briefing",minutes:3},{title:"Assessment",minutes:6},{title:"Clinical reasoning",minutes:5},{title:"Simulated prescribing",minutes:5},{title:"Safety checks",minutes:4},{title:"Follow-up and evidence",minutes:4},{title:"Debrief",minutes:3}];

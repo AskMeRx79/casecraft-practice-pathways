@@ -47,3 +47,5 @@ use the editor.
 - Committed decision teaching uses browser-safe case-specific records with a generic evidence-based fallback; question retries preserve immutable attempts and findings while clearing only the latest answer/completion, and Rx corrections describe saved submitted fields without changing deterministic safety gates.
 - Keep context-contrast encounters independently keyed and append-only after the core pathway; a pure shared treatment-context rule supplies post-commit teaching and conservative Rx validation, so saved facts never mutate when comparing patients.
 - A shared clinical-technique registry connects local SVG instructional diagrams, source-linked captions, case actions, accessible enlargement and offline packs; portrait identity is defined only by fictional history, never inferred from pixels.
+
+- Persist an independent case-aware drug-choice verdict on each new prescribing attempt; derive legacy display without mutating history, and never allow a correct drug verdict to bypass full prescription safety gates.

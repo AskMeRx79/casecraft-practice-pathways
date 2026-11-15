@@ -98,7 +98,11 @@ describe("First prescription correction rules", () => {
   it("shows structured corrections and a separate draft retry, without editing the submitted attempt", async () => {
     const d = emptyPrescription(), sought: string[] = [], result = markPrescription("first-prescription", d, sought, formularies[0]);
     const retry = vi.fn(); render(<PrescribingDebrief attempt={{ caseId: "first-prescription", at: "now", draft: d, sought, result }} number={1} onRetry={retry}/>);
-    for (const name of ["Critical safety issues", "What to change in your draft", "Next attempt checklist", "Corrected exemplar PLAN — not a prescription"]) expect(screen.getByRole("heading", { name })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "REVIEW REQUIRED" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "OVERALL PRESCRIPTION: NEEDS CORRECTIONS" })).toBeVisible();
+    fireEvent.click(screen.getByText(/^Other prescription checks/));
+    for (const name of ["Critical safety issues", "What to change in your draft", "Next attempt checklist"]) expect(screen.getByRole("heading", { name })).toBeVisible();
+    expect(screen.getByText("Corrected exemplar PLAN — not a prescription")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Try again — revise draft" })); await waitFor(() => expect(retry).toHaveBeenCalledOnce()); expect(d.drug).toBe("none"); expect(result.passed).toBe(false);
   });
 });

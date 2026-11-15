@@ -1,26 +1,46 @@
-import { useEffect, useRef } from "react";
-import { firstPrescriptionPlan, ng136Evidence } from "@/lib/decision-teaching";
-import { prescribingCorrections } from "@/lib/prescribing-teaching";
-import type { PrescribingAttempt } from "@/lib/prescribing";
-import { academyResources } from "@/lib/academy-resources";
-import { GlossCard } from "./GlossCard";
-import { Chip } from "./kit";
-import { Button } from "./ui/button";
+import { useEffect, useRef } from 'react';
+import { firstPrescriptionPlan } from '@/lib/decision-teaching';
+import { prescribingCorrections } from '@/lib/prescribing-teaching';
+import { scenarioFor, type PrescribingAttempt } from '@/lib/prescribing';
+import { assessDrugChoice, isDrugChoiceConfirmed } from '@/lib/drug-choice';
+import { GlossCard } from './GlossCard';
+import { Button } from './ui/button';
+import { DrugChoiceVerdict } from './DrugChoiceVerdict';
 
 export function PrescribingDebrief({ attempt, number, onRetry }: { attempt: PrescribingAttempt; number: number; onRetry: () => void }) {
   const ref = useRef<HTMLElement>(null);
+  // Old attempts are preserved; a derived verdict never rewrites their recorded result.
+  const choice = attempt.result.drugChoice ?? assessDrugChoice(scenarioFor(attempt.caseId), attempt.draft, attempt.sought);
+  const confirmed = isDrugChoiceConfirmed(choice);
+  const passed = attempt.result.passed && confirmed && attempt.result.critical.length === 0;
   const corrections = prescribingCorrections(attempt);
-  useEffect(() => { ref.current?.focus(); ref.current?.scrollIntoView?.({ block: "start", behavior: "instant" }); }, [attempt]);
-  const critical = corrections.filter(c => c.critical);
-  return <GlossCard ref={ref} tabIndex={-1} aria-label="Prescribing Debrief" aria-live="polite" color={attempt.result.passed ? "emerald" : attempt.result.critical.length ? "red" : "gold"} className="space-y-4 text-sm leading-relaxed">
-    <h3 className="text-xl font-extrabold">Prescribing Debrief</h3><Chip tone={attempt.result.passed ? "ok" : attempt.result.critical.length ? "alert" : "warn"}>{attempt.result.passed ? "Safe training completion" : "Not passed — revise draft"} · attempt {number} · {attempt.result.pct}%</Chip>
-    <p>{attempt.result.educatorStatus}</p>
-    <div><h4 className={attempt.result.critical.length ? "font-bold text-destructive" : "font-bold"}>Critical safety issues</h4>{attempt.result.critical.length ? <ul className="ml-5 list-disc space-y-2">{critical.map(c => <li key={c.domain}><strong>{c.domain}:</strong> {c.fields.join("; ")}. {c.why}</li>)}{attempt.result.critical.filter(t => !corrections.some(c => c.critical && c.ruleMessage === t)).map(t => <li key={t}>{t}</li>)}</ul> : <p>No critical failure recorded. This remains a training result, not clinical sign-off.</p>}</div>
-    <div><h4 className="font-bold text-primary">What to change in your draft</h4>{corrections.length ? <div className="mt-2 space-y-4">{corrections.map(c => <div key={c.domain} className="border-l-2 border-primary pl-3"><h5 className="font-bold">{c.domain} · {c.fields.join("; ")}</h5><p>{c.change}</p><details className="mt-1"><summary className="cursor-pointer font-semibold">Your submitted fields</summary><p className="break-words">{c.entered}</p></details><p className="mt-1"><strong>Why:</strong> {c.why}</p></div>)}</div> : <p>No rubric corrections required. Verify current sources, person-specific suitability and educator approval before any real use.</p>}</div>
-    {attempt.caseId === "first-prescription" && <div><h4 className="font-bold text-primary">Corrected exemplar PLAN — not a prescription</h4><p>Confirmed stage 2 → assess eligibility and shared decision → suitable step-1 class → counsel, monitor, follow up and document.</p><details className="mt-2"><summary className="cursor-pointer font-semibold">Read the person-specific exemplar plan</summary><ol className="ml-5 list-decimal space-y-2">{firstPrescriptionPlan.map(t => <li key={t}>{t}</li>)}</ol></details><p className="mt-2 font-semibold">No auto-approved numeric dose; this plan does not fill or approve your draft.</p></div>}
-    <div><h4 className="font-bold">Next attempt checklist</h4><ol className="ml-5 list-decimal space-y-1"><li>Review the listed missing or unsuitable fields against the requested findings.</li><li>Revise the saved draft; preserve valid checks and reasoning rather than restarting the case.</li><li>Confirm person-specific eligibility, shared discussion and conditional source verification.</li><li>Check monitoring, named follow-up, documentation and safety-netting, then resubmit.</li></ol></div>
-    <div><h4 className="font-bold">Evidence</h4><a className="text-primary underline" href={ng136Evidence?.url} target="_blank" rel="noopener noreferrer">NICE · {ng136Evidence?.title}</a>{attempt.result.sources.filter(id => id !== "ng136").map(id => { const r = academyResources.find(r => r.id === id); return r ? <a className="mt-1 block text-primary underline" key={id} href={r.url} target="_blank" rel="noopener noreferrer">{r.title}</a> : null; })}</div>
-    <p className="text-xs text-muted-foreground">This panel shows the latest submitted draft. Best safe prescribing attempt is retained for progression; a later failed attempt is still shown as not passed. Every critical gate must pass on a new attempt.</p>
+  const priority:Record<string,number>={'Safety checks':0,Monitoring:1,Escalation:2,'Assessment':3,'Prescribing choice':4,'Clinical context':4,'Dose / formulation':5};
+  const actionable = corrections.filter(c => c.domain !== 'Drug choice').sort((a,b)=>(priority[a.domain]??6)-(priority[b.domain]??6)).flatMap(c => c.fields.length ? c.fields.map(field => ({ key: `${c.domain}:${field}`, text: `${c.domain}: ${field}`, detail: c.change, critical: c.critical })) : [{ key: c.domain, text: c.change, detail: c.why, critical: c.critical }]);
+  const standalone = attempt.result.critical.filter(t => !corrections.some(c => c.ruleMessage === t)).map(text => ({ key: text, text, detail: text, critical: true }));
+  const seen=new Set<string>();
+  const items = [...standalone, ...actionable].sort((a,b) => Number(b.critical) - Number(a.critical)).filter(item=>{const field=item.text.split(': ').slice(1).join(': ')||item.text;if(seen.has(field))return false;seen.add(field);return true;});
+  if (!confirmed && !items.length) items.push({ key: 'choice', text: 'Resolve the drug-choice review before approval.', detail: choice.why, critical: false });
+  const top = items.slice(0,3), other = items.slice(3);
+  useEffect(() => { ref.current?.focus(); ref.current?.scrollIntoView?.({ block: 'start', behavior: 'instant' }); }, [attempt]);
+  return <section ref={ref} tabIndex={-1} aria-label="Prescribing Debrief" aria-live="polite" aria-atomic="true" className="space-y-4 text-sm leading-relaxed">
+    <h3 className="sr-only">Prescribing Debrief</h3>
+    <DrugChoiceVerdict choice={choice}/>
+    <div className="border-y py-4">
+      <h4 className="text-lg font-extrabold text-primary">OVERALL PRESCRIPTION: {passed ? 'PASSED' : 'NEEDS CORRECTIONS'}</h4>
+      <p className="mt-2">{passed ? 'All configured training checks passed. This is not a prescription to sign or clinical approval.' : confirmed ? 'Correct medicine decision. Prescription NOT yet safe to sign: complete the checks below.' : 'The drug decision and the remaining prescription checks need correction or review; not passed.'}</p>
+      {!attempt.result.drugChoice && <p className="mt-2 text-xs text-muted-foreground">Earlier saved attempt: drug verdict derived from its recorded draft and requested facts. The original result is retained; review or incorrect choices are not shown as passed.</p>}
+    </div>
+    {!passed && <div><h4 className="font-bold">Correct these next</h4><ul className="ml-5 mt-2 list-disc space-y-2">{top.map(item => <li key={item.key}>{item.text}</li>)}</ul></div>}
     <Button variant="outline" onClick={onRetry}>Try again — revise draft</Button>
-  </GlossCard>;
+    <details><summary className="cursor-pointer font-semibold text-primary">Other prescription checks{other.length ? ` (${other.length})` : ''}</summary>
+      <ul className="ml-5 mt-3 list-disc space-y-2">{other.map(item => <li key={item.key}>{item.text}</li>)}</ul>
+      <div className="mt-4 space-y-3"><h4 className="font-bold">Critical safety issues</h4>{attempt.result.critical.length ? <ul className="ml-5 list-disc">{attempt.result.critical.map(t => <li key={t}>{t}</li>)}</ul> : <p>No critical failure recorded; educator approval is still required.</p>}
+      <h4 className="font-bold">What to change in your draft</h4>{corrections.map(c => <details key={c.domain}><summary className="cursor-pointer font-semibold">{c.domain} · {c.fields.join('; ')}</summary><p className="mt-2">{c.change}</p><p className="mt-2 break-words"><strong>Submitted:</strong> {c.entered}</p><p className="mt-2"><strong>Why:</strong> {c.why}</p></details>)}
+      {attempt.caseId === 'first-prescription' && <details><summary className="cursor-pointer font-semibold">Corrected exemplar PLAN — not a prescription</summary><ol className="ml-5 mt-2 list-decimal space-y-2">{firstPrescriptionPlan.map(t => <li key={t}>{t}</li>)}</ol></details>}
+      <h4 className="font-bold">Next attempt checklist</h4><p>Keep valid findings and checks, correct the saved draft, verify sources and monitoring, then resubmit. No numeric dose is auto-approved.</p></div>
+    </details>
+    <details><summary className="cursor-pointer font-semibold text-primary">References</summary><div className="mt-2 space-y-2">{choice.evidence.map(s => <a className="block text-primary underline" key={s.url} href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a>)}</div><p className="mt-2 text-xs text-muted-foreground">Family origin is self-reported, never image-derived. Educator/source review pending.</p></details>
+    <details><summary className="cursor-pointer font-semibold">Educator details · attempt {number}</summary><GlossCard color="blue" className="mt-3"><p>Recorded rubric score: {attempt.result.pct}%</p><dl className="mt-2 space-y-1">{Object.entries(attempt.result.scores).map(([domain,score]) => <div key={domain} className="flex justify-between gap-4"><dt>{domain}</dt><dd>{score}%</dd></div>)}</dl><p className="mt-3">{attempt.result.educatorStatus}</p></GlossCard></details>
+    <p className="text-xs text-muted-foreground">Latest submitted draft shown. Best safe training attempt remains in history; later failures are not passed. Clinical sign-off and dose verification remain pending.</p>
+  </section>;
 }
