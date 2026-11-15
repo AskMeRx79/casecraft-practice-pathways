@@ -1,7 +1,22 @@
 import { describe, expect, it, vi } from "vitest";
-import { isModuleLoadError, recoverModuleLoad } from "@/lib/module-recovery";
+import { isModuleLoadError, recoverModuleLoad, moduleRecoveryScript } from "@/lib/module-recovery";
 
 describe("failed module recovery", () => {
+  it("installs recovery before app startup for preload, rejection and script errors", () => {
+    const handlers = new Map<string, (event: { payload?: Error; reason?: Error; error?: Error; preventDefault: () => void }) => void>();
+    const values = new Map<string, string>();
+    const reload = vi.fn();
+    const install = new Function("window", "navigator", "sessionStorage", "location", moduleRecoveryScript);
+    install({ addEventListener: (name: string, handler: typeof handlers extends Map<string, infer H> ? H : never) => handlers.set(name, handler) },
+      { onLine: true }, { getItem: (key: string) => values.get(key), setItem: (key: string, value: string) => values.set(key, value) }, { reload });
+    expect([...handlers.keys()]).toEqual(["vite:preloadError", "unhandledrejection", "error"]);
+    const preventDefault = vi.fn();
+    handlers.get("unhandledrejection")?.({ reason: new TypeError("Importing a module script failed."), preventDefault });
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(preventDefault).toHaveBeenCalledTimes(1);
+    handlers.get("error")?.({ error: new TypeError("Importing a module script failed."), preventDefault });
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
   it.each([
     "Importing a module script failed.",
     "Failed to fetch dynamically imported module: /assets/learn-old.js",

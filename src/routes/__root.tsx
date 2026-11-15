@@ -6,6 +6,7 @@ import {
   useRouter,
   HeadContent,
   Scripts,
+  ScriptOnce,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
@@ -16,7 +17,7 @@ import { AppProvider } from "../lib/store";
 import { AppShell } from "../components/AppShell";
 import { Toaster } from "../components/ui/sonner";
 import { registerOfflineSupport } from "../lib/offline";
-import { isModuleLoadError, recoverBrowserModuleLoad } from "../lib/module-recovery";
+import { isModuleLoadError, recoverBrowserModuleLoad, moduleRecoveryScript } from "../lib/module-recovery";
 import { Button } from "../components/ui/button";
 
 function NotFoundComponent() {
@@ -127,6 +128,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
+        <ScriptOnce>{moduleRecoveryScript}</ScriptOnce>
         {children}
         <Scripts />
       </body>
@@ -137,14 +139,6 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   useEffect(() => { registerOfflineSupport().catch(() => {}); }, []);
-  useEffect(() => {
-    const onPreloadError = (event: Event) => {
-      const failure = event as Event & { payload?: unknown };
-      if (recoverBrowserModuleLoad(failure.payload)) event.preventDefault();
-    };
-    window.addEventListener("vite:preloadError", onPreloadError);
-    return () => window.removeEventListener("vite:preloadError", onPreloadError);
-  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
