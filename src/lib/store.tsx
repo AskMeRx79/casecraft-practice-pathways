@@ -8,6 +8,11 @@ export interface Attempt { answers: number[]; pct: number; passed: boolean; at: 
 export interface MissionState { status: "pending" | "applied" | "not_yet" | "na"; reflection?: string; impact?: string; at?: string }
 export interface CaseProgress { revealed: string[]; decisions: Record<string, string>; decisionRecords: { decisionId: string; optionId: string; sought: string[]; at: string }[]; notes: string; completedAt?: string }
 export const emptyCaseProgress = (): CaseProgress => ({ revealed: [], decisions: {}, decisionRecords: [], notes: "" });
+export function retryCaseDecision(p: CaseProgress, decisionId: string): CaseProgress {
+  const decisions = { ...p.decisions }; delete decisions[decisionId];
+  const { completedAt: _completedAt, ...rest } = p;
+  return { ...rest, decisions };
+}
 export interface AppState {
   prescriptionDrafts: Record<string, PrescriptionDraft>;
   prescribingAttempts: PrescribingAttempt[];

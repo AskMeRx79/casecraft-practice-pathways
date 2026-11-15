@@ -1,4 +1,5 @@
 # Tasks
+- [ ] Clear Foundation/first-prescription committed teaching, safe question retry/history and structured field-specific Rx remediation; test and inspect desktop/mobile
 - [x] Concept 3B six-node symbol with integrated arc pulse and upright outlined lettering; six responsive SVGs, favicon and app icons regenerated, offline pack references updated; old/new desktop/mobile and 16/24/32/64/128px inspected, painted bounds fit including final n, 59 tests pass and build OK; published installation/offline reopening remains blocked by publication
 - [x] Removed logo white backing; transparent light/dark horizontal/icon/small vectors, transparent regular app icons and navy Apple/maskable icons; desktop/mobile and 16/24/32/64px inspected, 59 tests pass and build OK; app backgrounds unchanged
 - [x] Selected original outlined SVG horizontal/icon/small logos in shared header/footer and Home greeting; SVG/PNG favicon, 192/512 app icons, 512 maskable and 180 Apple icon; desktop/mobile screenshots checked, 59 tests pass and build OK; published installation/offline reopening awaits publication
