@@ -37,11 +37,11 @@ function Learn() {
       <div className="grid gap-4 md:grid-cols-2">
         {learnResources.filter((r) => r.goal === value).map((r) => { const I = icons[r.format]; return (
           <Panel key={r.id} color="gold">
-            <div className="flex items-start gap-3"><Pictogram icon={I} tone="gold" /><div className="flex-1"><div className="flex flex-wrap gap-1.5"><Chip tone="warn">{r.format}</Chip><Chip><Clock className="size-3" /> {r.minutes}</Chip></div><h2 className="mt-2 text-lg font-bold">{r.title}</h2><p className="text-xs text-muted-foreground">Linked to: Hypertension Medication Review</p></div></div>
+            <div className="flex items-start gap-3"><Pictogram icon={I} tone="gold" /><div className="flex-1"><div className="flex flex-wrap gap-1.5"><Chip tone="warn">{r.format}</Chip><Chip><Clock className="size-3" /> {r.minutes}</Chip></div><h2 className="mt-2 text-lg font-bold">{r.title}</h2><p className="text-xs text-muted-foreground">Linked to: {r.linkedCaseLabel ?? "Hypertension Medication Review"}</p></div></div>
             {open?.id === r.id ? (
-              <ul className="mt-3 space-y-1.5 fade-up">{r.points.map((p) => <li key={p} className="rounded-lg border-l-4 border-primary bg-primary-soft/50 p-2 text-sm">{p}</li>)}</ul>
+              <ul className="mt-3 space-y-1.5 fade-up">{r.points.map((p) => <li key={p} className="rounded-lg border-l-4 border-primary bg-primary-soft/50 p-2 text-sm">{p}</li>)}{r.sources?.length ? <li className="pt-1"><p className="text-xs font-semibold text-navy">Sources</p><ul className="mt-1 space-y-1">{r.sources.map((s) => <li key={s.url}><a className="text-sm font-semibold text-primary underline" href={s.url} target="_blank" rel="noreferrer">{s.label}</a></li>)}</ul></li> : null}</ul>
             ) : null}
-            <div className="mt-4 flex gap-2"><Button size="sm" onClick={() => setOpen(open?.id === r.id ? null : r)}>{open?.id === r.id ? "Close" : "Start"}</Button><Button asChild size="sm" variant="ghost"><Link to="/practicelab/hypertension">Practise in case</Link></Button></div>
+            <div className="mt-4 flex gap-2"><Button size="sm" onClick={() => setOpen(open?.id === r.id ? null : r)}>{open?.id === r.id ? "Close" : "Start"}</Button><Button asChild size="sm" variant="ghost">{r.linkedCase === "albuminuric-ckd" ? <Link to="/practicelab/hypertension/$caseId" params={{ caseId: "albuminuric-ckd" }}>Practise the CKD case</Link> : <Link to="/practicelab/hypertension">Practise in case</Link>}</Button></div>
           </Panel>
         ); })}
       </div>
