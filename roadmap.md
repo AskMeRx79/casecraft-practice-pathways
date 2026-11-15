@@ -1,4 +1,5 @@
 # Tasks
+- [ ] Integrate selected vector logo in header, footer, Home and favicon/app icons; verify desktop/mobile, tests and preview
 - [x] Cobalt PracticeLab navigation and section bars; softer secondary emerald surfaces; desktop/mobile Home, PracticeLab and Ramipril screenshots inspected, 17 blue case cards and emerald monitoring retained; 59 tests pass, build OK
 - [x] Consistency sweep: advisor sheets/role dashboards purple, recall/assessment gold, missions emerald, Journal Club purple appraisal; offline notice contrast repaired; records/settings unchanged; 59 tests and build OK
 - [x] Restore full category palette, visible curved reflections and bevel across shared surfaces; blue/gold monograph ribbons, emerald monitoring and red safety, all six images retained
