@@ -32,8 +32,8 @@ function Learn() {
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         {list.map((r) => { const I = icons[r.format]; return (
-          <Panel key={r.id}>
-            <div className="flex items-start gap-3"><Pictogram icon={I} /><div className="flex-1"><div className="flex flex-wrap gap-1.5"><Chip tone="primary">{r.format}</Chip><Chip><Clock className="size-3" /> {r.minutes}</Chip></div><h2 className="mt-2 text-lg font-bold">{r.title}</h2><p className="text-xs text-muted-foreground">Linked to: Hypertension Medication Review</p></div></div>
+          <Panel key={r.id} color="gold">
+            <div className="flex items-start gap-3"><Pictogram icon={I} tone="gold" /><div className="flex-1"><div className="flex flex-wrap gap-1.5"><Chip tone="warn">{r.format}</Chip><Chip><Clock className="size-3" /> {r.minutes}</Chip></div><h2 className="mt-2 text-lg font-bold">{r.title}</h2><p className="text-xs text-muted-foreground">Linked to: Hypertension Medication Review</p></div></div>
             {open?.id === r.id ? (
               <ul className="mt-3 space-y-1.5 fade-up">{r.points.map((p) => <li key={p} className="rounded-lg border-l-4 border-primary bg-primary-soft/50 p-2 text-sm">{p}</li>)}</ul>
             ) : null}

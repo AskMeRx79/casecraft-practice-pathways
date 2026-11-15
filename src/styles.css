@@ -224,6 +224,7 @@
 [data-section="learning"] .card-surface:not([data-gloss-tone="red"]):not([data-gloss-tone="emerald"]) { --surface-accent: var(--education); border-top: 4px solid var(--education); background: linear-gradient(155deg,var(--education-soft),var(--card) 60%,var(--education-soft)); }
 [data-section="reflection"] .card-surface:not([data-gloss-tone="red"]):not([data-gloss-tone="emerald"]) { --surface-accent: var(--reflection); border-top: 4px solid var(--reflection); background: linear-gradient(155deg,var(--reflection-soft),var(--card) 60%,var(--reflection-soft)); }
 .monograph-ribbon { background: linear-gradient(115deg,var(--primary),var(--navy)); color: var(--primary-foreground); border-bottom: 5px solid var(--education); }
+.monograph-ribbon::before { opacity: 0.22; }
 .monograph-ribbon h1 { color: var(--primary-foreground); }
 .monograph-ribbon .pictogram { background: var(--education); color: var(--navy); }
 .mechanism-frame { padding: 1rem; }
