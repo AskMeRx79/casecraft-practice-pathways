@@ -44,8 +44,11 @@ export function assessDrugChoice(c: AcademyScenario | undefined, d: Prescription
     return verdict('review', 'Choose an eligible drug or document a time-bound review', 'No medicine selected. Treatment or an owned verification/referral plan still needs to be agreed; this is not an automatic pass.');
   }
   if (noNewDrug) return verdict('incorrect', 'No new drug / case-specific review or referral', 'A new medicine is not appropriate now in this encounter; resolve the recorded clinical issues and use the case-specific review pathway.');
-  if (c.id === 'pregnancy-26')
+  if (c.id === 'pregnancy-26') {
+    if (c.safeDrugs.includes(selected) && d.plan === 'refer' && d.referral === 'urgent-obstetric' && d.pregnancyAction === 'urgent-obstetric' && d.urgency === 'immediate')
+      return verdict('correct', 'Urgent obstetric assessment with supervised NG133 treatment', 'This is a configured supervised obstetric medicine option, not an independent first-line prescription. Urgent maternal/fetal assessment and product/individual eligibility checks remain mandatory.');
     return verdict('review', 'Urgent obstetric assessment; supervised treatment under NG133', 'This medicine may be considered only through urgent obstetric assessment and individual eligibility review, not independent routine prescribing.');
+  }
 
   // Preference is distinct from a contraindication. Alternatives are not auto-passed.
   if (context || c.id === 'first-prescription') {

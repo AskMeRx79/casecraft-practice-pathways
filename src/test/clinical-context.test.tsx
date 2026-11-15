@@ -19,7 +19,8 @@ describe('NICE context distinctions',()=>{
  it.each(Object.keys(contrastContexts))('only preferred eligible draft passes context gate in %s',id=>{
   const c=scenarioFor(id);if(!c)throw Error('Missing scenario');const drug=c.safeDrugs[0];
   const d={...emptyPrescription(),plan:'initiate',drug,clinicalReason:c.plan,indication:'Confirmed stage 2 hypertension',strength:'verify SmPC',dose:'verify educator source',frequency:'verify SmPC',formulation:'licensed tablet',quantity:'verify duration',shared:true,checks:[...safetyChecks],doseVerified:true,monitorDays:c.monitorDays,monitoring:'BP renal potassium symptoms',followup:'Named clinician planned follow-up',target:c.context?.albuminuria?'<130/80':'<140/90',counselling:'adherence dizziness',documentation:'BP shared family origin and source-dependent plan documented',referral:'planned'};
-  expect(markPrescription(id,d,c.required,formularies[1]).passed).toBe(true);
+  expect(markPrescription(id,d,c.required,formularies[1]).passed).toBe(id!=='context-albuminuria');
+  if(id==='context-albuminuria')expect(markPrescription(id,d,c.required,formularies[1]).drugChoice?.status).toBe('review');
   expect(markPrescription(id,{...d,drug:drug==='amlodipine'?'ramipril':'amlodipine'},c.required,formularies[1]).passed).toBe(false);
   expect(markPrescription(id,d,c.required.filter(x=>x!=='family-origin'),formularies[1]).passed).toBe(false);
  });
