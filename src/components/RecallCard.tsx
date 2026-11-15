@@ -15,7 +15,7 @@ export function RecallCard() {
   const status = state.recall.status === "completed" ? "completed" : isDue ? "due" : "scheduled";
 
   return (
-    <Panel title="Recall" icon={CalendarClock} action={<Chip tone={status === "completed" ? "ok" : status === "due" ? "alert" : "primary"}>{status === "completed" ? "Completed" : status === "due" ? "Due" : "Scheduled"}</Chip>}>
+    <Panel color={status === "completed" ? "emerald" : "gold"} title="Recall" icon={CalendarClock} action={<Chip tone={status === "completed" ? "ok" : status === "due" ? "warn" : "primary"}>{status === "completed" ? "Completed" : status === "due" ? "Due" : "Scheduled"}</Chip>}>
       {!base && <p className="text-sm text-muted-foreground">Complete the hypertension case to schedule a 7–14 day retrieval prompt.</p>}
       {base && status === "scheduled" && (
         <>

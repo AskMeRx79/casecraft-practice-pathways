@@ -46,7 +46,7 @@ export function AdvisorLadder({ decisionId, stepTitle, customLadder, caseTitle =
         {levels.map((l) => (
           <li key={l.n}>
             <button onClick={() => go(l.n)} aria-pressed={level === l.n} className={cn("flex h-full w-full items-start gap-2 rounded-xl border p-3 text-left transition-all", level === l.n ? "border-primary bg-primary-soft" : "hover:border-primary/50")}>
-              <Pictogram icon={l.icon} className="size-8" />
+              <Pictogram icon={l.icon} tone="purple" className="size-8" />
               <span><span className="block text-[11px] font-bold uppercase tracking-wide text-primary">Level {l.n}</span><span className="block text-sm font-bold text-navy">{l.name}</span><span className="block text-xs text-muted-foreground">{l.blurb}</span></span>
             </button>
           </li>
@@ -56,12 +56,12 @@ export function AdvisorLadder({ decisionId, stepTitle, customLadder, caseTitle =
       {level === 1 && (
         <div className="space-y-3 fade-up">
           {!online && <OfflineNote text="Offline: pre-authored coaching prompts and tiered hints are available." />}
-          <div className="rounded-xl bg-muted p-4">
+          <div className="rounded-lg border-l-4 border-reflection bg-reflection-soft p-4">
             <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-primary"><Sparkles className="size-3.5" /> Coach asks</p>
             {ladder.coachQuestions.map((q) => <p key={q} className="mb-1.5 text-sm font-semibold text-navy">“{q}”</p>)}
           </div>
           {ladder.hints.slice(0, hintsShown).map((h, i) => (
-            <div key={h} className="rounded-xl border-l-4 border-primary bg-card p-3 text-sm fade-up"><span className="font-bold text-primary">Hint {i + 1}:</span> {h}</div>
+            <div key={h} className="rounded-xl border-l-4 border-reflection bg-reflection-soft p-3 text-sm fade-up"><span className="font-bold text-primary">Hint {i + 1}:</span> {h}</div>
           ))}
           {hintsShown < ladder.hints.length ? (
             <Button variant="outline" onClick={() => { setHintsShown((n) => n + 1); update((s) => s, { type: "hint", detail: `Hint ${hintsShown + 1} on ${stepTitle}` }); }}>Show hint {hintsShown + 1} of {ladder.hints.length}</Button>
@@ -76,7 +76,7 @@ export function AdvisorLadder({ decisionId, stepTitle, customLadder, caseTitle =
             <div className="space-y-2" aria-busy><div className="h-3 w-full animate-pulse rounded bg-muted" /><div className="h-3 w-5/6 animate-pulse rounded bg-muted" /><div className="h-3 w-2/3 animate-pulse rounded bg-muted" /></div>
           ) : (
             <>
-              <p className="rounded-xl bg-muted p-4 text-sm leading-relaxed">{ladder.consultant.text}</p>
+              <p className="rounded-lg border-l-4 border-reflection bg-reflection-soft p-4 text-sm leading-relaxed">{ladder.consultant.text}</p>
               <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Sources</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {ladder.consultant.sources.map((id, i) => { const s = sourceById(id); return (
@@ -110,5 +110,5 @@ export function AdvisorLadder({ decisionId, stepTitle, customLadder, caseTitle =
 }
 
 function OfflineNote({ text }: { text: string }) {
-  return <p className="flex items-center gap-2 rounded-lg bg-warning-soft p-2.5 text-xs font-semibold text-warning"><WifiOff className="size-3.5" />{text}</p>;
+  return <p className="flex items-center gap-2 rounded-lg bg-primary-soft p-2.5 text-xs font-semibold text-navy"><WifiOff className="size-3.5" />{text}</p>;
 }

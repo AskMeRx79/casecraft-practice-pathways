@@ -41,7 +41,7 @@ function Assessment() {
 
   if (result) return (
     <div className="mx-auto max-w-2xl">
-      <Panel>
+      <Panel color={result.passed ? "emerald" : "gold"}>
         <div className="text-center">
           <p className="section-bar">Assessment result</p>
           <p className="mt-2 font-display text-5xl font-extrabold text-navy">{Math.round(result.pct * 100)}%</p>
@@ -67,7 +67,7 @@ function Assessment() {
         {best && <Chip tone="primary">Best so far {Math.round(best.pct * 100)}%</Chip>}
       </PageHeader>
       <div className="mb-4 flex items-center gap-3 text-sm font-semibold text-navy"><span>Question {i + 1} of {Q.length}</span><div className="flex-1"><Bar value={(i / Q.length) * 100} label="Assessment progress" /></div></div>
-      <Panel key={q.id}>
+      <Panel color="gold" key={q.id}>
         <div className="flex flex-wrap gap-1.5"><Chip tone="primary">{q.domain}</Chip>{q.transfer && <Chip tone="navy"><Sparkles className="size-3" /> Transfer scenario</Chip>}</div>
         <h2 className="mt-3 text-lg font-bold">{q.stem}</h2>
         <div className="mt-4 space-y-2" role="radiogroup">

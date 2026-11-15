@@ -1,4 +1,5 @@
 # Tasks
+- [ ] Consistency sweep: advisor sheets, role dashboards, recall, missions, assessment and Journal Club; preserve all records/settings
 - [x] Restore full category palette, visible curved reflections and bevel across shared surfaces; blue/gold monograph ribbons, emerald monitoring and red safety, all six images retained
 - [x] Desktop/mobile screenshots inspected for Home, monograph library, Ramipril, Amlodipine, PracticeLab and live PrescriptionPad; computed reflection/content stacking verified; 59 tests pass and build OK
 - [x] Gloss card system and controlled emerald achievement styling
