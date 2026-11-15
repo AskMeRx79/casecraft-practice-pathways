@@ -60,7 +60,7 @@ export const evidenceSources: EvidenceSource[] = [
     keyPoints: ["Self-monitoring with titration lowered systolic BP by ~3.5 mmHg at 12 months.", "Interpret as a single study; check alignment with NICE."] },
   { id: "flex-qr-postural", publisher: "Flexylen", title: "Quick reference: postural BP measurement", kind: "local", version: "v1.4", lastReviewed: "2026-08-15", status: "current", offline: true,
     summary: "Step-by-step standing BP technique and interpretation.",
-    keyPoints: ["Seated/lying for 5 minutes, then stand and measure at 1 and 3 minutes.", "Drop ≥20 mmHg systolic or ≥10 mmHg diastolic is significant.", "Ask about symptoms during measurement."] },
+    keyPoints: ["Measure lying baseline (seated if inconvenient), then standing after ≥1 minute; an optional 3-minute repeat is additional teaching.", "Drop ≥20 mmHg systolic or ≥10 mmHg diastolic is significant.", "Ask about symptoms during measurement."] },
   { id: "flex-qr-archived", publisher: "Flexylen", title: "Quick reference: 2019 BP thresholds (superseded)", kind: "local", version: "v0.9", lastReviewed: "2023-02-01", status: "archived", offline: false,
     summary: "Archived. Retained for audit only.", keyPoints: ["Do not use – superseded by v1.4 bundle."] },
 ];
@@ -166,7 +166,7 @@ export const missions: Mission[] = [
 ];
 
 export const learnResources: LearnResource[] = [
-  { id: "l1", format: "Clinical Pearl", minutes: "6 min", title: "Standing BP in 3 minutes", goal: "Spot postural hypotension", linkedCase: "htn-david", points: ["Measure after 1 and 3 minutes standing.", "Symptoms matter as much as numbers.", "Document both readings and symptoms."] },
+  { id: "l1", format: "Clinical Pearl", minutes: "6 min", title: "Standing BP in 3 minutes", goal: "Spot postural hypotension", linkedCase: "htn-david", points: ["Measure lying baseline (seated if inconvenient), then standing after ≥1 minute; optionally repeat at 3 minutes.", "Symptoms matter as much as numbers.", "Document both readings and symptoms."] },
   { id: "l2", format: "Clinical Pearl", minutes: "7 min", title: "Reading a home BP diary", goal: "Interpret home readings", linkedCase: "htn-david", points: ["Discard day 1, average the rest.", "Target <135/85 for under-80s.", "Check device validation and cuff size."] },
   { id: "l3", format: "Clinical Refresher", minutes: "14 min", title: "Medicines that raise BP or cause dizziness", goal: "Find hidden contributors", linkedCase: "htn-david", points: ["NSAIDs, decongestants, steroids raise BP.", "Alpha-blockers, nitrates, diuretics cause postural drops.", "Always ask about OTC and hospital-started items."] },
   { id: "l4", format: "Clinical Refresher", minutes: "12 min", title: "ACE inhibitor monitoring that's actually useful", goal: "Plan safe monitoring", linkedCase: "htn-david", points: ["Baseline and 1–2 weeks after change.", "Accept up to 30% creatinine rise.", "Sick-day guidance."] },
@@ -197,7 +197,7 @@ export const cohort = [
 ];
 
 export const modulePacks = [
-  { id: "pack-htn", title: "Hypertension pathway & academy", sizeMb: 18.4, contents: "17 cases, images, 6 monographs, dated curated summaries, Journal Club, demo formulary/supply, prescribing rules and reflection" },
+  { id: "pack-htn", title: "Hypertension pathway & academy", sizeMb: 18.4, contents: "22 cases, inclusive portraits, 7 examination diagrams, 6 monographs, dated curated summaries, Journal Club, demo formulary/supply, prescribing rules and reflection" },
   { id: "pack-ckd", title: "CKD & medicines (coming soon)", sizeMb: 14.1, contents: "Pre-release" },
 ];
 
@@ -235,6 +235,7 @@ export const hypertensionCases: PathwayCase[] = [
 ];
 hypertensionCases.push(...buildAcademyCases());
 competencies.push({id:"formulary-supply",name:"Formulary & Supply",description:"Justifies patient-specific departures and maintains lawful continuity of supply."},{id:"administration-frailty",name:"Administration & Frailty",description:"Assesses swallowing, formulation, consent, falls and care-home administration."});
+for (const c of hypertensionCases.slice(0,4)) c.actions.push(action("physical-technique","Examine","Review pulse and physical BP examination technique","Use the illustrated technique with trained supervision; no additional patient finding is implied."));
 for (const c of hypertensionCases) c.steps = [{id:"gather",title:"Gather information"}, ...c.decisions.map(d=>({id:d.id,title:d.id.endsWith("1")?"Interpret findings":"Agree a plan",decisionId:d.id})),{id:"debrief",title:"Debrief"}];
 export function getPathwayCase(id: string) { return hypertensionCases.find(c => c.id === id); }
 export function canCommitDecision(d: Decision, sought: string[]) { return d.requires.every(id => sought.includes(id)); }

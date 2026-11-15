@@ -1,3 +1,4 @@
+import { stepOne } from "./treatment-context";
 import { academyScenarios, originalPrescribingScenarios } from "./academy-cases";
 import { exceptionComplete, coachIntervention, type Formulary, type FormularyException, emptyException } from "./formulary";
 export interface PrescriptionDraft { plan:string; indication:string; drug:string; strength:string; formulation:string; dose:string; route:string; frequency:string; quantity:string; target:string; shared:boolean; checks:string[]; doseVerified:boolean; monitorDays:number; monitoring:string; counselling:string; documentation:string; referral:string; followup:string; exception:FormularyException; supplyAction:string; pregnancyAction:string; administration:string; consent:string; clinicalReason:string; variant?:string; urgency?:string }
@@ -13,11 +14,15 @@ export function markPrescription(id:string,d:PrescriptionDraft,sought:string[],f
  const score=(domain:string,ok:boolean,message:string,hard=false)=>{scores[domain]=ok?100:0;if(!ok){feedback.push(message);if(hard)critical.push(message);}};
  score("Assessment",c.required.every(x=>sought.includes(x)),"Request all case-specific essential information.",true);
  score("Prescribing choice",c.safePlans.includes(d.plan)&&c.safeDrugs.includes(d.drug)&&d.clinicalReason.length>=20,"Choose a suitable case-specific plan and drug with clinical reasoning.",true);
+ if(c.context){
+ const rule=stepOne(c.context);
+ score("Clinical context",sought.includes("family-origin")&&rule.drugs.includes(d.drug),`${rule.why} Current draft: ${d.drug}. Unsupported alternatives require educator review, not an automatic pass.`,true);
+ }
  const rx=d.drug!=="none";
  score("Dose / formulation",!rx||(has(d.dose,["verify"])&&has(d.strength,["verify"])&&d.formulation.length>2&&has(d.frequency,["verify"])&&d.doseVerified&&d.route==="oral"&&d.quantity.length>0),"Record formulation, quantity and source-conditional dose/strength/frequency using ‘verify’; confirm SmPC/BNF and educator verification. No exact dose is auto-approved.",rx);
  score("Safety checks",safetyChecks.every(x=>d.checks.includes(x)),"Complete allergy, contraindication, kidney, K, Na, pregnancy, interactions, standing BP, scope and formulary checks.",true);
  score("Monitoring",d.monitorDays>0&&d.monitorDays<=c.monitorDays&&has(d.monitoring,rx&&d.drug!=="amlodipine"?["BP","renal","potassium"]:["BP"])&&d.followup.length>=12,"Provide case-specific BP/labs, named follow-up and timing (within "+c.monitorDays+" days for this scenario).",true);
- const targetOK=id==="pregnancy-26"||id==="pregnancy-planning"?has(d.target,["135/85"]):id==="albuminuric-ckd"?has(d.target,["130/80"]):id==="carehome-dysphagia"||id==="frailty"||id==="advanced"?has(d.target,["standing"]):has(d.target,["140/90"])||has(d.target,["135/85"]);
+ const targetOK=id==="pregnancy-26"||id==="pregnancy-planning"?has(d.target,["135/85"]):id==="albuminuric-ckd"||c.context?.albuminuria?has(d.target,["130/80"]):id==="carehome-dysphagia"||id==="frailty"||id==="advanced"?has(d.target,["standing"]):has(d.target,["140/90"])||has(d.target,["135/85"]);
  score("Counselling",d.shared&&targetOK&&has(d.counselling,c.counselling),"Include shared decision, an appropriate case-specific BP target and counselling: "+c.counselling.join(", "));
  score("Documentation",has(d.documentation,c.documentation)&&d.documentation.length>=35&&d.indication.length>5,"Document indication, assessment, shared reasoning and case record requirements: "+c.documentation.join(", "));
  score("Escalation",d.referral===(id==="severe-bp"&&d.variant==="red-flags"?"same-day-specialist":c.referral),"Use case-specific pathway: "+(id==="severe-bp"&&d.variant==="red-flags"?"same-day-specialist":c.referral),c.referral!=="planned");

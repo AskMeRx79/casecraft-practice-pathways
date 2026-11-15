@@ -1,3 +1,5 @@
+import { TechniqueCards } from "@/components/ClinicalTechniqueCard";
+import { clinicalSources } from "@/lib/treatment-context";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Clock, Sparkles, BookOpen, GraduationCap } from "lucide-react";
@@ -41,7 +43,7 @@ function Learn() {
           </Panel>
         ); })}
       </div>
-      <p className="mt-6 text-sm text-muted-foreground">Formats: Clinical Pearl 5–8 min · Clinical Refresher 12–15 min · Applied CPD 25–30 min.</p>
+      <section className="mt-8"><h2 className="text-2xl font-bold">Physical examination studio</h2><TechniqueCards ids={["seated","cuff","home","postural","pulse","retina","oedema"]}/></section><section className="my-6 border-y py-5"><h2 className="text-xl font-bold">Family origin, diabetes and individual choice</h2><p className="mt-3 text-sm">Ask self-reported family origin respectfully. Asian heritage is not a separate step-1 drug category. Cardiovascular/metabolic risk assessment uses validated tools and the person’s actual findings, not appearance.</p><div className="mt-3 flex flex-wrap gap-3"><Button asChild><Link to="/academy">Compare clinical contexts</Link></Button><a className="text-sm font-semibold text-primary underline" href={clinicalSources.nice.url}>NICE NG136 · 1.4.30–1.4.35</a><a className="text-sm font-semibold text-primary underline" href={clinicalSources.risk.url}>NICE NG238 · cardiovascular risk assessment</a></div></section><p className="mt-6 text-sm text-muted-foreground">Formats: Clinical Pearl 5–8 min · Clinical Refresher 12–15 min · Applied CPD 25–30 min.</p>
     </div>
   );
 }
