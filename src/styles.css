@@ -35,6 +35,11 @@
   --color-success-soft: var(--success-soft);
   --color-success-foreground: var(--success-foreground);
   --color-success-strong: var(--success-strong);
+  --color-education: var(--education);
+  --color-education-soft: var(--education-soft);
+  --color-reflection: var(--reflection);
+  --color-reflection-soft: var(--reflection-soft);
+  --color-reflection-foreground: var(--reflection-foreground);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
   --color-navy: var(--navy);
@@ -62,14 +67,29 @@
 
 :root {
   /* Flexylen identity: navy #062D63/#001E4D, cobalt #075AC6, canvas #F7FAFE/#EAF3FF, red #E5262B (safety only), text #10233F, muted #56667A */
-  --radius: 1rem;
-  --background: oklch(0.984 0.006 255.5);
+  --brand-navy: #062D63;
+  --brand-navy-deep: #001E4D;
+  --brand-blue: #075AC6;
+  --brand-gold: #F2B91D;
+  --brand-emerald: #0F9D78;
+  --brand-purple: #7446C8;
+  --brand-red: #E5262B;
+  --brand-white: #FFFFFF;
+  --brand-ice: #F7FAFE;
+  --brand-pale: #EAF3FF;
+  --education: var(--brand-gold);
+  --education-soft: color-mix(in srgb, var(--education) 18%, var(--brand-white));
+  --reflection: var(--brand-purple);
+  --reflection-soft: color-mix(in srgb, var(--reflection) 12%, var(--brand-white));
+  --reflection-foreground: var(--brand-white);
+  --radius: 0.75rem;
+  --background: var(--brand-ice);
   --foreground: oklch(0.257 0.059 258);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.257 0.059 258);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.257 0.059 258);
-  --primary: oklch(0.492 0.183 258.7);
+  --primary: var(--brand-blue);
   --primary-foreground: oklch(1 0 0);
   --primary-soft: oklch(0.961 0.019 255.5);
   --secondary: oklch(0.961 0.019 255.5);
@@ -78,18 +98,18 @@
   --muted-foreground: oklch(0.505 0.037 254.2);
   --accent: oklch(0.961 0.019 255.5);
   --accent-foreground: oklch(0.308 0.105 258.2);
-  --destructive: oklch(0.594 0.223 26.5);
+  --destructive: var(--brand-red);
   --destructive-foreground: oklch(1 0 0);
   --destructive-soft: oklch(0.957 0.018 17.5);
   /* Emerald is reserved for achievement and safe outcomes. */
-  --success: oklch(0.619 0.121 168);
+  --success: var(--brand-emerald);
   --success-strong: oklch(0.43 0.089 168);
   --success-foreground: oklch(1 0 0);
   --success-soft: oklch(0.963 0.022 169);
-  --warning: oklch(0.308 0.105 258.2);
-  --warning-soft: oklch(0.913 0.028 253.2);
-  --navy: oklch(0.308 0.105 258.2);
-  --navy-deep: oklch(0.248 0.094 258.6);
+  --warning: var(--brand-gold);
+  --warning-soft: var(--education-soft);
+  --navy: var(--brand-navy);
+  --navy-deep: var(--brand-navy-deep);
   --navy-foreground: oklch(1 0 0);
   --navy-muted: oklch(0.82 0.04 255);
   --border: oklch(0.913 0.028 253.2);
@@ -108,9 +128,9 @@
   --sidebar-accent-foreground: oklch(0.308 0.105 258.2);
   --sidebar-border: oklch(0.913 0.028 253.2);
   --sidebar-ring: oklch(0.492 0.183 258.7);
-  --shadow-card: 0 2px 4px oklch(0.248 0.094 258.6 / 0.04), 0 18px 40px -22px oklch(0.248 0.094 258.6 / 0.28);
-  --gradient-card: linear-gradient(165deg, var(--card) 0%, var(--card) 55%, var(--background) 100%);
-  --gradient-reflection: linear-gradient(110deg, transparent 8%, oklch(1 0 0 / 0.76) 42%, oklch(0.961 0.019 255.5 / 0.24) 70%, transparent 95%);
+  --shadow-card: inset 0 1px 0 var(--brand-white), 0 3px 6px color-mix(in srgb, var(--navy) 9%, transparent), 0 18px 32px -18px color-mix(in srgb, var(--navy) 36%, transparent);
+  --gradient-card: linear-gradient(155deg, var(--brand-pale), var(--brand-white) 48%, var(--brand-pale));
+  --gradient-reflection: linear-gradient(170deg, color-mix(in srgb, var(--brand-white) 98%, transparent) 5%, color-mix(in srgb, var(--brand-white) 72%, transparent) 65%, color-mix(in srgb, var(--brand-white) 24%, transparent) 99%);
   --gradient-overlay: linear-gradient(90deg, oklch(0.248 0.094 258.6 / 0.96) 0%, oklch(0.308 0.105 258.2 / 0.85) 45%, oklch(0.308 0.105 258.2 / 0.1) 100%);
   --gradient-navy: linear-gradient(135deg, oklch(0.248 0.094 258.6), oklch(0.308 0.105 258.2));
 }
@@ -132,12 +152,15 @@
 @utility card-surface {
   position: relative;
   isolation: isolate;
+  overflow: hidden;
   background: var(--gradient-card);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   transition: transform 180ms ease, box-shadow 180ms ease;
-  &::before { content: ""; position: absolute; inset: 0 0 auto; height: 33%; border-radius: inherit; background: var(--gradient-reflection); pointer-events: none; z-index: -1; }
+  &::before { content: ""; position: absolute; inset: 0 -10% auto; height: 32%; border-radius: 0 0 65% 35% / 0 0 40% 20%; background: var(--gradient-reflection); border-bottom: 1px solid color-mix(in srgb, var(--brand-white) 90%, transparent); pointer-events: none; z-index: 1; }
+  &::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 2px 0 color-mix(in srgb, var(--brand-white) 90%, transparent), inset 1px 0 0 color-mix(in srgb, var(--brand-white) 65%, transparent); pointer-events: none; z-index: 3; }
+  & > * { position: relative; z-index: 2; }
   @media (hover: hover) { &:hover { transform: translateY(-2px); } }
 }
 @utility navy-band {
@@ -171,3 +194,38 @@
 .mechanism-placeholder { background: var(--gradient-card); }
 .safety-surface { background: linear-gradient(165deg, var(--card), var(--destructive-soft)); }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+@source inline("gloss-blue gloss-gold gloss-emerald gloss-purple gloss-red");
+.gloss-blue { --surface-accent: var(--primary); }
+.gloss-gold { --surface-accent: var(--education); }
+.gloss-emerald { --surface-accent: var(--success); }
+.gloss-purple { --surface-accent: var(--reflection); }
+.gloss-red { --surface-accent: var(--destructive); }
+.card-surface:is(.gloss-blue,.gloss-gold,.gloss-emerald,.gloss-purple,.gloss-red) {
+ background: linear-gradient(155deg, color-mix(in srgb, var(--surface-accent) 24%, var(--card)), color-mix(in srgb, var(--surface-accent) 5%, var(--card)) 55%, color-mix(in srgb, var(--surface-accent) 14%, var(--card)));
+ border-color: color-mix(in srgb, var(--surface-accent) 40%, var(--border));
+ border-top: 4px solid var(--surface-accent);
+}
+.brand-nav { --nav-accent: var(--primary); border-bottom: 2px solid var(--nav-accent); }
+.brand-nav > svg { color: var(--nav-accent); }
+.brand-nav[data-active="true"] { background: var(--nav-accent); color: var(--navy-foreground); }
+.brand-nav[data-active="true"] > svg { color: inherit; }
+.brand-nav.nav-gold[data-active="true"] { color: var(--navy); }
+.nav-gold { --nav-accent: var(--education); }
+.nav-emerald { --nav-accent: var(--success); }
+.nav-purple { --nav-accent: var(--reflection); }
+.nav-red { --nav-accent: var(--destructive); }
+[data-section="learning"] { --section-accent: var(--education); }
+[data-section="reflection"] { --section-accent: var(--reflection); }
+[data-section="consultation"] { --section-accent: var(--success); }
+[data-section="learning"] .section-bar { background: var(--education); color: var(--navy); }
+[data-section="reflection"] .section-bar { background: var(--reflection); }
+[data-section="consultation"] .section-bar { background: var(--success); }
+[data-section="learning"] .card-surface:not([data-gloss-tone="red"]):not([data-gloss-tone="emerald"]) { --surface-accent: var(--education); border-top: 4px solid var(--education); background: linear-gradient(155deg,var(--education-soft),var(--card) 60%,var(--education-soft)); }
+[data-section="reflection"] .card-surface:not([data-gloss-tone="red"]):not([data-gloss-tone="emerald"]) { --surface-accent: var(--reflection); border-top: 4px solid var(--reflection); background: linear-gradient(155deg,var(--reflection-soft),var(--card) 60%,var(--reflection-soft)); }
+.monograph-ribbon { background: linear-gradient(115deg,var(--primary),var(--navy)); color: var(--primary-foreground); border-bottom: 5px solid var(--education); }
+.monograph-ribbon::before { opacity: 0.22; }
+.monograph-ribbon h1 { color: var(--primary-foreground); }
+.monograph-ribbon .pictogram { background: var(--education); color: var(--navy); }
+.mechanism-frame { padding: 1rem; }
+.mechanism-frame > img { border-radius: var(--radius-lg); border: 1px solid var(--border); }

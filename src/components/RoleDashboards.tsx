@@ -29,7 +29,7 @@ export function AdvisorDashboard() {
     <div>
       <PageHeader eyebrow="Advisor view — local demonstration" title="Learner queries" intro="No real mentor service or supervisor sign-off is connected. Asynchronous educational support only — never emergency clinical advice." />
       <div className="grid gap-5 lg:grid-cols-[320px_1fr]">
-        <Panel title="Queue" icon={Inbox}>
+        <Panel color="purple" title="Queue" icon={Inbox}>
           <ul className="space-y-2">
             {state.threads.map((x) => (
               <li key={x.id}><button onClick={() => setActive(x.id)} className={cn("w-full rounded-xl border p-3 text-left", active === x.id ? "border-primary bg-primary-soft" : "hover:border-primary/50")}>
@@ -40,7 +40,7 @@ export function AdvisorDashboard() {
           </ul>
         </Panel>
         {t && (
-          <Panel key={t.id}>
+          <Panel color="purple" key={t.id}>
             <div className="flex flex-wrap items-center gap-2"><Chip tone="alert">Fictional case</Chip><Chip tone="primary">{t.caseTitle}</Chip><Chip>Step: {t.decision}</Chip></div>
             <div className="mt-3 rounded-xl bg-muted p-3 text-sm"><p className="font-semibold text-navy">Case context</p><p className="text-muted-foreground">{t.caseContext ?? "Legacy fictional case: clinic BP 158/94, HBPM 136/84. Postural symptoms, tamsulosin and ibuprofen exposure."}</p></div>
             <dl className="mt-3 grid gap-3 sm:grid-cols-3">
@@ -83,7 +83,7 @@ export function SupervisorDashboard() {
         <Stat label="Missions evidenced" value={cohort.reduce((a, c) => a + c.missions, 0)} />
       </div>
       <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
-        <Panel title="Competency heatmap" icon={Users}>
+        <Panel color="purple" title="Competency heatmap" icon={Users}>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] border-separate border-spacing-1 text-xs">
               <thead><tr><th className="text-left font-semibold text-muted-foreground">Learner</th>{competencies.map((c) => <th key={c.id} className="font-semibold text-muted-foreground">{c.name}</th>)}</tr></thead>
@@ -95,7 +95,7 @@ export function SupervisorDashboard() {
           <div className="mt-3 flex flex-wrap gap-3 text-xs text-muted-foreground"><span className="flex items-center gap-1"><span className="size-3 rounded bg-success-strong" />≥80</span><span className="flex items-center gap-1"><span className="size-3 rounded bg-primary" />65–79</span><span className="flex items-center gap-1"><span className="size-3 rounded bg-chart-4" />50–64</span><span className="flex items-center gap-1"><span className="size-3 rounded bg-destructive-soft" />&lt;50</span></div>
         </Panel>
         <div className="space-y-5">
-          <Panel title="Needing support" icon={AlertTriangle}>
+          <Panel color="red" title="Needing support" icon={AlertTriangle}>
             <ul className="space-y-2 text-sm">{cohort.filter((c) => c.support).map((c) => <li key={c.id} className="rounded-lg bg-destructive-soft p-2.5"><strong className="text-navy">{c.name}</strong><span className="block text-xs text-destructive">Safety-netting below 60 · assessment {c.assessment}%</span></li>)}</ul>
           </Panel>
           <Panel title="Advisor interventions" icon={ShieldCheck}>
@@ -103,7 +103,7 @@ export function SupervisorDashboard() {
               {(["pending", "answered", "escalated"] as const).map((s) => <li key={s} className="flex justify-between"><span className="capitalize">{s}</span><strong className="text-navy">{state.threads.filter((t) => t.status === s).length}</strong></li>)}
             </ul>
           </Panel>
-          <Panel title="Assessment performance">
+          <Panel color="gold" title="Assessment performance">
             <ul className="space-y-2 text-sm">{cohort.map((c) => <li key={c.id}><div className="flex justify-between"><span>{c.name}</span><span className={c.assessment >= 80 ? "font-bold text-success-strong" : "font-bold text-destructive"}>{c.assessment}%</span></div></li>)}</ul>
           </Panel>
         </div>

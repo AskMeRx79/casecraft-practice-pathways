@@ -42,3 +42,4 @@ use the editor.
 - Curated resources retain verification/access metadata, and ICB preferences are configurable demo/unconfigured records; live formulary and supply verification must never be implied.
 
 - A shared browser-safe monograph illustration registry supplies bundled images, accessible mechanism metadata and offline-pack URLs, preventing reference entry points from drifting.
+- Shared card surfaces paint the clipped specular layer at z-index 1, direct content at 2 and the edge bevel at 3; never use a negative reflection layer, which can hide behind the background.

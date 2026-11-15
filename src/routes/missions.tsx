@@ -47,7 +47,7 @@ function MissionCard({ m }: { m: Mission }) {
     toast.success("Mission updated");
   };
   return (
-    <Panel title={m.title} icon={Target} action={<Chip tone={cur.status === "applied" ? "ok" : cur.status === "pending" ? "warn" : "default"}>{label[cur.status]}</Chip>}>
+    <Panel color="emerald" title={m.title} icon={Target} action={<Chip tone={cur.status === "applied" ? "ok" : cur.status === "pending" ? "warn" : "default"}>{label[cur.status]}</Chip>}>
       <p className="text-navy">{m.task}</p>
       <div className="mt-4 flex flex-wrap gap-2" role="radiogroup" aria-label="Did you apply this?">
         {(["applied", "not_yet", "na"] as const).map((k) => <Button key={k} role="radio" aria-checked={choice === k} variant={choice === k ? "default" : "outline"} size="sm" onClick={() => setChoice(k)}>{k === "applied" ? "Yes, applied" : label[k]}</Button>)}
