@@ -1,7 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { AppContext as C, type AppContextValue as Ctx } from './app-context';
 import { idbGet, idbSet } from "./idb";
 import { seedThreads, type AdvisorThread, type RoleId } from "./data";
 import type { PrescriptionDraft, PrescribingAttempt } from "./prescribing";
+import type { LabRequest } from './lab-request';
 
 export interface SyncEvent { id: string; type: string; at: string; detail: string; synced: boolean }
 export interface Attempt { answers: number[]; pct: number; passed: boolean; at: string }
@@ -14,6 +16,7 @@ export function retryCaseDecision(p: CaseProgress, decisionId: string): CaseProg
   return { ...rest, decisions };
 }
 export interface AppState {
+  labRequest?: LabRequest;
   prescriptionDrafts: Record<string, PrescriptionDraft>;
   prescribingAttempts: PrescribingAttempt[];
   journalAppraisals: Record<string, { fields: Record<string,string>; conclusion:string; at:string }>;
@@ -49,12 +52,6 @@ const initial: AppState = {
   settings: { profession: "pharm", role: "PCN Clinical Pharmacist", region: "North West", organisation: "Example ICB", advisor: "coach", largeText: false, reduceMotion: false, analytics: true },
 };
 
-interface Ctx {
-  state: AppState; ready: boolean; online: boolean; syncing: boolean;
-  update: (fn: (s: AppState) => AppState, event?: { type: string; detail: string }) => void;
-  reset: () => void;
-}
-const C = createContext<Ctx | null>(null);
 const KEY = "state-v1";
 
 export function AppProvider({ children }: { children: ReactNode }) {
