@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { AppContext as C, type AppContextValue as Ctx } from './app-context';
 import { idbGet, idbSet } from "./idb";
 import { seedThreads, type AdvisorThread, type RoleId } from "./data";
 import type { PrescriptionDraft, PrescribingAttempt } from "./prescribing";
@@ -51,12 +52,6 @@ const initial: AppState = {
   settings: { profession: "pharm", role: "PCN Clinical Pharmacist", region: "North West", organisation: "Example ICB", advisor: "coach", largeText: false, reduceMotion: false, analytics: true },
 };
 
-interface Ctx {
-  state: AppState; ready: boolean; online: boolean; syncing: boolean;
-  update: (fn: (s: AppState) => AppState, event?: { type: string; detail: string }) => void;
-  reset: () => void;
-}
-const C = createContext<Ctx | null>(null);
 const KEY = "state-v1";
 
 export function AppProvider({ children }: { children: ReactNode }) {

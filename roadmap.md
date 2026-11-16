@@ -1,4 +1,5 @@
 # Tasks
+- [ ] Fix provider/consumer context identity during preview updates; verify saved request and fresh page loads.
 - [x] Added two-step ICE-style Learn requesting practice from the uploaded historical guide; images preserved and technique captions/steps slightly enlarged. 35 focused tests and preview build pass; desktop/mobile completion and saved read-back verified with screenshots. Historical workflow only: no live ICE, real printing or laboratory dispatch; educator review pending.
 - [x] Sweep module-load recovery across shared startup and route boundaries; cover pre-bootstrap failures without clearing saved learning or offline packs, bounded to one online reload per tab.
 - [x] CKD Learn tab refinements: explicit "CKD + hypertension + ACR >30 mg/mmol, or CKD + diabetes + ACR ≥3 mg/mmol → offer ACEi/ARB" in At-a-glance, "repeat the test in 1–2 weeks without changing the dose" for creatinine <30%/eGFR <25% changes, and cobalt case card vs gold guidance card (Learn section override no longer repaints explicitly blue cards); desktop/mobile computed border colours, expanded section text and Open CKD case link verified; 119 tests pass.

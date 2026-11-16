@@ -52,3 +52,4 @@ use the editor.
 - Persist an independent case-aware drug-choice verdict on each new prescribing attempt; derive legacy display without mutating history, and never allow a correct drug verdict to bypass full prescription safety gates.
 - Failed browser module imports recover before app bootstrap and at route boundaries with at most one online document reload per tab session; router-only retries retain rejected imports, and learning data/caches must not be cleared.
 - Laboratory-request practice uses a browser-safe state machine and the central store; accepted, postponed and simulated-sent states remain distinct to avoid implying real laboratory dispatch.
+- Define the shared React context separately from store/provider exports so refreshing store code cannot split provider and consumer context identity.
