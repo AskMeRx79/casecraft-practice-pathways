@@ -1,4 +1,5 @@
 # Tasks
+- [ ] Add automatic laboratory-request access to relevant practice cases, retain Learn practice, and verify independent saved requests and desktop/mobile completion.
 - [x] Isolated shared context identity from the refreshed store/provider module; six focused tests and preview build pass. Home opens without runtime errors; desktop/mobile request completion and persisted read-back pass. The previously failing preview tab itself remains unverified.
 - [x] Added two-step ICE-style Learn requesting practice from the uploaded historical guide; images preserved and technique captions/steps slightly enlarged. 35 focused tests and preview build pass; desktop/mobile completion and saved read-back verified with screenshots. Historical workflow only: no live ICE, real printing or laboratory dispatch; educator review pending.
 - [x] Sweep module-load recovery across shared startup and route boundaries; cover pre-bootstrap failures without clearing saved learning or offline packs, bounded to one online reload per tab.

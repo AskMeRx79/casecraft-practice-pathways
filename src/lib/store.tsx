@@ -17,6 +17,7 @@ export function retryCaseDecision(p: CaseProgress, decisionId: string): CaseProg
 }
 export interface AppState {
   labRequest?: LabRequest;
+  caseLabRequests: Record<string, LabRequest>;
   prescriptionDrafts: Record<string, PrescriptionDraft>;
   prescribingAttempts: PrescribingAttempt[];
   journalAppraisals: Record<string, { fields: Record<string,string>; conclusion:string; at:string }>;
@@ -45,6 +46,7 @@ export interface AppState {
 }
 
 const initial: AppState = {
+  caseLabRequests: {},
   cases: {}, monographAnswers: {}, prescriptionDrafts:{}, prescribingAttempts:[], journalAppraisals:{}, formularyId:"demo",
   role: "learner", forceOffline: false, revealed: [], decisions: {}, notes: "", sourcesOpened: [], advisorUse: [],
   threads: seedThreads, attempts: [], missions: {}, reflection: { learned: "", knowledge: "", differently: "", evidence: "" },
