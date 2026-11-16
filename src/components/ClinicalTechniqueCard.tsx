@@ -4,6 +4,7 @@ import { clinicalTechniques, type ClinicalTechnique } from '@/lib/clinical-techn
 import { GlossCard } from './GlossCard';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from './ui/dialog';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from './ui/tabs';
 export function ClinicalTechniqueCard({technique:t}:{technique:ClinicalTechnique}){
  const [open,setOpen]=useState(false),[zoom,setZoom]=useState(false),[imageType,setImageType]=useState<'technique'|'finding'>('technique');
  const f=t.findings;
@@ -29,3 +30,10 @@ export function ClinicalTechniqueCard({technique:t}:{technique:ClinicalTechnique
  </GlossCard>;
 }
 export function TechniqueCards({ids}:{ids:string[]}){return <div className="grid gap-3 xl:grid-cols-2">{clinicalTechniques.filter(t=>ids.includes(t.id)).map(t=><ClinicalTechniqueCard key={t.id} technique={t}/>)}</div>;}
+export function TechniqueLessons(){
+ const [active,setActive]=useState('seated');
+ return <Tabs value={active} onValueChange={setActive}>
+  <TabsList aria-label="Examination lessons" className="my-4 h-auto w-full flex-wrap justify-start gap-2 bg-transparent p-0">{clinicalTechniques.map((t,index)=><TabsTrigger key={t.id} value={t.id} className="h-auto max-w-full whitespace-normal border px-3 py-2 text-left data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">{index+1}. {t.title}</TabsTrigger>)}</TabsList>
+  {clinicalTechniques.map((t,index)=><TabsContent key={t.id} value={t.id} className="max-w-3xl"><p className="text-sm font-semibold text-muted-foreground">Examination {index+1} of {clinicalTechniques.length}</p><ClinicalTechniqueCard technique={t}/><div className="mt-4 flex justify-between gap-3"><Button variant="outline" disabled={index===0} onClick={()=>{const previous=clinicalTechniques[index-1];if(previous)setActive(previous.id);}}>Previous examination</Button><Button disabled={index===clinicalTechniques.length-1} onClick={()=>{const next=clinicalTechniques[index+1];if(next)setActive(next.id);}}>Next examination</Button></div></TabsContent>)}
+ </Tabs>;
+}

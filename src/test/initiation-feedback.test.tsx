@@ -51,6 +51,9 @@ describe("Committed learner journey", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Start treatment solely from the clinic BP" }));
     fireEvent.click(screen.getByRole("button", { name: "Commit decision" }));
     expect(await screen.findByText("Unsafe", { exact: true })).toBeVisible();
+    expect(screen.queryByRole("tab", { name: "Observations" })).toBeNull();
+    expect(screen.queryByRole("radio")).toBeNull();
+    fireEvent.click(screen.getByText("Compare the other options"));
     for (const name of ["Your choice", "Why this matters", "Preferred approach", "Next clinical actions", "Why the other options are less suitable"]) expect(screen.getByRole("heading", { name })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(screen.queryByText("Safe training completion", { exact: true })).toBeNull();
@@ -58,6 +61,7 @@ describe("Committed learner journey", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Arrange ABPM; use structured HBPM if unsuitable" }));
     fireEvent.click(screen.getByRole("button", { name: "Commit decision" }));
     expect(await screen.findByText("Appropriate", { exact: true })).toBeVisible();
+    fireEvent.click(screen.getByText("Compare the other options"));
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     fireEvent.click(screen.getByRole("tab", { name: "Results" }));
     fireEvent.click(screen.getByRole("button", { name: "Request baseline tests and cardiovascular risk" }));
