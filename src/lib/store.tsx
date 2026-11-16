@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { idbGet, idbSet } from "./idb";
 import { seedThreads, type AdvisorThread, type RoleId } from "./data";
 import type { PrescriptionDraft, PrescribingAttempt } from "./prescribing";
+import type { LabRequest } from './lab-request';
 
 export interface SyncEvent { id: string; type: string; at: string; detail: string; synced: boolean }
 export interface Attempt { answers: number[]; pct: number; passed: boolean; at: string }
@@ -14,6 +15,7 @@ export function retryCaseDecision(p: CaseProgress, decisionId: string): CaseProg
   return { ...rest, decisions };
 }
 export interface AppState {
+  labRequest?: LabRequest;
   prescriptionDrafts: Record<string, PrescriptionDraft>;
   prescribingAttempts: PrescribingAttempt[];
   journalAppraisals: Record<string, { fields: Record<string,string>; conclusion:string; at:string }>;
