@@ -1,18 +1,19 @@
 import { useState } from 'react';
 import { ClipboardList, Send, CheckCircle2, ArrowLeft, RotateCcw } from 'lucide-react';
 import { useApp } from '@/lib/store';
+import type { PathwayCase } from '@/lib/data';
 import { acceptLabRequest, emptyLabRequest, labTests, requestErrors, sendLabRequest, type LabRequest } from '@/lib/lab-request';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Textarea } from './ui/textarea';
 import { Chip, Panel, Pictogram } from './kit';
 
-export function LabRequestStudio() {
+export function LabRequestStudio({ caseContext }: { caseContext?: PathwayCase }) {
   const { state, update, ready } = useApp();
-  const r = state.labRequest ?? emptyLabRequest();
+  const r = (caseContext ? state.caseLabRequests?.[caseContext.id] : state.labRequest) ?? emptyLabRequest();
   const [search, setSearch] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
-  const save = (next: LabRequest, event?: string) => update(s => ({ ...s, labRequest: next }), event ? { type: event, detail: 'Fictional laboratory-request practice only' } : undefined);
+  const save = (next: LabRequest, event?: string) => update(s => caseContext ? ({ ...s, caseLabRequests: { ...s.caseLabRequests, [caseContext.id]: next } }) : ({ ...s, labRequest: next }), event ? { type: event, detail: `${caseContext?.id ?? 'learn'}: fictional laboratory-request practice only` } : undefined);
   const patch = (fields: Partial<LabRequest>) => { save({ ...r, ...fields }); setErrors([]); };
   const selected = labTests.filter(t => r.tests.includes(t.id));
   const locked = r.stage === 'accepted' || r.stage === 'sent';
@@ -20,7 +21,7 @@ export function LabRequestStudio() {
   return <section aria-label="Laboratory requesting practice" className="space-y-5 text-base leading-relaxed">
     <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-2xl font-bold">Request tests, complete the order</h2><p className="mt-1 text-muted-foreground">ICE-style laboratory requesting</p></div><Chip tone="primary">Training simulation · no laboratory connection</Chip></div>
     <ol aria-label="Request progress" className="grid grid-cols-2 gap-2"><li aria-current={r.stage === 'select' ? 'step' : undefined} className="border-b-4 border-primary py-2 font-bold text-primary">1. Request tests</li><li aria-current={r.stage !== 'select' ? 'step' : undefined} className={`border-b-4 py-2 font-bold ${r.stage === 'select' ? 'border-border text-muted-foreground' : 'border-primary text-primary'}`}>2. Complete &amp; send</li></ol>
-    <div className="border-l-4 border-primary bg-primary-soft p-4"><p className="font-bold text-navy">David · age 62 · fictional patient</p><p>Hypertension review. Prepare a laboratory request for investigations you consider relevant.</p><p className="mt-1 text-sm text-muted-foreground">Demo record FLX-DEMO-062 · no real identifiers or patient information.</p></div>
+    <div className="border-l-4 border-primary bg-primary-soft p-4"><p className="font-bold text-navy">{caseContext?.patient.name ?? 'David'} · age {caseContext?.patient.age ?? 62} · fictional patient</p><p>{caseContext?.title ?? 'Hypertension review'}. Prepare a laboratory request for investigations you consider relevant.</p><p className="mt-1 text-sm text-muted-foreground">{caseContext ? `Practice record: ${caseContext.id}` : 'Demo record FLX-DEMO-062'} · no real identifiers or patient information.</p></div>
     <Panel color="blue">
       <div className="mb-4 flex items-center gap-3"><Pictogram icon={r.stage === 'select' ? ClipboardList : Send}/><h3 className="text-xl font-bold">{r.stage === 'select' ? 'Laboratory Medicine' : 'Request details'}</h3></div>
       {r.stage === 'select' ? <>
@@ -42,7 +43,7 @@ export function LabRequestStudio() {
         {errors.length > 0 && <div role="alert" className="mt-4 border-l-4 border-destructive bg-destructive-soft p-3"><ul className="list-disc pl-5">{errors.map(e => <li key={e}>{e}</li>)}</ul></div>}
         {r.stage === 'details' && <div className="mt-5 flex flex-wrap gap-3"><Button variant="outline" onClick={() => patch({ stage: 'select' })}><ArrowLeft/>More tests</Button><Button onClick={() => { const issues = requestErrors(r); setErrors(issues); if (!issues.length) save(acceptLabRequest(r, new Date().toISOString()), 'lab_request_accepted'); }}>Accept request</Button></div>}
         {locked && <div className="mt-5 border-t pt-5" role="status">
-          {r.stage === 'sent' ? <><h4 className="flex items-center gap-2 text-lg font-bold text-success-strong"><CheckCircle2/>Request sent — simulation complete</h4><p className="mt-2">Saved to David’s fictional practice record. No request or specimen has been sent to a real laboratory.</p><p className="text-sm text-muted-foreground">{r.sentAt ? new Date(r.sentAt).toLocaleString('en-GB') : ''}</p></> : r.collection === 'postpone' ? <><h4 className="text-lg font-bold">Request accepted — pending sample collection</h4><p className="mt-2">No form printed. The order is held in the simulated pending queue, not marked as sent.</p></> : <><h4 className="text-lg font-bold">Request form preview · simulation only</h4><p className="mt-2">{r.collection === 'now' ? 'Collection date/time must match actual specimen collection.' : 'Collection date/time is unspecified: record it on the form and specimen when collected.'} Match the patient, tests and specimen labels before dispatch.</p><p className="mt-2 text-sm text-muted-foreground">Proceed records the electronic request; it does not confirm specimen receipt or produce a real request form.</p><Button className="mt-4" onClick={() => save(sendLabRequest(r, new Date().toISOString()), 'lab_request_sent')}><Send/>Simulate print &amp; proceed</Button></>}
+          {r.stage === 'sent' ? <><h4 className="flex items-center gap-2 text-lg font-bold text-success-strong"><CheckCircle2/>Request sent — simulation complete</h4><p className="mt-2">Saved to {caseContext ? `${caseContext.patient.name}’s` : 'David’s'} fictional practice record. No request or specimen has been sent to a real laboratory.</p><p className="text-sm text-muted-foreground">{r.sentAt ? new Date(r.sentAt).toLocaleString('en-GB') : ''}</p></> : r.collection === 'postpone' ? <><h4 className="text-lg font-bold">Request accepted — pending sample collection</h4><p className="mt-2">No form printed. The order is held in the simulated pending queue, not marked as sent.</p></> : <><h4 className="text-lg font-bold">Request form preview · simulation only</h4><p className="mt-2">{r.collection === 'now' ? 'Collection date/time must match actual specimen collection.' : 'Collection date/time is unspecified: record it on the form and specimen when collected.'} Match the patient, tests and specimen labels before dispatch.</p><p className="mt-2 text-sm text-muted-foreground">Proceed records the electronic request; it does not confirm specimen receipt or produce a real request form.</p><Button className="mt-4" onClick={() => save(sendLabRequest(r, new Date().toISOString()), 'lab_request_sent')}><Send/>Simulate print &amp; proceed</Button></>}
           <Button variant="outline" className="mt-4" onClick={() => { save(emptyLabRequest()); setSearch(''); setErrors([]); }}><RotateCcw/>Practise again</Button>
         </div>}
       </>}

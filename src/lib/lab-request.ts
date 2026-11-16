@@ -1,3 +1,10 @@
+import type { ClinicalCase } from './data';
+
+// Eligibility comes from the case's investigation actions, not medicine choice or a request's completion.
+export function caseHasLabTests(c: Pick<ClinicalCase, 'actions'>): boolean {
+  return c.actions.some(a => a.category === 'Check Results' && /blood|renal|electrolyte|creatinine|eGFR|potassium|sodium|HbA1c|lipid|ACR|U&Es/i.test(`${a.label} ${a.finding}`));
+}
+
 export const labTests = [
   { id: 'renal', name: 'Renal profile / electrolytes', specimen: 'Blood', detail: 'Creatinine, eGFR, sodium and potassium · illustrative local profile' },
   { id: 'acr', name: 'Urine albumin:creatinine ratio (ACR)', specimen: 'Urine', detail: 'Albuminuria assessment' },
