@@ -27,7 +27,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <div className="px-3 pt-3 sm:px-5">
+      <div id="app-shell-print-hide" className="px-3 pt-3 sm:px-5">
         <header className="navy-band mx-auto max-w-7xl rounded-3xl px-4 py-3 sm:px-6">
           <div className="flex flex-wrap items-center gap-3">
             <Link to="/" aria-label="Flexylen PracticeLab home" className="flex flex-wrap items-center gap-2">

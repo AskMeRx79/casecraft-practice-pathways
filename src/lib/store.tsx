@@ -4,6 +4,7 @@ import { idbGet, idbSet } from "./idb";
 import { seedThreads, type AdvisorThread, type RoleId } from "./data";
 import type { PrescriptionDraft, PrescribingAttempt } from "./prescribing";
 import type { LabRequest } from './lab-request';
+import { emptyLunchtimeProgress, type LunchtimeProgress } from './lunchtime';
 
 export interface SyncEvent { id: string; type: string; at: string; detail: string; synced: boolean }
 export interface Attempt { answers: number[]; pct: number; passed: boolean; at: string }
@@ -16,6 +17,7 @@ export function retryCaseDecision(p: CaseProgress, decisionId: string): CaseProg
   return { ...rest, decisions };
 }
 export interface AppState {
+  lunchtime: LunchtimeProgress;
   labRequest?: LabRequest;
   caseLabRequests: Record<string, LabRequest>;
   prescriptionDrafts: Record<string, PrescriptionDraft>;
@@ -46,6 +48,7 @@ export interface AppState {
 }
 
 const initial: AppState = {
+  lunchtime: emptyLunchtimeProgress(),
   caseLabRequests: {},
   cases: {}, monographAnswers: {}, prescriptionDrafts:{}, prescribingAttempts:[], journalAppraisals:{}, formularyId:"demo",
   role: "learner", forceOffline: false, revealed: [], decisions: {}, notes: "", sourcesOpened: [], advisorUse: [],

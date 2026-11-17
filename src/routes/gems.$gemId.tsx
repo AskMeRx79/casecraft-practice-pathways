@@ -32,12 +32,12 @@ function Box({ n, title, icon: Icon, children, alert }: { n: number; title: stri
     </section>
   );
 }
-const List = ({ items }: { items: string[] }) => <ul className="space-y-1 text-sm">{items.map((i) => <li key={i} className="flex gap-2"><span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" />{i}</li>)}</ul>;
+const List = ({ items }: { items: string[] }) => <ul className="space-y-1 text-base leading-snug">{items.map((i) => <li key={i} className="flex gap-2"><span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" />{i}</li>)}</ul>;
 
 function GemPage() {
   const g = Route.useLoaderData();
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="quick-gem-page mx-auto max-w-6xl">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 print:hidden">
         <Button asChild variant="ghost"><Link to="/library"><ArrowLeft /> Library</Link></Button>
         <Button onClick={() => window.print()}><Printer /> Print one-pager</Button>

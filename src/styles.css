@@ -232,3 +232,20 @@
 .monograph-ribbon .pictogram { background: var(--education); color: var(--navy); }
 .mechanism-frame { padding: 1rem; }
 .mechanism-frame > img { border-radius: var(--radius-lg); border: 1px solid var(--border); }
+
+@media print {
+  @page { size: A4 portrait; margin: 10mm; }
+  body:has(.quick-gem-page) { background: var(--card); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  body:has(.quick-gem-page) main { padding: 0; margin: 0; max-width: none; }
+  body:has(.quick-gem-page) main ~ footer { display: none; }
+  body:has(.quick-gem-page) main > .quick-gem-page { width: 100%; max-width: none; }
+  body:has(.quick-gem-page) #app-shell-print-hide { display: none; }
+  body:has(.quick-gem-page) main > .quick-gem-page > .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2mm; }
+  .quick-gem-page { font-size: 9.5pt; }
+  .quick-gem-page section { padding: 2.5mm; border-radius: 2mm; }
+  .quick-gem-page .text-base, .quick-gem-page .text-sm { font-size: 9pt; line-height: 1.25; }
+  .quick-gem-page .text-xs { font-size: 8pt; }
+  .quick-gem-page header { padding: 3mm; margin-bottom: 2mm; }
+  .quick-gem-page header h1 { font-size: 20pt; }
+  .quick-gem-page footer { margin-top: 2mm; }
+}
