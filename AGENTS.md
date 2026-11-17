@@ -55,4 +55,4 @@ use the editor.
 - Define the shared React context separately from store/provider exports so refreshing store code cannot split provider and consumer context identity.
 - Case presentation separates consultation from committed feedback and deduplicates technique IDs across requested findings; Learn presents one technique at a time to reduce visual repetition without changing clinical gates or saved history.
 - Quick Gems (one-page visual crib sheets) live in a browser-safe data module rendered by a single printable route, so new topics are data-only additions.
-- Lunchtime practice uses a curated browser-safe question bank and independent central-store progress, keeping informal retries separate from assessment and prescribing safety results.
+- Lunchtime practice draws a deterministic daily subset from a curated browser-safe question bank (no AI-generated answers) with independent central-store progress that resets per day, keeping informal retries separate from assessment and prescribing results.
