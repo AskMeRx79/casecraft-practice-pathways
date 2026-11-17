@@ -54,3 +54,4 @@ use the editor.
 - Laboratory-request practice shares a browser-safe state machine and renderer between Learn and eligible case Results panels; save case requests independently by case ID in the central store, keeping accepted, postponed and simulated-sent states distinct and clinical decision gates unchanged so simulated dispatch never implies real dispatch or a safety pass.
 - Define the shared React context separately from store/provider exports so refreshing store code cannot split provider and consumer context identity.
 - Case presentation separates consultation from committed feedback and deduplicates technique IDs across requested findings; Learn presents one technique at a time to reduce visual repetition without changing clinical gates or saved history.
+- Quick Gems (one-page visual crib sheets) live in a browser-safe data module rendered by a single printable route, so new topics are data-only additions.

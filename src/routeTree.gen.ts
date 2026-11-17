@@ -24,6 +24,7 @@ import { Route as AcademyIndexRouteImport } from './routes/academy.index'
 import { Route as AcademyChallengeRouteImport } from './routes/academy.challenge'
 import { Route as AcademyEvidenceRouteImport } from './routes/academy.evidence'
 import { Route as AcademyJournalClubRouteImport } from './routes/academy.journal-club'
+import { Route as GemsGemIdRouteImport } from './routes/gems.$gemId'
 import { Route as MonographsIndexRouteImport } from './routes/monographs.index'
 import { Route as MonographsDrugIdRouteImport } from './routes/monographs.$drugId'
 import { Route as PracticelabIndexRouteImport } from './routes/practicelab.index'
@@ -106,6 +107,11 @@ const AcademyJournalClubRoute = AcademyJournalClubRouteImport.update({
   path: '/journal-club',
   getParentRoute: () => AcademyRoute,
 } as any)
+const GemsGemIdRoute = GemsGemIdRouteImport.update({
+  id: '/gems/$gemId',
+  path: '/gems/$gemId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MonographsIndexRoute = MonographsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -154,6 +160,7 @@ export interface FileRoutesByFullPath {
   '/academy/challenge': typeof AcademyChallengeRoute
   '/academy/evidence': typeof AcademyEvidenceRoute
   '/academy/journal-club': typeof AcademyJournalClubRoute
+  '/gems/$gemId': typeof GemsGemIdRoute
   '/monographs/$drugId': typeof MonographsDrugIdRoute
   '/practicelab/hypertension': typeof PracticelabHypertensionRouteWithChildren
   '/academy/': typeof AcademyIndexRoute
@@ -175,6 +182,7 @@ export interface FileRoutesByTo {
   '/academy/challenge': typeof AcademyChallengeRoute
   '/academy/evidence': typeof AcademyEvidenceRoute
   '/academy/journal-club': typeof AcademyJournalClubRoute
+  '/gems/$gemId': typeof GemsGemIdRoute
   '/monographs/$drugId': typeof MonographsDrugIdRoute
   '/academy': typeof AcademyIndexRoute
   '/monographs': typeof MonographsIndexRoute
@@ -198,6 +206,7 @@ export interface FileRoutesById {
   '/academy/challenge': typeof AcademyChallengeRoute
   '/academy/evidence': typeof AcademyEvidenceRoute
   '/academy/journal-club': typeof AcademyJournalClubRoute
+  '/gems/$gemId': typeof GemsGemIdRoute
   '/monographs/$drugId': typeof MonographsDrugIdRoute
   '/practicelab/hypertension': typeof PracticelabHypertensionRouteWithChildren
   '/academy/': typeof AcademyIndexRoute
@@ -223,6 +232,7 @@ export interface FileRouteTypes {
     | '/academy/challenge'
     | '/academy/evidence'
     | '/academy/journal-club'
+    | '/gems/$gemId'
     | '/monographs/$drugId'
     | '/practicelab/hypertension'
     | '/academy/'
@@ -244,6 +254,7 @@ export interface FileRouteTypes {
     | '/academy/challenge'
     | '/academy/evidence'
     | '/academy/journal-club'
+    | '/gems/$gemId'
     | '/monographs/$drugId'
     | '/academy'
     | '/monographs'
@@ -266,6 +277,7 @@ export interface FileRouteTypes {
     | '/academy/challenge'
     | '/academy/evidence'
     | '/academy/journal-club'
+    | '/gems/$gemId'
     | '/monographs/$drugId'
     | '/practicelab/hypertension'
     | '/academy/'
@@ -287,6 +299,7 @@ export interface RootRouteChildren {
   MonographsRoute: typeof MonographsRouteWithChildren
   PassportRoute: typeof PassportRoute
   ProfileRoute: typeof ProfileRoute
+  GemsGemIdRoute: typeof GemsGemIdRoute
   PracticelabHypertensionRoute: typeof PracticelabHypertensionRouteWithChildren
   PracticelabIndexRoute: typeof PracticelabIndexRoute
 }
@@ -398,6 +411,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AcademyJournalClubRouteImport
       parentRoute: typeof AcademyRoute
     }
+    '/gems/$gemId': {
+      id: '/gems/$gemId'
+      path: '/gems/$gemId'
+      fullPath: '/gems/$gemId'
+      preLoaderRoute: typeof GemsGemIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/monographs/': {
       id: '/monographs/'
       path: '/'
@@ -502,6 +522,7 @@ const rootRouteChildren: RootRouteChildren = {
   MonographsRoute: MonographsRouteWithChildren,
   PassportRoute: PassportRoute,
   ProfileRoute: ProfileRoute,
+  GemsGemIdRoute: GemsGemIdRoute,
   PracticelabHypertensionRoute: PracticelabHypertensionRouteWithChildren,
   PracticelabIndexRoute: PracticelabIndexRoute,
 }

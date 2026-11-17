@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { HardDriveDownload, Trash2, BookOpen, ScrollText, Loader2 } from "lucide-react";
+import { Gem as GemIcon, HardDriveDownload, Trash2, BookOpen, ScrollText, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { gems } from "@/lib/gems";
 import { evidenceSources, modulePacks, type EvidenceSource } from "@/lib/data";
 import { useApp } from "@/lib/store";
 import { Chip, KindChip, OfflineChip, PageHeader, Panel, StatusChip, fmtDate } from "@/components/kit";
@@ -29,6 +30,13 @@ function LibraryPage() {
     <div>
       <PageHeader eyebrow="Library" title="Evidence & downloads" intro="Evidence sources and monographs · hypertension module includes all six drug references." />
        <div className="mb-5 flex flex-wrap gap-3"><Button asChild><Link to="/academy">Hypertension Prescribing Academy</Link></Button><Button asChild variant="outline"><Link to="/academy/evidence">Curated evidence & journals</Link></Button><Button asChild variant="outline"><Link to="/academy/journal-club">Journal Club</Link></Button><Button asChild variant="outline"><Link to="/monographs"><BookOpen /> Drug Monographs</Link></Button></div>
+      <Panel title="Quick Gems · one-page crib sheets" icon={GemIcon} color="blue" className="mb-5">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{gems.map((g) => (
+          <Link key={g.id} to="/gems/$gemId" params={{ gemId: g.id }} className="rounded-xl border bg-card p-4 hover:border-primary focus-visible:ring-2 focus-visible:ring-ring">
+            <p className="font-bold text-navy">{g.title}</p><p className="text-sm text-muted-foreground">{g.subtitle}</p>
+            <p className="mt-2 text-xs font-semibold text-primary">{g.minutes}-min visual · printable</p>
+          </Link>))}</div>
+      </Panel>
       <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
         <Panel title="Evidence sources" icon={BookOpen}>
           <ul className="divide-y">
