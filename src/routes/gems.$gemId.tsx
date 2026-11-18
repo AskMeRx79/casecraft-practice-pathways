@@ -3,6 +3,7 @@ import { AlertTriangle, ArrowLeft, Gauge, MessageCircleQuestion, Pill, Printer, 
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { getGem } from "@/lib/gems";
+import type { GemBox } from "@/lib/gems";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/kit";
 
@@ -20,6 +21,7 @@ export const Route = createFileRoute("/gems/$gemId")({
 });
 
 const toneCls = { ok: "bg-success-soft text-success-strong", gold: "bg-warning-soft text-navy", warn: "bg-warning text-navy", alert: "bg-destructive text-destructive-foreground" };
+const icons: Record<GemBox["icon"], LucideIcon> = { ask: MessageCircleQuestion, measure: Stethoscope, classify: Gauge, alert: AlertTriangle, tests: TestTube, target: Target, pill: Pill };
 
 function Box({ n, title, icon: Icon, children, alert }: { n: number; title: string; icon: LucideIcon; children: ReactNode; alert?: boolean }) {
   return (
@@ -33,6 +35,28 @@ function Box({ n, title, icon: Icon, children, alert }: { n: number; title: stri
   );
 }
 const List = ({ items }: { items: string[] }) => <ul className="space-y-1 text-base leading-snug">{items.map((i) => <li key={i} className="flex gap-2"><span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" />{i}</li>)}</ul>;
+
+function BoxBody({ b }: { b: GemBox }) {
+  if (b.kind === "ask" && b.ask) return <div className="grid gap-3 sm:grid-cols-3">{b.ask.map((a) => <div key={a.heading}><p className="mb-1 text-xs font-bold uppercase text-primary">{a.heading}</p><List items={a.items} /></div>)}</div>;
+  if (b.kind === "list" && b.items) return <><List items={b.items} />{b.note && <p className="mt-2 text-xs text-muted-foreground">{b.note}</p>}</>;
+  if (b.kind === "stageTable" && b.stages && b.stageCols) return (
+    <div className="space-y-1.5" role="table" aria-label={b.stageLabel ?? b.title}>
+      <div role="row" className="grid grid-cols-[90px_1fr_1fr] gap-2 text-xs font-bold text-muted-foreground"><span role="columnheader">{b.stageCols[0]}</span><span role="columnheader">{b.stageCols[1]}</span><span role="columnheader">{b.stageCols[2]}</span></div>
+      {b.stages.map((s) => <div role="row" key={s.label} className="grid grid-cols-[90px_1fr_1fr] items-center gap-2 text-sm"><span role="cell" className={`rounded-full px-2 py-0.5 text-center text-xs font-bold ${toneCls[s.tone]}`}>{s.label}</span><span role="cell">{s.clinic}</span><span role="cell">{s.home}</span></div>)}
+    </div>
+  );
+  if (b.kind === "whoDrug" && b.whoDrug) return (
+    <>
+      <ul className="space-y-1.5 text-sm">{b.whoDrug.map((f) => <li key={f.who} className="rounded-lg bg-primary-soft px-3 py-1.5"><span className="font-semibold text-navy">{f.who}</span> → {f.drug}</li>)}</ul>
+      {b.note && <p className="mt-2 text-xs text-muted-foreground">{b.note}</p>}
+    </>
+  );
+  if (b.kind === "targetTable" && b.targets && b.targetCols) return (
+    <table className="w-full text-sm"><thead><tr className="text-left text-xs text-muted-foreground"><th>{b.targetCols[0]}</th><th>{b.targetCols[1]}</th><th>{b.targetCols[2]}</th></tr></thead>
+      <tbody>{b.targets.map((t) => <tr key={t.who}><td className="py-1 font-semibold text-navy">{t.who}</td><td>{t.clinic}</td><td>{t.home}</td></tr>)}</tbody></table>
+  );
+  return null;
+}
 
 function GemPage() {
   const g = Route.useLoaderData();
@@ -48,27 +72,7 @@ function GemPage() {
         <p className="text-sm opacity-90">{g.subtitle}</p>
       </header>
       <div className="grid gap-3 md:grid-cols-2">
-        <Box n={1} title="Ask" icon={MessageCircleQuestion}>
-          <div className="grid gap-3 sm:grid-cols-3">{g.ask.map((a) => <div key={a.heading}><p className="mb-1 text-xs font-bold uppercase text-primary">{a.heading}</p><List items={a.items} /></div>)}</div>
-        </Box>
-        <Box n={2} title="Measure" icon={Stethoscope}><List items={g.measure} /><p className="mt-2 text-xs text-muted-foreground">Clinic ≥140/90 → confirm with ABPM (or HBPM if ABPM unsuitable).</p></Box>
-        <Box n={3} title="Classify" icon={Gauge}>
-          <div className="space-y-1.5" role="table" aria-label="Blood pressure stages">
-            <div role="row" className="grid grid-cols-[90px_1fr_1fr] gap-2 text-xs font-bold text-muted-foreground"><span role="columnheader">Stage</span><span role="columnheader">Clinic</span><span role="columnheader">ABPM/HBPM avg</span></div>
-            {g.stages.map((s) => <div role="row" key={s.label} className="grid grid-cols-[90px_1fr_1fr] items-center gap-2 text-sm"><span role="cell" className={`rounded-full px-2 py-0.5 text-center text-xs font-bold ${toneCls[s.tone]}`}>{s.label}</span><span role="cell">{s.clinic}</span><span role="cell">{s.home}</span></div>)}
-          </div>
-        </Box>
-        <Box n={4} title="Same-day specialist referral" icon={AlertTriangle} alert><List items={g.redFlags} /></Box>
-        <Box n={5} title="Check for organ damage" icon={TestTube}><List items={g.tests} /></Box>
-        <Box n={6} title="When to treat" icon={Target}><List items={g.treatWhen} /></Box>
-        <Box n={7} title="First step (without contraindications)" icon={Pill}>
-          <ul className="space-y-1.5 text-sm">{g.firstStep.map((f) => <li key={f.who} className="rounded-lg bg-primary-soft px-3 py-1.5"><span className="font-semibold text-navy">{f.who}</span> → {f.drug}</li>)}</ul>
-          <p className="mt-2 text-xs text-muted-foreground">Family origin is self-reported. Confirm doses with BNF.</p>
-        </Box>
-        <Box n={8} title="Targets" icon={Target}>
-          <table className="w-full text-sm"><thead><tr className="text-left text-xs text-muted-foreground"><th>Age</th><th>Clinic</th><th>ABPM/HBPM</th></tr></thead>
-            <tbody>{g.targets.map((t) => <tr key={t.who}><td className="py-1 font-semibold text-navy">{t.who}</td><td>{t.clinic}</td><td>{t.home}</td></tr>)}</tbody></table>
-        </Box>
+        {g.boxes.map((b, i) => <Box key={b.title} n={i + 1} title={b.title} icon={icons[b.icon]} alert={b.alert}><BoxBody b={b} /></Box>)}
       </div>
       <footer className="mt-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         <Chip tone="warn">{g.reviewed}</Chip>
