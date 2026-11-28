@@ -13,8 +13,8 @@ describe("bundled clinical photos", () => {
     expect(bundledPhoto({ original_filename: "fundus.jpg" }, { [`${dir}fundus.jpg`]: "/a/fundus.jpg" })).toBe("/a/fundus.jpg");
   });
 
-  it("uses real photos for the six examination scenes now that they are bundled", () => {
-    for (const id of ["pulse", "cuff", "home", "postural", "oedema", "retina"]) {
+  it("uses real photos for all seven examination scenes now that they are bundled", () => {
+    for (const id of ["seated", "pulse", "cuff", "home", "postural", "oedema", "retina"]) {
       const t = clinicalTechniques.find((x) => x.id === id);
       expect(t?.image, id).toMatch(/\.(webp|png|jpe?g)/);
     }
