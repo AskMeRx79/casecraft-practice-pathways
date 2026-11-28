@@ -36,6 +36,7 @@ import { Route as PracticelabHypertensionIndexRouteImport } from './routes/pract
 import { Route as PracticelabHypertensionCaseIdRouteImport } from './routes/practicelab.hypertension.$caseId'
 import { Route as PracticelabLipidsIndexRouteImport } from './routes/practicelab.lipids.index'
 import { Route as PracticelabLipidsCaseIdRouteImport } from './routes/practicelab.lipids.$caseId'
+import { Route as PracticelabLipidsHelpMeDecideRouteImport } from './routes/practicelab.lipids.help-me-decide'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -174,6 +175,12 @@ const PracticelabLipidsCaseIdRoute = PracticelabLipidsCaseIdRouteImport.update({
   path: '/$caseId',
   getParentRoute: () => PracticelabLipidsRoute,
 } as any)
+const PracticelabLipidsHelpMeDecideRoute =
+  PracticelabLipidsHelpMeDecideRouteImport.update({
+    id: '/help-me-decide',
+    path: '/help-me-decide',
+    getParentRoute: () => PracticelabLipidsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -201,6 +208,7 @@ export interface FileRoutesByFullPath {
   '/practicelab/': typeof PracticelabIndexRoute
   '/practicelab/hypertension/$caseId': typeof PracticelabHypertensionCaseIdRoute
   '/practicelab/lipids/$caseId': typeof PracticelabLipidsCaseIdRoute
+  '/practicelab/lipids/help-me-decide': typeof PracticelabLipidsHelpMeDecideRoute
   '/practicelab/hypertension/': typeof PracticelabHypertensionIndexRoute
   '/practicelab/lipids/': typeof PracticelabLipidsIndexRoute
 }
@@ -226,6 +234,7 @@ export interface FileRoutesByTo {
   '/practicelab': typeof PracticelabIndexRoute
   '/practicelab/hypertension/$caseId': typeof PracticelabHypertensionCaseIdRoute
   '/practicelab/lipids/$caseId': typeof PracticelabLipidsCaseIdRoute
+  '/practicelab/lipids/help-me-decide': typeof PracticelabLipidsHelpMeDecideRoute
   '/practicelab/hypertension': typeof PracticelabHypertensionIndexRoute
   '/practicelab/lipids': typeof PracticelabLipidsIndexRoute
 }
@@ -256,6 +265,7 @@ export interface FileRoutesById {
   '/practicelab/': typeof PracticelabIndexRoute
   '/practicelab/hypertension/$caseId': typeof PracticelabHypertensionCaseIdRoute
   '/practicelab/lipids/$caseId': typeof PracticelabLipidsCaseIdRoute
+  '/practicelab/lipids/help-me-decide': typeof PracticelabLipidsHelpMeDecideRoute
   '/practicelab/hypertension/': typeof PracticelabHypertensionIndexRoute
   '/practicelab/lipids/': typeof PracticelabLipidsIndexRoute
 }
@@ -287,6 +297,7 @@ export interface FileRouteTypes {
     | '/practicelab/'
     | '/practicelab/hypertension/$caseId'
     | '/practicelab/lipids/$caseId'
+    | '/practicelab/lipids/help-me-decide'
     | '/practicelab/hypertension/'
     | '/practicelab/lipids/'
   fileRoutesByTo: FileRoutesByTo
@@ -312,6 +323,7 @@ export interface FileRouteTypes {
     | '/practicelab'
     | '/practicelab/hypertension/$caseId'
     | '/practicelab/lipids/$caseId'
+    | '/practicelab/lipids/help-me-decide'
     | '/practicelab/hypertension'
     | '/practicelab/lipids'
   id:
@@ -341,6 +353,7 @@ export interface FileRouteTypes {
     | '/practicelab/'
     | '/practicelab/hypertension/$caseId'
     | '/practicelab/lipids/$caseId'
+    | '/practicelab/lipids/help-me-decide'
     | '/practicelab/hypertension/'
     | '/practicelab/lipids/'
   fileRoutesById: FileRoutesById
@@ -556,6 +569,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PracticelabLipidsCaseIdRouteImport
       parentRoute: typeof PracticelabLipidsRoute
     }
+    '/practicelab/lipids/help-me-decide': {
+      id: '/practicelab/lipids/help-me-decide'
+      path: '/help-me-decide'
+      fullPath: '/practicelab/lipids/help-me-decide'
+      preLoaderRoute: typeof PracticelabLipidsHelpMeDecideRouteImport
+      parentRoute: typeof PracticelabLipidsRoute
+    }
   }
 }
 
@@ -608,11 +628,13 @@ const PracticelabHypertensionRouteWithChildren =
 
 interface PracticelabLipidsRouteChildren {
   PracticelabLipidsCaseIdRoute: typeof PracticelabLipidsCaseIdRoute
+  PracticelabLipidsHelpMeDecideRoute: typeof PracticelabLipidsHelpMeDecideRoute
   PracticelabLipidsIndexRoute: typeof PracticelabLipidsIndexRoute
 }
 
 const PracticelabLipidsRouteChildren: PracticelabLipidsRouteChildren = {
   PracticelabLipidsCaseIdRoute: PracticelabLipidsCaseIdRoute,
+  PracticelabLipidsHelpMeDecideRoute: PracticelabLipidsHelpMeDecideRoute,
   PracticelabLipidsIndexRoute: PracticelabLipidsIndexRoute,
 }
 

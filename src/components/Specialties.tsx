@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Clock, Gem as GemIcon, LockKeyhole } from "lucide-react";
+import { ArrowRight, Clock, Compass, Gem as GemIcon, LockKeyhole } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { caseCountLabel } from "@/lib/case-list";
 import { comingSoonGems, specialties, specialtyOpen, specialtyProgress, topicGem, topicOpen, topicProgress, topicShowsDraft, type Specialty, type SpecialtyTopic } from "@/lib/specialties";
@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { GlossCard } from "./GlossCard";
 import { Bar, Chip, PageHeader, Pictogram } from "./kit";
 import { Button } from "./ui/button";
-import { CasesBreadcrumb, DraftBadge, CaseLink, TopicListLink } from "./Topics";
+import { CasesBreadcrumb, DraftBadge, CaseLink, HelpMeDecideLink, TopicListLink } from "./Topics";
 
 // Cases as "cards inside cards": Specialty → Topic → Lessons. Everything shown is derived from the
 // specialty registry, the topic release state and the case data; nothing here changes unlock rules.
@@ -132,6 +132,7 @@ function TopicCard({ t, state }: { t: SpecialtyTopic; state: ReturnType<typeof u
       {p.upNext && <p className="mt-3 text-sm"><Chip tone="primary">Up next</Chip> <CaseLink topic={t.topic} caseId={p.upNext.case.id} className="font-semibold text-navy hover:underline">Case {p.upNext.number}: {p.upNext.case.title}</CaseLink></p>}
       <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-4">
         <Button asChild className="min-h-11 sm:min-h-9"><TopicListLink topic={t.topic}>Open {t.name} cases<ArrowRight /></TopicListLink></Button>
+        {t.helpMeDecide && <Button asChild variant="outline" className="min-h-11 sm:min-h-9"><HelpMeDecideLink>Help me decide<Compass /></HelpMeDecideLink></Button>}
         {gem && <GemLink id={gem.id} title={gem.title} />}
       </div>
     </GlossCard>

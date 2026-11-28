@@ -2,6 +2,7 @@
 // New topics are data-only additions: append a Gem with boxes and it renders in the shared A4 layout.
 import type { Governance, TopicId } from "./topics";
 import { draftGovernance, releasedGovernance } from "./topics";
+import { doseLabel, gemDoses, getLipidDrug, intensityBands, lipidDosesGovernance, mgRange, officialVisuals, type Intensity } from "./lipid-drugs";
 export type GemStage = { label: string; clinic: string; home: string; tone: "ok" | "gold" | "warn" | "alert" };
 /** Purposeful colour: do = treatment/action (green), check = monitoring/checks (amber), refer = red flags/referral (red). */
 export type GemTone = "do" | "check" | "refer";
@@ -15,7 +16,7 @@ export type GemBox = {
   visible?: number;
   /** Extra bullets ("Why & exceptions") kept in the collapsed detail region. */
   detail?: string[];
-  kind: "ask" | "list" | "stageTable" | "whoDrug" | "targetTable";
+  kind: "ask" | "list" | "stageTable" | "whoDrug" | "targetTable" | "drugs";
   note?: string;
   ask?: { heading: string; items: string[] }[];
   items?: string[];
@@ -25,9 +26,22 @@ export type GemBox = {
   whoDrug?: { who: string; drug: string }[];
   targetCols?: [string, string, string];
   targets?: { who: string; clinic: string; home: string }[];
+  /** "drugs" boxes: drug + dose chips that open the BNF page, each with when to use it. */
+  drugs?: { label: string; href: string; when: string }[];
+  /** A small reference table kept in the collapsed detail region (e.g. the statin intensity guide). */
+  table?: GemTable;
+  /** Label for the detail toggle when the detail is mainly the table (default "Show detail" / "Why & exceptions"). */
+  detailLabel?: string;
   /** Per-section source line (used by topics that cite each section). Shown in the detail region. */
   source?: string;
+  /**
+   * Content-level release gate for one card of a Gem learners can already see: with draft governance the
+   * card renders only in the educator view, with the draft badge (see partVisible in topics.ts).
+   */
+  governance?: Governance;
 };
+export type GemTable = { label: string; cols: string[]; rows: { cells: string[]; dot?: "primary" | "warning" | "success" }[] };
+export type GemReference = { id: string; label: string; publisher: string; note: string; url: string };
 export type Gem = {
   id: string; title: string; subtitle: string; minutes: number; reviewed: string;
   boxes: GemBox[];
@@ -35,6 +49,24 @@ export type Gem = {
   /** Topic the Gem belongs to; draft topics are shown only in the educator view. Hypertension when absent. */
   topic?: TopicId;
   governance?: Governance;
+  /** "Official visuals & references" strip under the cards: links only, shown to everyone who sees the Gem. */
+  references?: GemReference[];
+};
+
+const intensityDot: Record<Intensity, "primary" | "warning" | "success"> = { low: "primary", medium: "warning", high: "success" };
+
+/** The Lipids Gem "Drugs & doses" card, built from the shared lipid drug data (src/lib/lipid-drugs.ts). */
+const lipidDrugsDosesBox: GemBox = {
+  title: "Drugs & doses", icon: "pill", kind: "drugs", tone: "do",
+  drugs: gemDoses.map((d) => ({ label: d.label ?? doseLabel(d.drug, d.mg), href: getLipidDrug(d.drug).bnfUrl, when: d.when })),
+  detailLabel: "Statin intensity guide",
+  table: { label: "Statin intensity guide", cols: ["Intensity", "LDL-C fall", "Statin and dose"], rows: intensityBands.map((b) => ({
+    dot: intensityDot[b.id],
+    cells: [b.label.replace(" intensity", ""), b.reduction.replace(" LDL-C reduction", ""), b.doses.map((d) => `${getLipidDrug(d.drug).name} ${mgRange(d.mg)}${d.note ? " (not recommended)" : ""}`).join("; ")],
+  })) },
+  source: "Based on NICE NG238 (statin intensity), TA385, TA694 and the BNF; confirm doses in the BNF/SPC · checked 28 Nov 2026",
+  // Gated by LIPID_DOSES_RELEASE in src/lib/lipid-drugs.ts: draft until the doses are clinically verified.
+  governance: lipidDosesGovernance("NICE NG238 statin intensity; NICE TA385, TA694; BNF atorvastatin, ezetimibe, bempedoic acid"),
 };
 
 export const gems: Gem[] = [
@@ -128,7 +160,9 @@ export const gems: Gem[] = [
       { title: "Check at 2–3 months", icon: "tests", kind: "list", tone: "check", items: ["**Non-HDL fall >40%**", "**ALT** within **3 months** and at **12 months**", "Not achieved: check **adherence** and timing first"], source: "Based on NICE NG238 (monitoring) · checked 28 Nov 2026" },
       { title: "Next steps", icon: "classify", kind: "list", tone: "do", items: ["**Adherence**, then statin dose", "Add **ezetimibe** (TA385)", "Statin-intolerant: **bempedoic acid + ezetimibe** (TA694)", "After CVD, **LDL ≥2.6**: **inclisiran** (TA733) or specialist"], source: "Based on NICE TA385, TA694, TA733 · checked 28 Nov 2026" },
       { title: "Red flags", icon: "alert", kind: "list", alert: true, tone: "refer", items: ["**FH?** **TC >7.5** + family premature CHD", "**Refer**: **TC >9.0** or **non-HDL >7.5**", "**TG >20** (not alcohol/glycaemia): **urgent referral**", "**TG 10–20**: repeat fasting; check causes"], source: "Based on NICE NG238 and CG71 · checked 28 Nov 2026" },
+      lipidDrugsDosesBox,
     ],
+    references: officialVisuals.map(({ id, label, publisher, note, url }) => ({ id, label, publisher, note, url })),
     sources: [
       { label: "NICE NG238", url: "https://www.nice.org.uk/guidance/ng238" },
       { label: "NICE CG71 (FH)", url: "https://www.nice.org.uk/guidance/cg71" },
@@ -169,5 +203,5 @@ export function splitAsk(b: GemBox) {
 
 /** True when the box has anything for its collapsed "Show detail" region. */
 export function hasDetail(b: GemBox) {
-  return splitItems(b).more.length > 0 || splitAsk(b).some((a) => a.more.length > 0) || (b.detail?.length ?? 0) > 0 || Boolean(b.source);
+  return splitItems(b).more.length > 0 || splitAsk(b).some((a) => a.more.length > 0) || (b.detail?.length ?? 0) > 0 || Boolean(b.table) || Boolean(b.source);
 }
