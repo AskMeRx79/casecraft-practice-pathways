@@ -37,17 +37,21 @@ const dosesBox = gem.boxes.find((b) => b.title === "Drugs & doses")!;
 beforeEach(() => { h.saved = undefined; });
 
 describe("Lipids Gem: Drugs & doses card behind a content-level release gate", () => {
-  it("is a 'do' card built from the shared lipid drug data, draft until the release switch is flipped", () => {
-    expect(LIPID_DOSES_RELEASE).toEqual({ status: "draft" });
+  it("is a 'do' card built from the shared lipid drug data, released by the clinical lead on 28 Nov 2026", () => {
+    expect(LIPID_DOSES_RELEASE).toEqual({ status: "approved", on: "2026-11-28" });
     expect(dosesBox).toMatchObject({ kind: "drugs", tone: "do", detailLabel: "Statin intensity guide" });
     expect(dosesBox.drugs!.map((d) => d.href)).toEqual(gemDoses.map((d) => getLipidDrug(d.drug).bnfUrl));
     expect(dosesBox.table!.rows).toHaveLength(intensityBands.length);
     const g = dosesBox.governance!;
-    expect(g).toMatchObject({ status: "draft", reviewedBy: "Pending clinical review" });
+    expect(g).toMatchObject({ status: "approved", reviewedBy: "Released by clinical lead, 2026-11-28" });
     for (const k of ["source", "checked", "reviewedBy", "reviewDue"] as const) expect(g[k].length, k).toBeGreaterThan(3);
-    expect(partVisible(dosesBox, "learner")).toBe(false);
+    expect(partVisible(dosesBox, "learner")).toBe(true);
     expect(partVisible(dosesBox, "supervisor")).toBe(true);
-    expect(partIsDraft(dosesBox)).toBe(true);
+    expect(partIsDraft(dosesBox)).toBe(false);
+    // The gate itself still works: draft governance hides the card from learners.
+    const draftBox = { ...dosesBox, governance: lipidDosesGovernance("NICE NG238", { status: "draft" }) };
+    expect(partVisible(draftBox, "learner")).toBe(false);
+    expect(partIsDraft(draftBox)).toBe(true);
     // The rest of the released Gem is unaffected.
     for (const b of gem.boxes.filter((x) => x !== dosesBox)) expect(partVisible(b, "learner"), b.title).toBe(true);
   });
@@ -64,13 +68,12 @@ describe("Lipids Gem: Drugs & doses card behind a content-level release gate", (
     expect(container.querySelector("[data-draft-badge]")).toBeNull();
   });
 
-  it("learners see the current Gem cards plus the references strip, with no Drugs & doses card or draft badge", () => {
+  it("learners see every Gem card, including the released Drugs & doses card, plus the references strip, with no draft badge", () => {
     const { container } = render(<GemSheet g={gem} role="learner" />);
-    expect(container.querySelectorAll("[data-gem-tone]")).toHaveLength(gem.boxes.length - 1);
-    expect(screen.queryByText("Drugs & doses")).toBeNull();
-    expect(container.querySelector("[data-bnf-chip]")).toBeNull();
+    expect(container.querySelectorAll("[data-gem-tone]")).toHaveLength(gem.boxes.length);
+    expect(screen.getByRole("heading", { name: /Drugs & doses/ })).toBeVisible();
+    expect(container.querySelectorAll("[data-bnf-chip]")).toHaveLength(4);
     expect(container.querySelector("[data-draft-badge]")).toBeNull();
-    expect(screen.queryByText(/Statin intensity guide/)).toBeNull();
     const strip = screen.getByRole("region", { name: "Official visuals & references" });
     for (const r of officialVisuals) {
       const a = strip.querySelector(`[data-ref='${r.id}']`)!;
@@ -81,16 +84,16 @@ describe("Lipids Gem: Drugs & doses card behind a content-level release gate", (
     expect(officialVisuals.map((r) => r.id)).toEqual(["nhse-summary", "statin-intolerance", "lipid-optimisation", "ng238", "bnf"]);
     // GemSheet defaults to the learner view.
     const d = render(<GemSheet g={gem} />);
-    expect(d.container.querySelector("[data-bnf-chip]")).toBeNull();
+    expect(d.container.querySelectorAll("[data-bnf-chip]")).toHaveLength(4);
   });
 
-  it("educators see the Drugs & doses card with the draft badge, BNF chips and a collapsed intensity guide", () => {
+  it("educators see the released Drugs & doses card without a draft badge, BNF chips and a collapsed intensity guide", () => {
     const { container } = render(<GemSheet g={gem} role="supervisor" />);
     expect(container.querySelectorAll("[data-gem-tone]")).toHaveLength(gem.boxes.length);
     const card = screen.getByRole("heading", { name: /Drugs & doses/ }).closest("[data-gem-tone]") as HTMLElement;
     expect(card).toHaveAttribute("data-gem-tone", "do");
-    expect(within(card).getByText(DRAFT_BADGE)).toBeVisible();
-    expect(container.querySelectorAll("[data-draft-badge]")).toHaveLength(1);
+    expect(within(card).queryByText(DRAFT_BADGE)).toBeNull();
+    expect(container.querySelectorAll("[data-draft-badge]")).toHaveLength(0);
     expect([...card.querySelectorAll("[data-bnf-chip]")].map((a) => a.textContent)).toEqual(["Atorvastatin 20 mgBNF", "Atorvastatin 80 mgBNF", "Ezetimibe 10 mgBNF", "Bempedoic acid 180 mg + ezetimibe 10 mgBNF"]);
     for (const a of card.querySelectorAll("[data-bnf-chip]")) { expect(a.getAttribute("href")).toMatch(/^https:\/\/bnf\.nice\.org\.uk\/drugs\//); expect(a).toHaveAttribute("target", "_blank"); }
     const toggle = within(card).getByRole("button", { name: "Statin intensity guide" });
@@ -169,12 +172,12 @@ describe("Help me decide (Lipids pathway navigator)", () => {
 });
 
 describe("shared lipid drug data", () => {
-  it("gives every drug a BNF link, source, checked date and draft governance", () => {
+  it("gives every drug a BNF link, source, checked date and released governance", () => {
     for (const d of lipidDrugList) {
       expect(d.bnfUrl, d.id).toMatch(/^https:\/\/bnf\.nice\.org\.uk\/drugs\/[a-z-]+\/$/);
       expect(d.source.length, d.id).toBeGreaterThan(3);
       expect(d.checked).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(d.governance.status).toBe("draft");
+      expect(d.governance.status).toBe("approved");
       expect(d.strengths.length).toBeGreaterThan(0);
       expect(d.interactions.length).toBeGreaterThan(0);
     }
@@ -274,7 +277,7 @@ describe("pathway navigator logic", () => {
 
 describe("Lipids dose practice", () => {
   it("carries governance and follows the same release switch as the dose content", () => {
-    expect(dosePractice.governance).toMatchObject({ status: "draft", reviewedBy: "Pending clinical review" });
+    expect(dosePractice.governance).toMatchObject({ status: "approved", reviewedBy: "Released by clinical lead, 2026-11-28" });
     for (const k of ["source", "checked", "reviewedBy", "reviewDue"] as const) expect(dosePractice.governance[k].length).toBeGreaterThan(3);
     for (const d of lipidDrugList) expect(d.governance.status).toBe(LIPID_DOSES_RELEASE.status);
     for (const r of officialVisuals) expect(r.governance).toMatchObject({ status: "approved", reviewDue: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
