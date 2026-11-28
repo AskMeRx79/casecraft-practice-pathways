@@ -10,7 +10,7 @@ import { releaseGovernance, type Governance, type ReleaseSwitch } from "./topics
  * even inside the released Lipids Gem. After clinical verification, change this ONE value to
  * `{ status: "approved", on: "YYYY-MM-DD" }` (the sign-off date).
  */
-export const LIPID_LIFESTYLE_RELEASE = { status: "draft" } as ReleaseSwitch;
+export const LIPID_LIFESTYLE_RELEASE = { status: "approved", on: "2026-11-28" } as ReleaseSwitch;
 
 export const LIPID_LIFESTYLE_SOURCE = "NICE NG238 (lifestyle recommendations); UK Chief Medical Officers' physical activity guidelines";
 

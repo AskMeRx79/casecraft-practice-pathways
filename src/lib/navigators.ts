@@ -5,7 +5,7 @@
 // on the shared engine (src/lib/navigator.ts) and render through one shared component.
 import type { RoleId } from "./data";
 import { lipidTree } from "./lipid-navigator";
-import { hypertensionTree } from "./hypertension-navigator";
+import { HYPERTENSION_NAVIGATOR_RELEASE, hypertensionTree } from "./hypertension-navigator";
 import type { NavTree } from "./navigator";
 import { isDraftTopic, partIsDraft, partVisible, releaseGovernance, topicVisible, type Governance, type ReleaseSwitch, type TopicId } from "./topics";
 
@@ -15,7 +15,8 @@ import { isDraftTopic, partIsDraft, partVisible, releaseGovernance, topicVisible
  * `{ status: "approved", on: "YYYY-MM-DD" }` (the sign-off date).
  */
 export const LIPIDS_NAVIGATOR_RELEASE = { status: "draft" } as ReleaseSwitch;
-export const HYPERTENSION_NAVIGATOR_RELEASE = { status: "draft" } as ReleaseSwitch;
+/** Defined beside its tree (src/lib/hypertension-navigator.ts) so recommendation governance follows it too. */
+export { HYPERTENSION_NAVIGATOR_RELEASE };
 
 export interface Navigator {
   topic: TopicId;
