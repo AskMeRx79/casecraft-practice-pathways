@@ -173,4 +173,9 @@ export function useApp() {
   return c;
 }
 
+/** Like useApp, but returns undefined outside the provider (for optional widgets such as Listen buttons). */
+export function useOptionalApp() {
+  return useContext(C) ?? undefined;
+}
+
 export function bestAttempt(a: Attempt[]) { return a.reduce<Attempt | undefined>((b, x) => (!b || x.pct > b.pct ? x : b), undefined); }
