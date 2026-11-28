@@ -4,7 +4,9 @@
 // Summaries are in our own words; NHS England / NICE tables and graphics are linked, never copied.
 // Every band, dose, slug and interaction line below is flagged for clinical verification before release.
 import { lipidRxFor } from "./lipid-prescribing";
-import { draftGovernance, releasedGovernance, type Governance } from "./topics";
+import { releaseGovernance, type Governance, type ReleaseSwitch } from "./topics";
+
+export type { ReleaseSwitch };
 
 /**
  * RELEASE SWITCH for the dose and statin-intensity content (Gem "Drugs & doses" card with its intensity
@@ -13,12 +15,11 @@ import { draftGovernance, releasedGovernance, type Governance } from "./topics";
  * `{ status: "approved", on: "YYYY-MM-DD" }` (the sign-off date). The dose practice and Help me decide also
  * sit inside the draft Lipids topic, which is released separately in src/lib/topics.ts.
  */
-export type ReleaseSwitch = { status: "draft" } | { status: "approved"; on: string };
 export const LIPID_DOSES_RELEASE = { status: "approved", on: "2026-11-28" } as ReleaseSwitch;
 
 /** Governance for dose/intensity content, following the release switch above (or an explicit one, for tests). */
 export const lipidDosesGovernance = (source: string, release: ReleaseSwitch = LIPID_DOSES_RELEASE): Governance =>
-  release.status === "approved" ? releasedGovernance(source, release.on) : draftGovernance(source);
+  releaseGovernance(source, release);
 
 export const LIPID_DRUGS_CHECKED = "2026-11-28";
 /** Destinations were not re-fetched in this build (no network); each link must be confirmed before release. */

@@ -1,16 +1,15 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { ChevronDown, X } from "lucide-react";
+import { useEffect, type ReactNode } from "react";
+import { X } from "lucide-react";
 import { doseLabel, getLipidDrug, intensityBands, intensitySource, mgRange, type Intensity, type LipidDrugId } from "@/lib/lipid-drugs";
-import { isDraftTopic } from "@/lib/topics";
 import { cn } from "@/lib/utils";
 import { GlossCard, type GlossColor } from "../GlossCard";
 import { Emphasis } from "../Emphasis";
 import { BnfLinkChip, ExtLink, focusRing } from "../ExternalLinks";
-import { CasesBreadcrumb, DraftBadge } from "../Topics";
 import { Chip } from "../kit";
 import { Button } from "../ui/button";
 
 export { ExtLink, focusRing };
+export { Disclosure } from "../Disclosure";
 
 // Shared building blocks for the Lipids dose practice and Help me decide (both inside the Lipids topic).
 // Everything reuses the existing tokens, gloss surfaces, chips, draft badge and **bold** emphasis renderer.
@@ -18,23 +17,6 @@ export { ExtLink, focusRing };
 /** ≥44px touch target, rounded chip look. */
 export const chipBtn = cn("inline-flex min-h-11 items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-sm font-semibold text-navy hover:border-primary", focusRing);
 export const chipBtnOn = "border-primary bg-primary text-primary-foreground hover:border-primary";
-
-/** Page frame for a Lipids topic page: breadcrumb, navy header like the Gem sheet, draft badge while Lipids is draft. */
-export function LipidFrame({ eyebrow, title, intro, children }: { eyebrow: string; title: string; intro: string; children: ReactNode }) {
-  return (
-    <div className="mx-auto max-w-6xl">
-      <CasesBreadcrumb topic="lipids" caseTitle={title} />
-      <header className="mb-4 rounded-2xl bg-navy p-5 text-navy-foreground">
-        <p className="text-xs font-bold uppercase tracking-wider opacity-80">{eyebrow}</p>
-        <h1 className="text-2xl font-extrabold text-navy-foreground sm:text-3xl">{title}</h1>
-        <p className="text-sm opacity-90">{intro}</p>
-        {isDraftTopic("lipids") && <DraftBadge className="mt-2" />}
-      </header>
-      {children}
-      <p className="mt-6 text-xs text-muted-foreground">Educational support, not a substitute for clinical judgement; check the BNF/SPC before prescribing. Fictional patients only.</p>
-    </div>
-  );
-}
 
 /** A drug + dose chip that opens the BNF page. */
 export function BnfChip({ drug, mg, label }: { drug: LipidDrugId; mg?: number; label?: string }) {
@@ -103,18 +85,5 @@ export function DrugDetail({ drug, onClose }: { drug: LipidDrugId; onClose: () =
         <span>Source: {d.source} · checked {d.checked}</span>
       </div>
     </GlossCard>
-  );
-}
-
-/** Accessible show/hide button + region pair. */
-export function Disclosure({ id, label, openLabel, children }: { id: string; label: string; openLabel?: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div>
-      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)} className={cn("mt-1 inline-flex min-h-11 items-center gap-1 rounded-full px-1 text-sm font-semibold text-primary hover:underline", focusRing)}>
-        <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden />{open ? (openLabel ?? "Hide") : label}
-      </button>
-      <div id={id} role="region" aria-label={label} style={open ? undefined : { display: "none" }} className="mt-1">{children}</div>
-    </div>
   );
 }

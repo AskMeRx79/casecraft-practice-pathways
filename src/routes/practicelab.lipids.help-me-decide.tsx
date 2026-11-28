@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { TopicGate } from "@/components/Topics";
-import { HelpMeDecide } from "@/components/lipids/HelpMeDecide";
+import { HelpMeDecide, NavigatorGate } from "@/components/navigator/HelpMeDecide";
+import { navigatorFor } from "@/lib/navigators";
 
-// Lipids "Help me decide" pathway navigator. Draft with the Lipids topic: the gate shows it only in the
-// educator view until the topic status is "live" (learners get the not-available message).
+// Lipids "Help me decide" pathway navigator. Visible only while the Lipids topic is visible AND the navigator
+// is released or the viewer is in the educator view (LIPIDS_NAVIGATOR_RELEASE in src/lib/navigators.ts).
+const navigator = navigatorFor("lipids")!;
 export const Route = createFileRoute("/practicelab/lipids/help-me-decide")({
   head: () => ({ meta: [{ title: "Help me decide – Lipids – Flexylen PracticeLab" }, { name: "description", content: "The lipid pathway one decision at a time." }, { name: "robots", content: "noindex" }] }),
-  component: () => <TopicGate topic="lipids"><HelpMeDecide /></TopicGate>,
+  component: () => <NavigatorGate navigator={navigator}><HelpMeDecide navigator={navigator} /></NavigatorGate>,
 });

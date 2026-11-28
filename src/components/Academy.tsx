@@ -8,6 +8,7 @@ import { developmentDomains, challengeStages } from "@/lib/prescribing";
 import { coreCasesFor, comparisonCasesFor, topicCases, caseCountLabel, safelyCompletedIds, unlockHint, caseStatus, caseStatusLabel, caseFilters, filterCounts, matchesFilter, nextCaseId, type CaseFilter, type CaseStatus } from "@/lib/case-list";
 import { getTopic, isDraftTopic, partVisible, type TopicId } from "@/lib/topics";
 import { dosePractice } from "@/lib/lipid-drugs";
+import { visibleNavigator } from "@/lib/navigators";
 import { DraftBadge, CasesBreadcrumb, CaseLink, HelpMeDecideLink } from "./Topics";
 import { DosePractice } from "./lipids/DosePractice";
 import { cn } from "@/lib/utils";
@@ -38,6 +39,9 @@ export function Academy({ topic: topicId = "hypertension" }: { topic?: TopicId }
   const filterName = caseFilters.find((f) => f.id === filter)!.label;
   // Lipids dose practice: inside the (gated) Lipids page, and additionally held back by its own release switch.
   const showDosePractice = topicId === "lipids" && partVisible(dosePractice, state.role);
+  // "Help me decide": shown whenever this topic has a navigator the viewer may see (src/lib/navigators.ts).
+  const nav = visibleNavigator(topicId, state.role);
+  const helpButton = nav && <Button asChild variant="outline" className="min-h-11 sm:min-h-9"><HelpMeDecideLink topic={topicId}>Help me decide<Compass /></HelpMeDecideLink></Button>;
   return (
     <div>
       <CasesBreadcrumb topic={topicId} />
@@ -54,9 +58,10 @@ export function Academy({ topic: topicId = "hypertension" }: { topic?: TopicId }
           {htn ? <div className="mt-4 flex flex-wrap gap-3">
             <Button asChild className="min-h-11 sm:min-h-9"><Link to="/academy/challenge">Applied Prescribing Challenge<ArrowRight /></Link></Button>
             <Button asChild variant="outline" className="min-h-11 sm:min-h-9"><Link to="/academy/evidence">Curated evidence<BookOpen /></Link></Button>
+            {helpButton}
           </div> : <div className="mt-4 flex flex-wrap gap-3">
             <Button asChild className="min-h-11 sm:min-h-9"><Link to="/gems/$gemId" params={{ gemId: "lipids-on-one-screen" }}>Quick Gem: Lipids on one screen<ArrowRight /></Link></Button>
-            <Button asChild variant="outline" className="min-h-11 sm:min-h-9"><HelpMeDecideLink>Help me decide<Compass /></HelpMeDecideLink></Button>
+            {helpButton}
             {showDosePractice && <Button asChild variant="outline" className="min-h-11 sm:min-h-9"><a href="#dose-practice">Dose practice<Pill /></a></Button>}
             <Button asChild variant="outline" className="min-h-11 sm:min-h-9"><Link to="/library">Go deeper links<BookOpen /></Link></Button>
           </div>}

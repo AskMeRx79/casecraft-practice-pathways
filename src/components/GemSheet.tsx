@@ -1,12 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, ArrowLeft, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Gauge, MessageCircleQuestion, Pill, Printer, Stethoscope, Target, TestTube } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Gauge, MessageCircleQuestion, Pill, Printer, Salad, Stethoscope, Target, TestTube } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { boxTone, hasDetail, splitAsk, splitItems, stepLabel, toneLegend } from "@/lib/gems";
 import type { Gem, GemBox } from "@/lib/gems";
 import { itemIsDraft, partIsDraft, partVisible } from "@/lib/topics";
 import type { RoleId } from "@/lib/data";
-import { BnfLinkChip, ReferenceStrip } from "./ExternalLinks";
+import { BnfLinkChip, ExtLink, ReferenceStrip } from "./ExternalLinks";
 import { GlossCard, type GlossColor } from "./GlossCard";
 import { Emphasis } from "./Emphasis";
 import { DraftBadge } from "./Topics";
@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 // so the print stylesheet can override it. Cards with draft governance (content-level release gate) render
 // only in the educator view, with the draft badge; the references strip is links only and always shown.
 const toneCls = { ok: "bg-success-soft text-success-strong", gold: "bg-warning-soft text-navy", warn: "bg-warning text-navy", alert: "bg-destructive text-destructive-foreground" };
-const icons: Record<GemBox["icon"], LucideIcon> = { ask: MessageCircleQuestion, measure: Stethoscope, classify: Gauge, alert: AlertTriangle, tests: TestTube, target: Target, pill: Pill };
+const icons: Record<GemBox["icon"], LucideIcon> = { ask: MessageCircleQuestion, measure: Stethoscope, classify: Gauge, alert: AlertTriangle, tests: TestTube, target: Target, pill: Pill, lifestyle: Salad };
 type Tone = ReturnType<typeof boxTone>;
 /** Purposeful colour mapped to existing theme tokens and gloss surfaces. */
 const toneStyle: Record<Tone, { gloss: GlossColor; badge: string; dot: string }> = {
@@ -82,6 +82,7 @@ function BoxDetail({ b }: { b: GemBox }) {
           ))}</tr>
         ))}</tbody>
       </table>}
+      {b.links && b.links.length > 0 && <p className="flex flex-wrap gap-x-3 text-sm" data-gem-links>{b.links.map((l) => <ExtLink key={l.url} href={l.url}>{l.label}</ExtLink>)}</p>}
       {b.source && <p className="text-xs text-muted-foreground" data-gem-source>{b.source}</p>}
     </div>
   );

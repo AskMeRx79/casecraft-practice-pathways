@@ -3,12 +3,13 @@
 import type { Governance, TopicId } from "./topics";
 import { draftGovernance, releasedGovernance } from "./topics";
 import { doseLabel, gemDoses, getLipidDrug, intensityBands, lipidDosesGovernance, mgRange, officialVisuals, type Intensity } from "./lipid-drugs";
+import { lifestyleDetail, lifestyleLinks, lifestylePoints, lifestyleSourceLine, lipidLifestyleGovernance } from "./lipid-lifestyle";
 export type GemStage = { label: string; clinic: string; home: string; tone: "ok" | "gold" | "warn" | "alert" };
 /** Purposeful colour: do = treatment/action (green), check = monitoring/checks (amber), refer = red flags/referral (red). */
 export type GemTone = "do" | "check" | "refer";
 export type GemBox = {
   title: string;
-  icon: "ask" | "measure" | "classify" | "alert" | "tests" | "target" | "pill";
+  icon: "ask" | "measure" | "classify" | "alert" | "tests" | "target" | "pill" | "lifestyle";
   alert?: boolean;
   /** Colour role; boxes without one are neutral (assessment). `alert` boxes are always "refer". */
   tone?: GemTone;
@@ -32,6 +33,8 @@ export type GemBox = {
   table?: GemTable;
   /** Label for the detail toggle when the detail is mainly the table (default "Show detail" / "Why & exceptions"). */
   detailLabel?: string;
+  /** External links (e.g. patient resources) kept in the collapsed detail region; links only. */
+  links?: { label: string; url: string }[];
   /** Per-section source line (used by topics that cite each section). Shown in the detail region. */
   source?: string;
   /**
@@ -67,6 +70,17 @@ const lipidDrugsDosesBox: GemBox = {
   source: "Based on NICE NG238 (statin intensity), TA385, TA694 and the BNF; confirm doses in the BNF/SPC · checked 28 Nov 2026",
   // Gated by LIPID_DOSES_RELEASE in src/lib/lipid-drugs.ts: draft until the doses are clinically verified.
   governance: lipidDosesGovernance("NICE NG238 statin intensity; NICE TA385, TA694; BNF atorvastatin, ezetimibe, bempedoic acid"),
+};
+
+/** The Lipids Gem "Lifestyle" card, built from the shared lifestyle data (src/lib/lipid-lifestyle.ts). */
+const lipidLifestyleBox: GemBox = {
+  title: "Lifestyle", icon: "lifestyle", kind: "list", tone: "do", visible: 4,
+  items: lifestylePoints.map((p) => p.gem),
+  detail: lifestyleDetail,
+  links: lifestyleLinks,
+  source: lifestyleSourceLine,
+  // Gated by LIPID_LIFESTYLE_RELEASE in src/lib/lipid-lifestyle.ts: draft until clinically verified.
+  governance: lipidLifestyleGovernance(),
 };
 
 export const gems: Gem[] = [
@@ -156,6 +170,7 @@ export const gems: Gem[] = [
       { title: "Assess", icon: "ask", kind: "list", items: ["Full lipid profile with **non-HDL**; **no fasting**", "**QRISK3** — not in **T1DM, CKD, FH, age ≥85**", "Exclude **secondary causes**: TSH, HbA1c, ALT, eGFR, ACR, alcohol"], source: "Based on NICE NG238 (risk assessment) · checked 28 Nov 2026" },
       { title: "Primary prevention", icon: "target", kind: "list", tone: "do", items: ["**QRISK3 ≥10%** → offer **atorvastatin 20 mg**", "**Below 10%** → **lifestyle first**", "Share **absolute risk**; decide together"],
         detail: ["A statin can still be offered below 10% if, after discussing risks and benefits, the person wants one, or if QRISK3 may underestimate their risk (NICE NG238 1.6)."], source: "Based on NICE NG238 (primary prevention) · checked 28 Nov 2026" },
+      lipidLifestyleBox,
       { title: "Secondary prevention", icon: "pill", kind: "list", tone: "do", visible: 4, items: ["**Atorvastatin 80 mg**", "**Lower dose** with interactions, side-effect risk or preference", "**CKD**: atorvastatin **20 mg** first", "Targets: **LDL ≤2.0** or **non-HDL ≤2.6 mmol/L**"], source: "Based on NICE NG238 and NHS England AAC lipid summary · checked 28 Nov 2026" },
       { title: "Check at 2–3 months", icon: "tests", kind: "list", tone: "check", items: ["**Non-HDL fall >40%**", "**ALT** within **3 months** and at **12 months**", "Not achieved: check **adherence** and timing first"], source: "Based on NICE NG238 (monitoring) · checked 28 Nov 2026" },
       { title: "Next steps", icon: "classify", kind: "list", tone: "do", items: ["**Adherence**, then statin dose", "Add **ezetimibe** (TA385)", "Statin-intolerant: **bempedoic acid + ezetimibe** (TA694)", "After CVD, **LDL ≥2.6**: **inclisiran** (TA733) or specialist"], source: "Based on NICE TA385, TA694, TA733 · checked 28 Nov 2026" },
@@ -203,5 +218,5 @@ export function splitAsk(b: GemBox) {
 
 /** True when the box has anything for its collapsed "Show detail" region. */
 export function hasDetail(b: GemBox) {
-  return splitItems(b).more.length > 0 || splitAsk(b).some((a) => a.more.length > 0) || (b.detail?.length ?? 0) > 0 || Boolean(b.table) || Boolean(b.source);
+  return splitItems(b).more.length > 0 || splitAsk(b).some((a) => a.more.length > 0) || (b.detail?.length ?? 0) > 0 || Boolean(b.table) || Boolean(b.source) || (b.links?.length ?? 0) > 0;
 }
