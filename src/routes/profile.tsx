@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { UserRound, Accessibility, HardDriveDownload, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { UserRound, Accessibility, CircleHelp, HardDriveDownload, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { professions, modulePacks, type RoleId } from "@/lib/data";
 import { useApp, type AppState } from "@/lib/store";
@@ -42,6 +42,10 @@ function Profile() {
         </Panel>
         <div className="space-y-5">
           <EducatorSettings />
+          <Panel title="Getting started" icon={CircleHelp}>
+            <p className="text-sm text-muted-foreground">The short "How PracticeLab works" introduction on Home.</p>
+            <Button variant="outline" size="sm" className="mt-3" disabled={!state.settings.introDismissed} onClick={() => { set("introDismissed", false); toast.success("The introduction is back on Home"); }}>{state.settings.introDismissed ? "Show the introduction again" : "Introduction is showing on Home"}</Button>
+          </Panel>
           <Panel title="Accessibility" icon={Accessibility}>
             <Toggle label="Larger text" checked={state.settings.largeText} onChange={(v) => set("largeText", v)} />
             <Toggle label="Reduce motion" checked={state.settings.reduceMotion} onChange={(v) => set("reduceMotion", v)} />

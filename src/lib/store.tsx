@@ -46,7 +46,7 @@ export interface AppState {
   lastSynced?: string;
   caseCompletedAt?: string;
   confidence: Record<string, number>;
-  settings: { learnerName: string; profession: string; role: string; region: string; organisation: string; advisor: string; largeText: boolean; reduceMotion: boolean; analytics: boolean };
+  settings: { learnerName: string; profession: string; role: string; region: string; organisation: string; advisor: string; largeText: boolean; reduceMotion: boolean; analytics: boolean; introDismissed: boolean };
   /** One-time clean-ups already applied to this device's saved state. */
   migrations?: string[];
 }
@@ -64,7 +64,7 @@ const initial: AppState = {
   threads: seedThreads, attempts: [], missions: {}, reflection: { learned: "", knowledge: "", differently: "", evidence: "" },
   consultationLearning: [],
   recall: { status: "scheduled" }, confidence: {}, downloads: {}, events: [],
-  settings: { learnerName: "", profession: "", role: "", region: "", organisation: "", advisor: "coach", largeText: false, reduceMotion: false, analytics: false },
+  settings: { learnerName: "", profession: "", role: "", region: "", organisation: "", advisor: "coach", largeText: false, reduceMotion: false, analytics: false, introDismissed: false },
   migrations: [SEED_CLEANUP, ANALYTICS_OPT_IN],
 };
 
@@ -81,8 +81,17 @@ const sameRecord = (a: Record<string, unknown> | undefined, b: Record<string, un
  * Load saved state, clearing old demo seed values exactly once and only where they are unchanged.
  * Real progress (cases, attempts, reflections, events, downloads) is never touched.
  */
+/** True when saved state shows the learner has already worked on a case (so needs no first-visit intro). */
+export function hasCaseActivity(saved: Partial<AppState>) {
+  return Object.values(saved.cases ?? {}).some((p) => p.revealed?.length || Object.keys(p.decisions ?? {}).length || p.completedAt)
+    || Boolean(saved.prescribingAttempts?.length) || Boolean(saved.revealed?.length) || Object.keys(saved.decisions ?? {}).length > 0;
+}
+
 export function loadSavedState(saved: Partial<AppState>): AppState {
   const merged: AppState = { ...initial, ...saved, settings: { ...initial.settings, ...saved.settings } };
+  // The first-visit introduction is for new learners: saved state from before it existed keeps it
+  // hidden when the learner has already started a case. Profile can show it again.
+  if (saved.settings?.introDismissed === undefined) merged.settings.introDismissed = hasCaseActivity(saved);
   const done = saved.migrations ?? [];
   let next: AppState = { ...merged, migrations: [...done] };
   // Sharing with a supervisor used to be on by default, so nobody actually chose it: switch it off
