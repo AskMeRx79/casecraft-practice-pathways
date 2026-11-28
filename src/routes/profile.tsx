@@ -1,5 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { DRAFT_BADGE, topics } from "@/lib/topics";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { DRAFT_BADGE, isEducatorView, topics } from "@/lib/topics";
+import { pilots } from "@/lib/pilots";
 import { UserRound, Accessibility, CircleHelp, HardDriveDownload, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { professions, modulePacks, type RoleId } from "@/lib/data";
@@ -87,6 +88,13 @@ function EducatorSettings() {
           <label className="block">View as<select aria-label="View as" className={sel} value={state.role} onChange={(e) => update((s) => ({ ...s, role: e.target.value as RoleId }))}><option value="learner">Learner</option><option value="advisor">Advisor</option><option value="supervisor">Supervisor</option></select></label>
           <Toggle label="Educator preview — open all cases" checked={state.role !== "learner"} onChange={(v) => update((s) => ({ ...s, role: v ? (s.role === "learner" ? "supervisor" : s.role) : "learner" }))} />
           <p className="text-xs font-normal text-muted-foreground">The educator view also shows draft topics ({draftNames}), each marked “{DRAFT_BADGE}”. Learners do not see them.</p>
+          {isEducatorView(state.role) && (
+            <div data-design-pilots className="rounded-xl border border-dashed p-3">
+              <p className="font-extrabold"><Link to="/pilots" className="text-primary hover:underline">Design pilots</Link></p>
+              <p className="text-xs font-normal text-muted-foreground">Educator-only lipid UX pilots for clinical comparison ({DRAFT_BADGE}).</p>
+              <ul className="mt-1 space-y-0.5 font-normal">{pilots.map((p) => <li key={p.id}><Link to={p.path} className="inline-flex min-h-11 items-center text-primary hover:underline">{p.title}</Link></li>)}</ul>
+            </div>
+          )}
           <Toggle label="Simulate offline mode" checked={state.forceOffline} onChange={(v) => update((s) => ({ ...s, forceOffline: v }))} />
           <p className="text-xs font-normal text-muted-foreground">{state.lastSynced ? `Last synced ${fmtDate(state.lastSynced)}` : "Not synced yet"} · {state.events.filter((e) => !e.synced).length} events queued on this device.</p>
           <label className="block">Formulary configuration<select aria-label="Formulary configuration" className={sel} value={state.formularyId} onChange={(e) => update((s) => ({ ...s, formularyId: e.target.value }))}>{formularies.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
