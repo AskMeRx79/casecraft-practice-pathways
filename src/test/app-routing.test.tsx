@@ -1,5 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
-import { createRouter, rootRouteId } from "@tanstack/react-router";
+import { createMemoryHistory, createRouter, rootRouteId } from "@tanstack/react-router";
 import { describe, expect, it } from "vitest";
 
 import { routeTree } from "@/routeTree.gen";
@@ -13,5 +13,19 @@ describe("App routing", () => {
     const matches = router.matchRoutes("/");
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
+  });
+
+  it.each(["/practicelab/hypertension", "/practicelab/hypertension/", "/academy"])("redirects the old case list %s to the single list at /practicelab", async (from) => {
+    const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [from] }), context: { queryClient: new QueryClient() } });
+
+    await router.load();
+
+    expect(router.state.location.pathname).toBe("/practicelab");
+  });
+
+  it("keeps individual case routes under /practicelab/hypertension", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    expect(router.matchRoutes("/practicelab/hypertension/foundation").at(-1)?.routeId).toBe("/practicelab/hypertension/$caseId");
   });
 });
