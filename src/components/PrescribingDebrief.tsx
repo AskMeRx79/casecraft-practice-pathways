@@ -6,6 +6,7 @@ import { assessDrugChoice, isDrugChoiceConfirmed } from '@/lib/drug-choice';
 import { GlossCard } from './GlossCard';
 import { Button } from './ui/button';
 import { DrugChoiceVerdict } from './DrugChoiceVerdict';
+import { lipidRxFor } from '@/lib/lipid-prescribing';
 
 export function PrescribingDebrief({ attempt, number, onRetry }: { attempt: PrescribingAttempt; number: number; onRetry: () => void }) {
   const ref = useRef<HTMLElement>(null);
@@ -37,7 +38,7 @@ export function PrescribingDebrief({ attempt, number, onRetry }: { attempt: Pres
       <div className="mt-4 space-y-3"><h4 className="font-bold">Critical safety issues</h4>{attempt.result.critical.length ? <ul className="ml-5 list-disc">{attempt.result.critical.map(t => <li key={t}>{t}</li>)}</ul> : <p>No critical failure recorded; educator approval is still required.</p>}
       <h4 className="font-bold">What to change in your draft</h4>{corrections.map(c => <details key={c.domain}><summary className="cursor-pointer font-semibold">{c.domain} · {c.fields.join('; ')}</summary><p className="mt-2">{c.change}</p><p className="mt-2 break-words"><strong>Submitted:</strong> {c.entered}</p><p className="mt-2"><strong>Why:</strong> {c.why}</p></details>)}
       {attempt.caseId === 'first-prescription' && <details><summary className="cursor-pointer font-semibold">Corrected exemplar PLAN — not a prescription</summary><ol className="ml-5 mt-2 list-decimal space-y-2">{firstPrescriptionPlan.map(t => <li key={t}>{t}</li>)}</ol></details>}
-      <h4 className="font-bold">Next attempt checklist</h4><p>Keep valid findings and checks, correct the saved draft, verify sources and monitoring, then resubmit. No numeric dose is auto-approved.</p></div>
+      <h4 className="font-bold">Next attempt checklist</h4><p>Keep valid findings and checks, correct the saved draft, verify sources and monitoring, then resubmit. {lipidRxFor(attempt.caseId)?'Guideline doses are checked by deterministic rules; verify in the BNF before real use.':'No numeric dose is auto-approved.'}</p></div>
     </details>
     <details><summary className="cursor-pointer font-semibold text-primary">References</summary><div className="mt-2 space-y-2">{choice.evidence.map(s => <a className="block text-primary underline" key={s.url} href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a>)}</div><p className="mt-2 text-xs text-muted-foreground">Family origin is self-reported, never image-derived.</p></details>
     <details><summary className="cursor-pointer font-semibold">Educator details · attempt {number}</summary><GlossCard color="blue" className="mt-3"><p>Recorded rubric score: {attempt.result.pct}%</p><dl className="mt-2 space-y-1">{Object.entries(attempt.result.scores).map(([domain,score]) => <div key={domain} className="flex justify-between gap-4"><dt>{domain}</dt><dd>{score}%</dd></div>)}</dl><p className="mt-3">{attempt.result.educatorStatus}</p></GlossCard></details>

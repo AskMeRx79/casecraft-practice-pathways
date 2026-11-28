@@ -6,16 +6,20 @@ import { getGem } from "@/lib/gems";
 import type { GemBox } from "@/lib/gems";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/kit";
+import { useApp } from "@/lib/store";
+import { isDraftTopic, topicVisible } from "@/lib/topics";
+import { DraftBadge } from "@/components/Topics";
 
 export const Route = createFileRoute("/gems/$gemId")({
   loader: ({ params }) => { const gem = getGem(params.gemId); if (!gem) throw notFound(); return gem; },
-  head: ({ loaderData }) => ({ meta: [
+  // Draft-topic Gems keep a generic title so nothing about them shows outside the educator view.
+  head: ({ loaderData: data }) => { const loaderData = data?.topic && isDraftTopic(data.topic) ? undefined : data; return { meta: [
     { title: `${loaderData?.title ?? "Quick Gem"} – one-page Quick Gem | Flexylen` },
     { name: "description", content: `${loaderData?.subtitle ?? "Visual crib sheet"} for clinicians.` },
     { property: "og:title", content: `${loaderData?.title ?? "Quick Gem"} – Flexylen Quick Gem` },
     { property: "og:description", content: "A visual one-page crib sheet to use during a consultation." },
     { property: "og:type", content: "article" }, { name: "twitter:card", content: "summary" },
-  ] }),
+  ] }; },
   notFoundComponent: () => <p className="p-6">Quick Gem not found. <Link to="/library" className="text-primary underline">Back to Library</Link></p>,
   component: GemPage,
 });
@@ -38,7 +42,7 @@ const List = ({ items }: { items: string[] }) => <ul className="space-y-1 text-b
 
 function BoxBody({ b }: { b: GemBox }) {
   if (b.kind === "ask" && b.ask) return <div className="grid gap-3 sm:grid-cols-3">{b.ask.map((a) => <div key={a.heading}><p className="mb-1 text-xs font-bold uppercase text-primary">{a.heading}</p><List items={a.items} /></div>)}</div>;
-  if (b.kind === "list" && b.items) return <><List items={b.items} />{b.note && <p className="mt-2 text-xs text-muted-foreground">{b.note}</p>}</>;
+  if (b.kind === "list" && b.items) return <><List items={b.items} />{b.note && <p className="mt-2 text-xs text-muted-foreground">{b.note}</p>}{b.source && <p className="mt-2 text-xs text-muted-foreground" data-gem-source>{b.source}</p>}</>;
   if (b.kind === "stageTable" && b.stages && b.stageCols) return (
     <div className="space-y-1.5" role="table" aria-label={b.stageLabel ?? b.title}>
       <div role="row" className="grid grid-cols-[90px_1fr_1fr] gap-2 text-xs font-bold text-muted-foreground"><span role="columnheader">{b.stageCols[0]}</span><span role="columnheader">{b.stageCols[1]}</span><span role="columnheader">{b.stageCols[2]}</span></div>
@@ -60,6 +64,12 @@ function BoxBody({ b }: { b: GemBox }) {
 
 function GemPage() {
   const g = Route.useLoaderData();
+  const { state, ready } = useApp();
+  // Draft-topic Gems render only in the educator view; learners see the normal not-found message.
+  if (g.topic && isDraftTopic(g.topic)) {
+    if (!ready) return <p className="p-6 text-muted-foreground">Loading…</p>;
+    if (!topicVisible(g.topic, state.role)) return <p className="p-6">Quick Gem not found. <Link to="/library" className="text-primary underline">Back to Library</Link></p>;
+  }
   return (
     <div className="quick-gem-page mx-auto max-w-6xl">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 print:hidden">
@@ -70,6 +80,7 @@ function GemPage() {
         <p className="text-xs font-bold uppercase tracking-wider opacity-80">Quick Gem · {g.minutes}-minute read</p>
         <h1 className="text-2xl font-extrabold text-navy-foreground sm:text-3xl">{g.title}</h1>
         <p className="text-sm opacity-90">{g.subtitle}</p>
+        {g.topic && isDraftTopic(g.topic) && <DraftBadge className="mt-2" />}
       </header>
       <div className="grid gap-3 md:grid-cols-2">
         {g.boxes.map((b, i) => <Box key={b.title} n={i + 1} title={b.title} icon={icons[b.icon]} alert={b.alert}><BoxBody b={b} /></Box>)}

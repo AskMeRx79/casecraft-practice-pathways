@@ -24,7 +24,7 @@ export function decisionTeaching(caseId: string, d: Decision, selected: Decision
   const best = d.options.find(o => o.quality === "best");
   const status: DecisionStatus = selected.quality === "best" ? "Appropriate" : selected.quality === "unsafe" ? "Unsafe" : "Needs improvement";
   let why = selected.feedback;
-  let steps = ["Review the information requested and the case-specific risks.", "Agree a person-centred plan within your scope, using the cited evidence.", "Document monitoring, follow-up and safety-netting appropriate to this case."];
+  let steps = d.steps ?? ["Review the information requested and the case-specific risks.", "Agree a person-centred plan within your scope, using the cited evidence.", "Document monitoring, follow-up and safety-netting appropriate to this case."];
   let alternative = "A verification discussion can help if it has a named owner, suitable urgency and a safe interim plan; it must not delay necessary care.";
   let preferred = best ? `${best.text}. ${best.feedback}` : "Seek case-specific educator review; no preferred option is configured.";
   const reasons: Record<string, string> = {};

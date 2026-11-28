@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { DRAFT_BADGE, topics } from "@/lib/topics";
 import { UserRound, Accessibility, CircleHelp, HardDriveDownload, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { professions, modulePacks, type RoleId } from "@/lib/data";
@@ -9,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { formularies, getFormulary } from "@/lib/formulary";
 
+const draftNames = topics.filter((t) => t.status === "draft").map((t) => t.name).join(", ") || "none";
 export const Route = createFileRoute("/profile")({
   head: () => ({ meta: [
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
@@ -84,6 +86,7 @@ function EducatorSettings() {
         <div className="space-y-3 text-sm font-semibold text-navy">
           <label className="block">View as<select aria-label="View as" className={sel} value={state.role} onChange={(e) => update((s) => ({ ...s, role: e.target.value as RoleId }))}><option value="learner">Learner</option><option value="advisor">Advisor</option><option value="supervisor">Supervisor</option></select></label>
           <Toggle label="Educator preview — open all cases" checked={state.role !== "learner"} onChange={(v) => update((s) => ({ ...s, role: v ? (s.role === "learner" ? "supervisor" : s.role) : "learner" }))} />
+          <p className="text-xs font-normal text-muted-foreground">The educator view also shows draft topics ({draftNames}), each marked “{DRAFT_BADGE}”. Learners do not see them.</p>
           <Toggle label="Simulate offline mode" checked={state.forceOffline} onChange={(v) => update((s) => ({ ...s, forceOffline: v }))} />
           <p className="text-xs font-normal text-muted-foreground">{state.lastSynced ? `Last synced ${fmtDate(state.lastSynced)}` : "Not synced yet"} · {state.events.filter((e) => !e.synced).length} events queued on this device.</p>
           <label className="block">Formulary configuration<select aria-label="Formulary configuration" className={sel} value={state.formularyId} onChange={(e) => update((s) => ({ ...s, formularyId: e.target.value }))}>{formularies.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>

@@ -30,8 +30,11 @@ import { Route as MonographsIndexRouteImport } from './routes/monographs.index'
 import { Route as MonographsDrugIdRouteImport } from './routes/monographs.$drugId'
 import { Route as PracticelabIndexRouteImport } from './routes/practicelab.index'
 import { Route as PracticelabHypertensionRouteImport } from './routes/practicelab.hypertension'
+import { Route as PracticelabLipidsRouteImport } from './routes/practicelab.lipids'
 import { Route as PracticelabHypertensionIndexRouteImport } from './routes/practicelab.hypertension.index'
 import { Route as PracticelabHypertensionCaseIdRouteImport } from './routes/practicelab.hypertension.$caseId'
+import { Route as PracticelabLipidsIndexRouteImport } from './routes/practicelab.lipids.index'
+import { Route as PracticelabLipidsCaseIdRouteImport } from './routes/practicelab.lipids.$caseId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -138,6 +141,11 @@ const PracticelabHypertensionRoute = PracticelabHypertensionRouteImport.update({
   path: '/practicelab/hypertension',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PracticelabLipidsRoute = PracticelabLipidsRouteImport.update({
+  id: '/practicelab/lipids',
+  path: '/practicelab/lipids',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PracticelabHypertensionIndexRoute =
   PracticelabHypertensionIndexRouteImport.update({
     id: '/',
@@ -150,6 +158,16 @@ const PracticelabHypertensionCaseIdRoute =
     path: '/$caseId',
     getParentRoute: () => PracticelabHypertensionRoute,
   } as any)
+const PracticelabLipidsIndexRoute = PracticelabLipidsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => PracticelabLipidsRoute,
+} as any)
+const PracticelabLipidsCaseIdRoute = PracticelabLipidsCaseIdRouteImport.update({
+  id: '/$caseId',
+  path: '/$caseId',
+  getParentRoute: () => PracticelabLipidsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -170,11 +188,14 @@ export interface FileRoutesByFullPath {
   '/gems/$gemId': typeof GemsGemIdRoute
   '/monographs/$drugId': typeof MonographsDrugIdRoute
   '/practicelab/hypertension': typeof PracticelabHypertensionRouteWithChildren
+  '/practicelab/lipids': typeof PracticelabLipidsRouteWithChildren
   '/academy/': typeof AcademyIndexRoute
   '/monographs/': typeof MonographsIndexRoute
   '/practicelab/': typeof PracticelabIndexRoute
   '/practicelab/hypertension/$caseId': typeof PracticelabHypertensionCaseIdRoute
+  '/practicelab/lipids/$caseId': typeof PracticelabLipidsCaseIdRoute
   '/practicelab/hypertension/': typeof PracticelabHypertensionIndexRoute
+  '/practicelab/lipids/': typeof PracticelabLipidsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -196,7 +217,9 @@ export interface FileRoutesByTo {
   '/monographs': typeof MonographsIndexRoute
   '/practicelab': typeof PracticelabIndexRoute
   '/practicelab/hypertension/$caseId': typeof PracticelabHypertensionCaseIdRoute
+  '/practicelab/lipids/$caseId': typeof PracticelabLipidsCaseIdRoute
   '/practicelab/hypertension': typeof PracticelabHypertensionIndexRoute
+  '/practicelab/lipids': typeof PracticelabLipidsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -218,11 +241,14 @@ export interface FileRoutesById {
   '/gems/$gemId': typeof GemsGemIdRoute
   '/monographs/$drugId': typeof MonographsDrugIdRoute
   '/practicelab/hypertension': typeof PracticelabHypertensionRouteWithChildren
+  '/practicelab/lipids': typeof PracticelabLipidsRouteWithChildren
   '/academy/': typeof AcademyIndexRoute
   '/monographs/': typeof MonographsIndexRoute
   '/practicelab/': typeof PracticelabIndexRoute
   '/practicelab/hypertension/$caseId': typeof PracticelabHypertensionCaseIdRoute
+  '/practicelab/lipids/$caseId': typeof PracticelabLipidsCaseIdRoute
   '/practicelab/hypertension/': typeof PracticelabHypertensionIndexRoute
+  '/practicelab/lipids/': typeof PracticelabLipidsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -245,11 +271,14 @@ export interface FileRouteTypes {
     | '/gems/$gemId'
     | '/monographs/$drugId'
     | '/practicelab/hypertension'
+    | '/practicelab/lipids'
     | '/academy/'
     | '/monographs/'
     | '/practicelab/'
     | '/practicelab/hypertension/$caseId'
+    | '/practicelab/lipids/$caseId'
     | '/practicelab/hypertension/'
+    | '/practicelab/lipids/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -271,7 +300,9 @@ export interface FileRouteTypes {
     | '/monographs'
     | '/practicelab'
     | '/practicelab/hypertension/$caseId'
+    | '/practicelab/lipids/$caseId'
     | '/practicelab/hypertension'
+    | '/practicelab/lipids'
   id:
     | '__root__'
     | '/'
@@ -292,11 +323,14 @@ export interface FileRouteTypes {
     | '/gems/$gemId'
     | '/monographs/$drugId'
     | '/practicelab/hypertension'
+    | '/practicelab/lipids'
     | '/academy/'
     | '/monographs/'
     | '/practicelab/'
     | '/practicelab/hypertension/$caseId'
+    | '/practicelab/lipids/$caseId'
     | '/practicelab/hypertension/'
+    | '/practicelab/lipids/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -314,6 +348,7 @@ export interface RootRouteChildren {
   ProfileRoute: typeof ProfileRoute
   GemsGemIdRoute: typeof GemsGemIdRoute
   PracticelabHypertensionRoute: typeof PracticelabHypertensionRouteWithChildren
+  PracticelabLipidsRoute: typeof PracticelabLipidsRouteWithChildren
   PracticelabIndexRoute: typeof PracticelabIndexRoute
 }
 
@@ -466,6 +501,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PracticelabHypertensionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/practicelab/lipids': {
+      id: '/practicelab/lipids'
+      path: '/practicelab/lipids'
+      fullPath: '/practicelab/lipids'
+      preLoaderRoute: typeof PracticelabLipidsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/practicelab/hypertension/': {
       id: '/practicelab/hypertension/'
       path: '/'
@@ -479,6 +521,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/practicelab/hypertension/$caseId'
       preLoaderRoute: typeof PracticelabHypertensionCaseIdRouteImport
       parentRoute: typeof PracticelabHypertensionRoute
+    }
+    '/practicelab/lipids/': {
+      id: '/practicelab/lipids/'
+      path: '/'
+      fullPath: '/practicelab/lipids/'
+      preLoaderRoute: typeof PracticelabLipidsIndexRouteImport
+      parentRoute: typeof PracticelabLipidsRoute
+    }
+    '/practicelab/lipids/$caseId': {
+      id: '/practicelab/lipids/$caseId'
+      path: '/$caseId'
+      fullPath: '/practicelab/lipids/$caseId'
+      preLoaderRoute: typeof PracticelabLipidsCaseIdRouteImport
+      parentRoute: typeof PracticelabLipidsRoute
     }
   }
 }
@@ -530,6 +586,19 @@ const PracticelabHypertensionRouteWithChildren =
     PracticelabHypertensionRouteChildren,
   )
 
+interface PracticelabLipidsRouteChildren {
+  PracticelabLipidsCaseIdRoute: typeof PracticelabLipidsCaseIdRoute
+  PracticelabLipidsIndexRoute: typeof PracticelabLipidsIndexRoute
+}
+
+const PracticelabLipidsRouteChildren: PracticelabLipidsRouteChildren = {
+  PracticelabLipidsCaseIdRoute: PracticelabLipidsCaseIdRoute,
+  PracticelabLipidsIndexRoute: PracticelabLipidsIndexRoute,
+}
+
+const PracticelabLipidsRouteWithChildren =
+  PracticelabLipidsRoute._addFileChildren(PracticelabLipidsRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AcademyRoute: AcademyRouteWithChildren,
@@ -545,6 +614,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfileRoute: ProfileRoute,
   GemsGemIdRoute: GemsGemIdRoute,
   PracticelabHypertensionRoute: PracticelabHypertensionRouteWithChildren,
+  PracticelabLipidsRoute: PracticelabLipidsRouteWithChildren,
   PracticelabIndexRoute: PracticelabIndexRoute,
 }
 export const routeTree = rootRouteImport

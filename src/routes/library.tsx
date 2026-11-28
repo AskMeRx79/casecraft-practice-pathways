@@ -10,6 +10,10 @@ import { SourceDetail } from "@/components/EvidenceDrawer";
 import { Button } from "@/components/ui/button";
 import { OfflineDownload } from "@/components/OfflineDownload";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { isDraftTopic, topicVisible, visibleItems } from "@/lib/topics";
+import { lipidResources } from "@/lib/lipid-resources";
+import { DraftBadge } from "@/components/Topics";
+import { ResourceCard } from "@/components/AcademyResources";
 
 export const Route = createFileRoute("/library")({
   head: () => ({ meta: [
@@ -31,12 +35,19 @@ function LibraryPage() {
       <PageHeader eyebrow="Library" title="Evidence & downloads" intro="Evidence sources and monographs · hypertension module includes all six drug references." />
        <div className="mb-5 flex flex-wrap gap-3"><Button asChild><Link to="/practicelab">Hypertension Prescribing Academy</Link></Button><Button asChild variant="outline"><Link to="/academy/evidence">Curated evidence & journals</Link></Button><Button asChild variant="outline"><Link to="/academy/journal-club">Journal Club</Link></Button><Button asChild variant="outline"><Link to="/monographs"><BookOpen /> Drug Monographs</Link></Button></div>
       <Panel title="Quick Gems · one-page crib sheets" icon={GemIcon} color="blue" className="mb-5">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{gems.map((g) => (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{visibleItems(gems, state.role).map((g) => (
           <Link key={g.id} to="/gems/$gemId" params={{ gemId: g.id }} className="rounded-xl border bg-card p-4 hover:border-primary focus-visible:ring-2 focus-visible:ring-ring">
             <p className="font-bold text-navy">{g.title}</p><p className="text-sm text-muted-foreground">{g.subtitle}</p>
             <p className="mt-2 text-xs font-semibold text-primary">{g.minutes}-min visual · printable</p>
+            {g.topic && isDraftTopic(g.topic) && <DraftBadge className="mt-2" />}
           </Link>))}</div>
       </Panel>
+      {topicVisible("lipids", state.role) && (
+        <Panel title="Go deeper · Lipids" icon={BookOpen} color="blue" className="mb-5">
+          <div className="mb-3 flex flex-wrap items-center gap-2">{isDraftTopic("lipids") && <><DraftBadge /><p className="text-xs text-muted-foreground">Educator view only until clinical sign-off.</p></>}<p className="text-xs text-muted-foreground">Links to primary sources; summaries in our own words.</p></div>
+          <div className="grid gap-5 lg:grid-cols-2">{lipidResources.map((r) => <ResourceCard key={r.id} resource={r} />)}</div>
+        </Panel>
+      )}
       <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
         <Panel title="Evidence sources" icon={BookOpen}>
           <ul className="divide-y">
