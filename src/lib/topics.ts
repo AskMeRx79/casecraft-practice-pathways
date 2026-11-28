@@ -42,12 +42,25 @@ export function topicVisible(id: TopicId | undefined, role: RoleId) {
 
 export const visibleTopics = (role: RoleId) => topics.filter((t) => topicVisible(t.id, role));
 
-/** Keep only items whose topic the current role may see. Items without a topic belong to the live default. */
-export function visibleItems<T extends { topic?: TopicId }>(items: T[], role: RoleId) {
-  return items.filter((x) => topicVisible(x.topic, role));
-}
-
 export const isDraftTopic = (id: TopicId | undefined) => getTopic(id ?? DEFAULT_TOPIC).status === "draft";
+
+/**
+ * An individual item (e.g. a Quick Gem) can be released to learners after clinical sign-off while the
+ * rest of its topic is still draft: set its governance.status to "approved" (see releasedGovernance).
+ */
+export const itemReleased = (x: { governance?: Governance }) => x.governance?.status === "approved";
+
+/** Visible if its topic is live, it has been released individually, or the viewer is in the educator view. */
+export const itemVisible = (x: { topic?: TopicId; governance?: Governance }, role: RoleId) =>
+  topicVisible(x.topic, role) || itemReleased(x);
+
+/** Shows the draft badge only while neither the topic nor the item itself has been released. */
+export const itemIsDraft = (x: { topic?: TopicId; governance?: Governance }) => isDraftTopic(x.topic) && !itemReleased(x);
+
+/** Keep only items the current role may see. Items without a topic belong to the live default. */
+export function visibleItems<T extends { topic?: TopicId; governance?: Governance }>(items: T[], role: RoleId) {
+  return items.filter((x) => itemVisible(x, role));
+}
 
 /** Governance carried by every item of a topic (topic pattern: source, checked, reviewedBy, reviewDue). */
 export interface Governance {
@@ -60,3 +73,5 @@ export interface Governance {
 
 export const PENDING_REVIEW = "Pending clinical review";
 export const draftGovernance = (source: string): Governance => ({ source, checked: "2026-11-28", reviewedBy: PENDING_REVIEW, reviewDue: "2027-05-28", status: "draft" });
+/** Governance for an item released to learners by the clinical lead (release date recorded as the review). */
+export const releasedGovernance = (source: string, released: string): Governance => ({ source, checked: "2026-11-28", reviewedBy: `Released by clinical lead, ${released}`, reviewDue: "2027-05-28", status: "approved" });
