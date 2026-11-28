@@ -1,8 +1,8 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-// The academy case list and PracticeLab are the same list; keep one URL for it.
+// The old academy URL is the hypertension case list.
 export const Route = createFileRoute("/academy/")({
   beforeLoad: () => {
-    throw redirect({ to: "/practicelab", replace: true });
+    throw redirect({ to: "/practicelab/hypertension", replace: true });
   },
 });

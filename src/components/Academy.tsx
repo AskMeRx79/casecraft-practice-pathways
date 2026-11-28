@@ -7,7 +7,7 @@ import { hypertensionCases, type PathwayCase } from "@/lib/data";
 import { developmentDomains, challengeStages } from "@/lib/prescribing";
 import { coreCasesFor, comparisonCasesFor, topicCases, caseCountLabel, safelyCompletedIds, unlockHint, caseStatus, caseStatusLabel, caseFilters, filterCounts, matchesFilter, nextCaseId, type CaseFilter, type CaseStatus } from "@/lib/case-list";
 import { getTopic, isDraftTopic, type TopicId } from "@/lib/topics";
-import { DraftBadge, TopicPicker, CaseLink } from "./Topics";
+import { DraftBadge, CasesBreadcrumb, CaseLink } from "./Topics";
 import { cn } from "@/lib/utils";
 import { GlossCard } from "./GlossCard";
 import { Button } from "./ui/button";
@@ -36,7 +36,7 @@ export function Academy({ topic: topicId = "hypertension" }: { topic?: TopicId }
   const filterName = caseFilters.find((f) => f.id === filter)!.label;
   return (
     <div>
-      <TopicPicker current={topicId} />
+      <CasesBreadcrumb topic={topicId} />
       <header className="relative mb-4 overflow-hidden rounded-lg bg-navy">
         <img src={consultation} width={1536} height={1024} className="absolute inset-0 h-full w-full object-cover" alt="AI-generated image of a fictional primary-care consultation" />
         <div className="absolute inset-0 bg-navy/80" />

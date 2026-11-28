@@ -249,3 +249,10 @@
   .quick-gem-page header h1 { font-size: 20pt; }
   .quick-gem-page footer { margin-top: 2mm; }
 }
+
+/* Quick Gem: the printed one-pager shows every card's detail region expanded. */
+@media print {
+  .quick-gem-page [data-gem-detail] { display: block !important; }
+  .quick-gem-page [data-gem-toggle] { display: none !important; }
+  .quick-gem-page [data-gem-steps] button { min-height: 0; padding: 0 1.5mm; }
+}

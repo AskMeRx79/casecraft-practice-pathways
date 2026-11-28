@@ -3,10 +3,18 @@
 import type { Governance, TopicId } from "./topics";
 import { draftGovernance, releasedGovernance } from "./topics";
 export type GemStage = { label: string; clinic: string; home: string; tone: "ok" | "gold" | "warn" | "alert" };
+/** Purposeful colour: do = treatment/action (green), check = monitoring/checks (amber), refer = red flags/referral (red). */
+export type GemTone = "do" | "check" | "refer";
 export type GemBox = {
   title: string;
   icon: "ask" | "measure" | "classify" | "alert" | "tests" | "target" | "pill";
   alert?: boolean;
+  /** Colour role; boxes without one are neutral (assessment). `alert` boxes are always "refer". */
+  tone?: GemTone;
+  /** List bullets shown before "Show detail" (default 3). Refer boxes always show every bullet. */
+  visible?: number;
+  /** Extra bullets ("Why & exceptions") kept in the collapsed detail region. */
+  detail?: string[];
   kind: "ask" | "list" | "stageTable" | "whoDrug" | "targetTable";
   note?: string;
   ask?: { heading: string; items: string[] }[];
@@ -17,7 +25,7 @@ export type GemBox = {
   whoDrug?: { who: string; drug: string }[];
   targetCols?: [string, string, string];
   targets?: { who: string; clinic: string; home: string }[];
-  /** Per-section source line (used by topics that cite each section). */
+  /** Per-section source line (used by topics that cite each section). Shown in the detail region. */
   source?: string;
 };
 export type Gem = {
@@ -39,26 +47,26 @@ export const gems: Gem[] = [
     boxes: [
       { title: "Ask", icon: "ask", kind: "ask", ask: [
         { heading: "Symptoms", items: ["Headache, visual change", "Chest pain, breathlessness", "Dizziness on standing"] },
-        { heading: "Medicines & lifestyle", items: ["NSAIDs, decongestants, steroids, combined pill", "Alcohol, smoking, salt, caffeine", "Activity and weight"] },
-        { heading: "Context", items: ["Diabetes, CKD, CVD, heart failure", "Pregnancy or planning", "Family history; self-reported family origin"] },
+        { heading: "Medicines & lifestyle", items: ["**NSAIDs**, decongestants, steroids, combined pill", "Alcohol, smoking, salt, caffeine", "Activity and weight"] },
+        { heading: "Context", items: ["Diabetes, CKD, CVD, heart failure", "**Pregnancy** or planning", "Family history; self-reported family origin"] },
       ] },
-      { title: "Measure", icon: "measure", kind: "list", note: "Clinic ≥140/90 → confirm with ABPM (or HBPM if ABPM unsuitable).", items: ["Seated, arm supported, correct cuff", "Both arms first time: if difference >15 mmHg, repeat and use the higher arm", "If second reading differs a lot, take a third; record the lower of the last two", "Postural BP if dizzy, diabetic or aged 80+"] },
+      { title: "Measure", icon: "measure", kind: "list", note: "Clinic **≥140/90** → confirm with **ABPM** (or HBPM if ABPM unsuitable).", items: ["Seated, arm supported, **correct cuff**", "Both arms first time: if difference **>15 mmHg**, repeat and use the **higher arm**", "If second reading differs a lot, take a third; record the **lower of the last two**", "**Postural BP** if dizzy, diabetic or aged 80+"] },
       { title: "Classify", icon: "classify", kind: "stageTable", stageLabel: "Blood pressure stages", stageCols: ["Stage", "Clinic", "ABPM/HBPM avg"], stages: [
         { label: "Normal", clinic: "<140/90", home: "<135/85", tone: "ok" },
         { label: "Stage 1", clinic: "140/90–159/99", home: "135/85–149/94", tone: "gold" },
         { label: "Stage 2", clinic: "160/100–179/119", home: "≥150/95", tone: "warn" },
         { label: "Severe", clinic: "≥180 systolic or ≥120 diastolic", home: "—", tone: "alert" },
       ] },
-      { title: "Same-day specialist referral", icon: "alert", kind: "list", alert: true, items: ["≥180/120 with retinal haemorrhage or papilloedema", "New confusion, chest pain, signs of heart failure or acute kidney injury", "Suspected phaeochromocytoma"] },
-      { title: "Check for organ damage", icon: "tests", kind: "list", items: ["Urine ACR + dipstick for haematuria", "U&E, eGFR", "HbA1c and lipids (QRISK)", "Fundoscopy", "12-lead ECG"] },
-      { title: "When to treat", icon: "target", kind: "list", items: ["Stage 2: offer treatment at any age", "Stage 1 and under 80: if target organ damage, CVD, renal disease, diabetes or QRISK ≥10%", "Always: lifestyle advice"] },
-      { title: "First step (without contraindications)", icon: "pill", kind: "whoDrug", note: "Family origin is self-reported. Confirm doses with BNF.", whoDrug: [
-        { who: "T2DM (any age/origin)", drug: "ACEi or ARB (ARB preferred if Black African/African-Caribbean origin)" },
-        { who: "No T2DM, under 55, not Black African/African-Caribbean", drug: "ACEi or ARB" },
-        { who: "No T2DM, 55+ or Black African/African-Caribbean origin", drug: "CCB" },
-        { who: "CKD with ACR >30, heart failure, pregnancy", drug: "Different pathway — check specific guidance" },
+      { title: "Same-day specialist referral", icon: "alert", kind: "list", alert: true, tone: "refer", items: ["**≥180/120** with **retinal haemorrhage** or **papilloedema**", "New **confusion**, **chest pain**, signs of **heart failure** or **acute kidney injury**", "Suspected **phaeochromocytoma**"] },
+      { title: "Check for organ damage", icon: "tests", kind: "list", tone: "check", items: ["**Urine ACR** + dipstick for **haematuria**", "**U&E, eGFR**", "**HbA1c** and **lipids** (QRISK)", "**Fundoscopy**", "**12-lead ECG**"] },
+      { title: "When to treat", icon: "target", kind: "list", tone: "do", items: ["**Stage 2**: offer treatment at **any age**", "**Stage 1** and **under 80**: if target organ damage, CVD, renal disease, diabetes or **QRISK ≥10%**", "Always: **lifestyle advice**"] },
+      { title: "First step (without contraindications)", icon: "pill", kind: "whoDrug", tone: "do", note: "Family origin is self-reported. **Confirm doses with BNF.**", whoDrug: [
+        { who: "T2DM (any age/origin)", drug: "**ACEi or ARB** (ARB preferred if Black African/African-Caribbean origin)" },
+        { who: "No T2DM, under 55, not Black African/African-Caribbean", drug: "**ACEi or ARB**" },
+        { who: "No T2DM, 55+ or Black African/African-Caribbean origin", drug: "**CCB**" },
+        { who: "CKD with ACR >30, heart failure, pregnancy", drug: "**Different pathway** — check specific guidance" },
       ] },
-      { title: "Targets", icon: "target", kind: "targetTable", targetCols: ["Age", "Clinic", "ABPM/HBPM"], targets: [
+      { title: "Targets", icon: "target", kind: "targetTable", tone: "check", targetCols: ["Age", "Clinic", "ABPM/HBPM"], targets: [
         { who: "Under 80", clinic: "<140/90", home: "<135/85" },
         { who: "80 and over", clinic: "<150/90", home: "<145/85" },
       ] },
@@ -73,27 +81,27 @@ export const gems: Gem[] = [
     reviewed: "Based on NICE NG28 and NG19",
     boxes: [
       { title: "Ask", icon: "ask", kind: "ask", ask: [
-        { heading: "Symptoms", items: ["Thirst, passing urine often", "Tiredness, blurred vision, weight loss", "Recurrent infections or slow healing", "Hypoglycaemia episodes if on insulin/sulfonylurea"] },
-        { heading: "Medicines & lifestyle", items: ["Current glucose-lowering medicines and adherence", "Steroids or antipsychotics", "Activity, weight, smoking, alcohol", "Driving if at risk of hypoglycaemia"] },
+        { heading: "Symptoms", items: ["Thirst, passing urine often", "Tiredness, blurred vision, weight loss", "Recurrent infections or slow healing", "**Hypoglycaemia** episodes if on insulin/sulfonylurea"] },
+        { heading: "Medicines & lifestyle", items: ["Current glucose-lowering medicines and adherence", "**Steroids** or **antipsychotics**", "Activity, weight, smoking, alcohol", "**Driving** if at risk of hypoglycaemia"] },
         { heading: "Context", items: ["CVD, heart failure, CKD", "Pregnancy or planning", "Foot and eye screening status", "Self-monitoring and sick-day knowledge"] },
       ] },
-      { title: "Measure", icon: "measure", kind: "list", note: "HbA1c reflects the last 2–3 months; it can mislead with anaemia, haemoglobin variants or recent transfusion.", items: ["HbA1c", "Weight, BMI and waist", "Blood pressure", "Feet: look, feel pulses, test sensation"] },
+      { title: "Measure", icon: "measure", kind: "list", note: "HbA1c reflects the last 2–3 months; it can **mislead** with anaemia, haemoglobin variants or recent transfusion.", items: ["**HbA1c**", "**Weight**, BMI and waist", "**Blood pressure**", "**Feet**: look, feel pulses, test sensation"] },
       { title: "Diagnose", icon: "classify", kind: "stageTable", stageLabel: "Diagnostic levels", stageCols: ["Test", "Diagnostic level", "No symptoms?"], stages: [
         { label: "HbA1c", clinic: "≥48 mmol/mol (6.5%)", home: "Repeat to confirm", tone: "warn" },
         { label: "Fasting glucose", clinic: "≥7.0 mmol/L", home: "Repeat to confirm", tone: "warn" },
         { label: "Random glucose", clinic: "≥11.1 mmol/L with symptoms", home: "Confirm with another test", tone: "warn" },
         { label: "Below these", clinic: "Not diagnostic", home: "Consider non-diabetic hyperglycaemia", tone: "ok" },
       ] },
-      { title: "Act the same day", icon: "alert", kind: "list", alert: true, items: ["Suspected DKA or HHS: vomiting, dehydration, drowsiness, ketones — same-day hospital", "New foot ulcer, infection or suspected Charcot — urgent foot protection team referral", "Symptomatic severe hyperglycaemia — do not wait for the annual review"] },
-      { title: "Checks at diagnosis and review", icon: "tests", kind: "list", items: ["Urine ACR and eGFR", "Lipids (QRISK)", "Foot check: skin, pulses, sensation, deformity", "Retinal screening referral (at diagnosis, then recall)", "Blood pressure"] },
-      { title: "When to start or step up", icon: "target", kind: "list", items: ["Offer metformin at diagnosis alongside lifestyle change", "Review HbA1c response and step up if above the individualised target", "Consider an SGLT2 inhibitor early with CVD, heart failure or CKD", "Always: structured education, diet, activity, smoking cessation"] },
-      { title: "First step (without contraindications)", icon: "pill", kind: "whoDrug", note: "Confirm doses, renal thresholds and interactions with the BNF before prescribing.", whoDrug: [
-        { who: "Most adults", drug: "Standard-release metformin, titrated gradually" },
-        { who: "CVD, heart failure or CKD", drug: "Add an SGLT2 inhibitor alongside metformin" },
-        { who: "eGFR below 30", drug: "Metformin not recommended — seek specialist advice" },
-        { who: "Pregnancy or planning", drug: "Different pathway (NICE NG3) — refer promptly" },
+      { title: "Act the same day", icon: "alert", kind: "list", alert: true, tone: "refer", items: ["Suspected **DKA or HHS**: vomiting, dehydration, drowsiness, ketones — **same-day hospital**", "New **foot ulcer**, infection or suspected **Charcot** — **urgent foot protection team referral**", "Symptomatic **severe hyperglycaemia** — do not wait for the annual review"] },
+      { title: "Checks at diagnosis and review", icon: "tests", kind: "list", tone: "check", items: ["**Urine ACR** and **eGFR**", "**Lipids** (QRISK)", "**Foot check**: skin, pulses, sensation, deformity", "**Retinal screening** referral (at diagnosis, then recall)", "**Blood pressure**"] },
+      { title: "When to start or step up", icon: "target", kind: "list", tone: "do", items: ["Offer **metformin** at diagnosis alongside lifestyle change", "Review **HbA1c** response and **step up** if above the individualised target", "Consider an **SGLT2 inhibitor** early with **CVD, heart failure or CKD**", "Always: **structured education**, diet, activity, smoking cessation"] },
+      { title: "First step (without contraindications)", icon: "pill", kind: "whoDrug", tone: "do", note: "**Confirm doses, renal thresholds and interactions** with the BNF before prescribing.", whoDrug: [
+        { who: "Most adults", drug: "Standard-release **metformin**, titrated gradually" },
+        { who: "CVD, heart failure or CKD", drug: "Add an **SGLT2 inhibitor** alongside metformin" },
+        { who: "eGFR below 30", drug: "Metformin **not recommended** — seek specialist advice" },
+        { who: "Pregnancy or planning", drug: "Different pathway (NICE NG3) — **refer promptly**" },
       ] },
-      { title: "HbA1c targets", icon: "target", kind: "targetTable", targetCols: ["Situation", "Target", "Note"], targets: [
+      { title: "HbA1c targets", icon: "target", kind: "targetTable", tone: "check", targetCols: ["Situation", "Target", "Note"], targets: [
         { who: "Lifestyle alone, or one drug not causing hypoglycaemia", clinic: "48 mmol/mol (6.5%)", home: "Relax if frail or limited life expectancy" },
         { who: "Drugs that can cause hypoglycaemia", clinic: "53 mmol/mol (7.0%)", home: "Individualise to the person" },
       ] },
@@ -113,12 +121,13 @@ export const gems: Gem[] = [
     topic: "lipids",
     governance: releasedGovernance("NICE NG238 (2023); NICE CG71; NICE TA385, TA694, TA733; NHS England AAC lipid summary", "2026-11-28"),
     boxes: [
-      { title: "Assess", icon: "ask", kind: "list", items: ["Full lipid profile with non-HDL; no fasting", "QRISK3 — not in T1DM, CKD, FH, age ≥85", "Exclude secondary causes: TSH, HbA1c, ALT, eGFR, ACR, alcohol"], source: "Based on NICE NG238 (risk assessment) · checked 28 Nov 2026" },
-      { title: "Primary prevention", icon: "target", kind: "list", items: ["QRISK3 ≥10%: offer atorvastatin 20 mg", "Below 10%: lifestyle first; statin if informed preference", "Share absolute risk and decide together"], source: "Based on NICE NG238 (primary prevention) · checked 28 Nov 2026" },
-      { title: "Secondary prevention", icon: "pill", kind: "list", items: ["Atorvastatin 80 mg", "Lower dose with interactions, side-effect risk or preference", "CKD: atorvastatin 20 mg first", "Targets: LDL ≤2.0 or non-HDL ≤2.6 mmol/L"], source: "Based on NICE NG238 and NHS England AAC lipid summary · checked 28 Nov 2026" },
-      { title: "Check at 2–3 months", icon: "tests", kind: "list", items: ["Non-HDL fall >40%", "ALT within 3 months and at 12 months", "Not achieved: check adherence and timing first"], source: "Based on NICE NG238 (monitoring) · checked 28 Nov 2026" },
-      { title: "Next steps", icon: "classify", kind: "list", items: ["Adherence, then statin dose", "Add ezetimibe (TA385)", "Statin-intolerant: bempedoic acid + ezetimibe (TA694)", "After CVD, LDL ≥2.6: inclisiran (TA733) or specialist"], source: "Based on NICE TA385, TA694, TA733 · checked 28 Nov 2026" },
-      { title: "Red flags", icon: "alert", kind: "list", alert: true, items: ["FH? TC >7.5 + family premature CHD", "Refer: TC >9.0 or non-HDL >7.5", "TG >20 (not alcohol/glycaemia): urgent referral", "TG 10–20: repeat fasting; check causes"], source: "Based on NICE NG238 and CG71 · checked 28 Nov 2026" },
+      { title: "Assess", icon: "ask", kind: "list", items: ["Full lipid profile with **non-HDL**; **no fasting**", "**QRISK3** — not in **T1DM, CKD, FH, age ≥85**", "Exclude **secondary causes**: TSH, HbA1c, ALT, eGFR, ACR, alcohol"], source: "Based on NICE NG238 (risk assessment) · checked 28 Nov 2026" },
+      { title: "Primary prevention", icon: "target", kind: "list", tone: "do", items: ["**QRISK3 ≥10%** → offer **atorvastatin 20 mg**", "**Below 10%** → **lifestyle first**", "Share **absolute risk**; decide together"],
+        detail: ["A statin can still be offered below 10% if, after discussing risks and benefits, the person wants one, or if QRISK3 may underestimate their risk (NICE NG238 1.6)."], source: "Based on NICE NG238 (primary prevention) · checked 28 Nov 2026" },
+      { title: "Secondary prevention", icon: "pill", kind: "list", tone: "do", visible: 4, items: ["**Atorvastatin 80 mg**", "**Lower dose** with interactions, side-effect risk or preference", "**CKD**: atorvastatin **20 mg** first", "Targets: **LDL ≤2.0** or **non-HDL ≤2.6 mmol/L**"], source: "Based on NICE NG238 and NHS England AAC lipid summary · checked 28 Nov 2026" },
+      { title: "Check at 2–3 months", icon: "tests", kind: "list", tone: "check", items: ["**Non-HDL fall >40%**", "**ALT** within **3 months** and at **12 months**", "Not achieved: check **adherence** and timing first"], source: "Based on NICE NG238 (monitoring) · checked 28 Nov 2026" },
+      { title: "Next steps", icon: "classify", kind: "list", tone: "do", items: ["**Adherence**, then statin dose", "Add **ezetimibe** (TA385)", "Statin-intolerant: **bempedoic acid + ezetimibe** (TA694)", "After CVD, **LDL ≥2.6**: **inclisiran** (TA733) or specialist"], source: "Based on NICE TA385, TA694, TA733 · checked 28 Nov 2026" },
+      { title: "Red flags", icon: "alert", kind: "list", alert: true, tone: "refer", items: ["**FH?** **TC >7.5** + family premature CHD", "**Refer**: **TC >9.0** or **non-HDL >7.5**", "**TG >20** (not alcohol/glycaemia): **urgent referral**", "**TG 10–20**: repeat fasting; check causes"], source: "Based on NICE NG238 and CG71 · checked 28 Nov 2026" },
     ],
     sources: [
       { label: "NICE NG238", url: "https://www.nice.org.uk/guidance/ng238" },
@@ -130,3 +139,35 @@ export const gems: Gem[] = [
   },
 ];
 export const getGem = (id: string) => gems.find((g) => g.id === id);
+
+// ---- Shared renderer rules ("skim first, tap for detail") ----
+
+/** A box's colour role: its tone, "refer" for alert boxes, otherwise neutral. */
+export const boxTone = (b: GemBox): GemTone | "neutral" => b.tone ?? (b.alert ? "refer" : "neutral");
+
+export const toneLegend: { tone: GemTone | "neutral"; label: string }[] = [
+  { tone: "neutral", label: "Assess" }, { tone: "do", label: "Do" }, { tone: "check", label: "Check" }, { tone: "refer", label: "Refer / red flag" },
+];
+
+/** Step-strip label derived from the box title (parenthetical qualifiers dropped). */
+export const stepLabel = (b: GemBox) => b.title.replace(/\s*\([^)]*\)\s*/g, " ").trim();
+
+const DEFAULT_VISIBLE = 3;
+const ASK_VISIBLE = 2;
+
+/** Bullets shown by default and those kept for the detail region. Refer boxes never hide a bullet. */
+export function splitItems(b: GemBox): { shown: string[]; more: string[] } {
+  const items = b.items ?? [];
+  const n = boxTone(b) === "refer" ? items.length : (b.visible ?? DEFAULT_VISIBLE);
+  return { shown: items.slice(0, n), more: items.slice(n) };
+}
+
+/** Ask columns: the first two prompts per heading by default, the rest in the detail region. */
+export function splitAsk(b: GemBox) {
+  return (b.ask ?? []).map((a) => ({ heading: a.heading, shown: a.items.slice(0, ASK_VISIBLE), more: a.items.slice(ASK_VISIBLE) }));
+}
+
+/** True when the box has anything for its collapsed "Show detail" region. */
+export function hasDetail(b: GemBox) {
+  return splitItems(b).more.length > 0 || splitAsk(b).some((a) => a.more.length > 0) || (b.detail?.length ?? 0) > 0 || Boolean(b.source);
+}
