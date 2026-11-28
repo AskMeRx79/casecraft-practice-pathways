@@ -26,7 +26,7 @@ export function decisionTeaching(caseId: string, d: Decision, selected: Decision
   let why = selected.feedback;
   let steps = d.steps ?? ["Review the information requested and the case-specific risks.", "Agree a person-centred plan within your scope, using the cited evidence.", "Document monitoring, follow-up and safety-netting appropriate to this case."];
   let alternative = "A verification discussion can help if it has a named owner, suitable urgency and a safe interim plan; it must not delay necessary care.";
-  let preferred = best ? `${best.text}. ${best.feedback}` : "Seek case-specific educator review; no preferred option is configured.";
+  let preferred = best ? `${best.text}. ${best.feedback.replace(/^\s*Correct[.:!]?\s*/i, "")}` : "Seek case-specific educator review; no preferred option is configured.";
   const reasons: Record<string, string> = {};
   if (caseId === "foundation" && d.id === "f1") {
     why = "Clinic BP 154/96 is raised, but this is a diagnosis decision, not yet a decision to start a medicine. Repeat with correct technique and confirm usual BP outside the clinic; treatment from clinic readings alone risks unnecessary BP lowering. Waiting six months leaves diagnosis and risk assessment unresolved.";
