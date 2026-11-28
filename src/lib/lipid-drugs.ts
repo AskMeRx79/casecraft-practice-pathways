@@ -14,7 +14,7 @@ import { draftGovernance, releasedGovernance, type Governance } from "./topics";
  * sit inside the draft Lipids topic, which is released separately in src/lib/topics.ts.
  */
 export type ReleaseSwitch = { status: "draft" } | { status: "approved"; on: string };
-export const LIPID_DOSES_RELEASE = { status: "draft" } as ReleaseSwitch;
+export const LIPID_DOSES_RELEASE = { status: "approved", on: "2026-11-28" } as ReleaseSwitch;
 
 /** Governance for dose/intensity content, following the release switch above (or an explicit one, for tests). */
 export const lipidDosesGovernance = (source: string, release: ReleaseSwitch = LIPID_DOSES_RELEASE): Governance =>
