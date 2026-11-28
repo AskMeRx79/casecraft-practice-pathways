@@ -192,12 +192,12 @@ describe("hypertension tree (NICE NG136 / NG203)", () => {
     expect(r.sources.length).toBeGreaterThan(0);
   });
 
-  it("every recommendation cites sources and carries draft governance; RAAS/diuretic cards check U&E and potassium", () => {
+  it("every recommendation cites sources and carries released governance; RAAS/diuretic cards check U&E and potassium", () => {
     for (const n of htnNodes) {
       if (n.kind !== "recommendation") continue;
       expect(n.sources.length, n.id).toBeGreaterThan(0);
       for (const s of n.sources) expect(s.url).toMatch(/^https:\/\//);
-      expect(n.governance).toMatchObject({ status: "draft", reviewedBy: "Pending clinical review" });
+      expect(n.governance).toMatchObject({ status: "approved", reviewedBy: "Released by clinical lead, 2026-11-28" });
       for (const k of ["source", "checked", "reviewedBy", "reviewDue"] as const) expect(n.governance![k].length, `${n.id} ${k}`).toBeGreaterThan(3);
     }
     for (const id of ["r-step1-raas", "r-step1-arb", "r-step2-ccb"]) expect((htnHelpers.getNode(id) as NavRecommendation).check).toMatch(/U&E.*potassium/);

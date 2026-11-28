@@ -1,4 +1,4 @@
-// Hypertension "Help me decide" pathway navigator (DRAFT — pending clinical review): NICE NG136 (and NG203 for
+// Hypertension "Help me decide" pathway navigator (released by the clinical lead, 28 Nov 2026): NICE NG136 (and NG203 for
 // CKD targets) as one question at a time, on the shared engine (src/lib/navigator.ts). Summarised in our own
 // words and linked, not copied; thresholds, steps and targets follow the existing hypertension content
 // (Gem "hypertension-assessment", src/lib/treatment-context.ts stepOne, decision teaching). Drug chips name
@@ -6,10 +6,16 @@
 // so every chip says "check BNF". Family origin is self-reported, never inferred. Registered, with its own
 // release switch, in src/lib/navigators.ts.
 import { clinicalSources } from "./treatment-context";
-import { draftGovernance } from "./topics";
+import { releaseGovernance, type ReleaseSwitch } from "./topics";
 import { treeHelpers, type NavDrugChip, type NavNode, type NavRecommendation, type NavSource, type NavTree } from "./navigator";
 
 export const HTN_NAVIGATOR_CHECKED = "2026-11-28";
+
+/**
+ * RELEASE SWITCH for this navigator (re-exported by src/lib/navigators.ts). Defined here so each
+ * recommendation's governance follows the same value as the navigator itself.
+ */
+export const HYPERTENSION_NAVIGATOR_RELEASE = { status: "approved", on: "2026-11-28" } as ReleaseSwitch;
 
 const src = (id: string, label: string, url: string): NavSource => ({ id, label, url });
 export const htnSources = {
@@ -48,7 +54,7 @@ const toStepUp = { label: "Not at target? Step up", to: "q-step" };
 
 type Rec = Omit<NavRecommendation, "kind" | "governance">;
 /** Every recommendation carries draft governance (source, checked, reviewedBy, reviewDue). */
-const rec = (r: Rec): NavRecommendation => ({ kind: "recommendation", ...r, governance: draftGovernance(r.sources.map((s) => s.label).join("; ")) });
+const rec = (r: Rec): NavRecommendation => ({ kind: "recommendation", ...r, governance: releaseGovernance(r.sources.map((s) => s.label).join("; "), HYPERTENSION_NAVIGATOR_RELEASE) });
 
 export const htnStages = [
   { id: "confirm", label: "Confirm diagnosis", entry: "q-clinic" },
