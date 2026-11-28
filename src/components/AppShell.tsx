@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Wifi, WifiOff, RefreshCw, FlaskConical, GraduationCap, MessagesSquare, Award, Target, Library, FileCheck2, Settings, Home, Pill } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { fmtDate } from "./kit";
@@ -22,7 +22,13 @@ const nav = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { state, online, syncing, update } = useApp();
-  const path = useRouterState({ select: (s) => s.location.pathname });
+  const routerPath = useRouterState({ select: (s) => s.location.pathname });
+  // The static build prerenders this shell once (at "/"), and React does not patch attribute
+  // mismatches on hydration. Compute route-dependent state only after mount so the active
+  // nav item and section styling always match the real page.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
+  const path = hydrated ? routerPath : "";
   const queued = state.events.filter((e) => !e.synced).length;
 
   return (
