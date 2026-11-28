@@ -2,6 +2,7 @@ import { CkdLearnPanel } from "@/components/CkdLearnPanel";
 import { LunchtimeQuiz } from '@/components/LunchtimeQuiz';
 import { LabRequestStudio } from '@/components/LabRequestStudio';
 import { TechniqueLessons } from "@/components/ClinicalTechniqueCard";
+import { KorotkoffTrainer } from "@/components/KorotkoffTrainer";
 import { clinicalSources } from "@/lib/treatment-context";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -52,6 +53,7 @@ function Learn() {
         <TabsContent value="studio">
           <h2 className="text-2xl font-bold">Physical Examination Studio</h2>
           <TechniqueLessons/>
+          <div className="max-w-3xl"><KorotkoffTrainer/></div>
         </TabsContent>
         <TabsContent value="lab"><LabRequestStudio/></TabsContent>
         <TabsContent value="lunch"><LunchtimeQuiz/></TabsContent>
