@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { AppProvider, loadSavedState, SEED_CLEANUP } from "@/lib/store";
 import { DRAFT_BADGE } from "@/lib/topics";
 import { KOROTKOFF_RELEASE, judge, korotkoffCases, korotkoffGovernance, korotkoffLinks, korotkoffSteps, nearest2, phaseAt, plan } from "@/lib/korotkoff";
-import { KorotkoffTrainer } from "@/components/KorotkoffTrainer";
+import { KorotkoffTrainer, korotkoffVisible } from "@/components/KorotkoffTrainer";
 
 const h = vi.hoisted(() => ({ saved: undefined as unknown }));
 vi.mock("@/lib/idb", () => ({ idbGet: async () => h.saved, idbSet: async () => undefined }));
@@ -52,20 +52,23 @@ describe("Korotkoff logic", () => {
   });
 });
 
-describe("Korotkoff trainer (draft gate)", () => {
+describe("Korotkoff trainer (released)", () => {
   afterEach(() => vi.useRealTimers());
-  it("is draft: hidden from learners", async () => {
-    expect(KOROTKOFF_RELEASE.status).toBe("draft");
+  it("is released: learners see it without a draft badge; the draft gate still works", async () => {
+    expect(KOROTKOFF_RELEASE).toEqual({ status: "approved", on: "2026-11-28" });
+    expect(korotkoffGovernance().status).toBe("approved");
+    expect(korotkoffVisible("learner", { status: "draft" })).toBe(false);
+    expect(korotkoffVisible("supervisor", { status: "draft" })).toBe(true);
+    expect(korotkoffGovernance({ status: "draft" }).status).toBe("draft");
     asRole("learner");
-    const r = render(<AppProvider><KorotkoffTrainer /></AppProvider>);
-    await act(async () => { await Promise.resolve(); });
-    expect(r.container.querySelector("[data-korotkoff]")).toBeNull();
-  });
-  it("educators: draft badge, simulated label; mark systolic and diastolic and get feedback", async () => {
-    asRole("supervisor");
     render(<AppProvider><KorotkoffTrainer /></AppProvider>);
     expect(await screen.findByRole("heading", { name: /hear the Korotkoff sounds/ })).toBeVisible();
-    expect(screen.getByText(DRAFT_BADGE)).toBeVisible();
+    expect(screen.queryByText(DRAFT_BADGE)).toBeNull();
+  });
+  it("learners: simulated label; mark systolic and diastolic and get feedback", async () => {
+    asRole("learner");
+    render(<AppProvider><KorotkoffTrainer /></AppProvider>);
+    expect(await screen.findByRole("heading", { name: /hear the Korotkoff sounds/ })).toBeVisible();
     expect(screen.getByText(/Simulated sound, generated in the app/)).toBeVisible();
     vi.useFakeTimers();
     fireEvent.click(screen.getByRole("button", { name: /Start deflating/ }));

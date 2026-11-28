@@ -12,7 +12,7 @@ import { DraftBadge } from "./Topics";
 import { Button } from "./ui/button";
 
 /** Visible to learners once released; always in the educator view (with the draft badge while draft). */
-export const korotkoffVisible = (role: Parameters<typeof isEducatorView>[0]) => KOROTKOFF_RELEASE.status === "approved" || isEducatorView(role);
+export const korotkoffVisible = (role: Parameters<typeof isEducatorView>[0], release = KOROTKOFF_RELEASE) => release.status === "approved" || isEducatorView(role);
 
 type Mode = "practise" | "show";
 type Plan = ReturnType<typeof plan>;
