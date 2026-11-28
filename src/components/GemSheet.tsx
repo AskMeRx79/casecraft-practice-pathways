@@ -14,7 +14,9 @@ import { cn } from "@/lib/utils";
 
 // Shared Quick Gem renderer, "skim first, tap for detail": a step strip, one card per box with
 // 2–3 bullets visible, an accessible collapsed detail region (remaining bullets, why & exceptions,
-// source), Expand all, and a print view with every region expanded (see styles.css).
+// source), Expand all, and a print view with every region expanded (see styles.css). Collapsed regions use an
+// inline display:none (not the hidden attribute, which Tailwind's preflight forces with a layered !important)
+// so the print stylesheet can override it.
 const toneCls = { ok: "bg-success-soft text-success-strong", gold: "bg-warning-soft text-navy", warn: "bg-warning text-navy", alert: "bg-destructive text-destructive-foreground" };
 const icons: Record<GemBox["icon"], LucideIcon> = { ask: MessageCircleQuestion, measure: Stethoscope, classify: Gauge, alert: AlertTriangle, tests: TestTube, target: Target, pill: Pill };
 type Tone = ReturnType<typeof boxTone>;
@@ -84,7 +86,7 @@ function Box({ b, n, open, onToggle }: { b: GemBox; n: number; open: boolean; on
           <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden />
           {open ? "Hide detail" : b.detail?.length ? "Why & exceptions" : "Show detail"}
         </button>
-        <div id={`gem-box-${n}-detail`} role="region" aria-label={`${b.title}: detail`} data-gem-detail hidden={!open} className="mt-1">
+        <div id={`gem-box-${n}-detail`} role="region" aria-label={`${b.title}: detail`} data-gem-detail data-open={open} style={open ? undefined : { display: "none" }} className="mt-1">
           <BoxDetail b={b} />
         </div>
       </>}

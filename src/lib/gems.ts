@@ -145,8 +145,8 @@ export const getGem = (id: string) => gems.find((g) => g.id === id);
 /** A box's colour role: its tone, "refer" for alert boxes, otherwise neutral. */
 export const boxTone = (b: GemBox): GemTone | "neutral" => b.tone ?? (b.alert ? "refer" : "neutral");
 
-export const toneLegend: { tone: GemTone; label: string }[] = [
-  { tone: "do", label: "Do" }, { tone: "check", label: "Check" }, { tone: "refer", label: "Refer / red flag" },
+export const toneLegend: { tone: GemTone | "neutral"; label: string }[] = [
+  { tone: "neutral", label: "Assess" }, { tone: "do", label: "Do" }, { tone: "check", label: "Check" }, { tone: "refer", label: "Refer / red flag" },
 ];
 
 /** Step-strip label derived from the box title (parenthetical qualifiers dropped). */
