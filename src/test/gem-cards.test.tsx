@@ -68,7 +68,7 @@ describe("Gem tones and detail rules", () => {
 });
 
 describe("Gem sheet", () => {
-  // GemSheet defaults to the learner view, where the draft "Drugs & doses" card is held back.
+  // GemSheet defaults to the learner view, which shows only released cards (all of Lipids, Lifestyle included).
   const lipids = { ...getGem("lipids-on-one-screen")! };
   lipids.boxes = lipids.boxes.filter((b) => partVisible(b, "learner"));
 
@@ -94,8 +94,12 @@ describe("Gem sheet", () => {
     const primary = document.getElementById("gem-box-2-detail")!;
     expect(primary).toHaveAttribute("aria-label", "Primary prevention: detail");
     expect(primary).not.toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Why & exceptions" }));
+    // Primary prevention and the released Lifestyle card both have a "Why & exceptions" toggle: open the first.
+    const whyToggles = screen.getAllByRole("button", { name: "Why & exceptions" });
+    expect(whyToggles.map((t) => t.getAttribute("aria-controls"))).toEqual(["gem-box-2-detail", "gem-box-3-detail"]);
+    fireEvent.click(whyToggles[0]!);
     expect(primary).toBeVisible();
+    expect(document.getElementById("gem-box-3-detail")).not.toBeVisible();
     expect(screen.getByText(/still be offered below 10%/)).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Expand all" }));
     for (const r of document.querySelectorAll("[data-gem-detail]")) expect(r).toBeVisible();

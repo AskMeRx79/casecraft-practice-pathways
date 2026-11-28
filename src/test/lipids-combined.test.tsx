@@ -34,9 +34,9 @@ const asRole = (role: "learner" | "supervisor") => { h.saved = loadSavedState({ 
 const open = (C: () => React.ReactElement) => render(<AppProvider><C /></AppProvider>);
 const gem = getGem("lipids-on-one-screen")!;
 const dosesBox = gem.boxes.find((b) => b.title === "Drugs & doses")!;
-// The Lifestyle card is held back by its own (draft) release switch: see lipid-lifestyle.test.tsx.
-const lifestyleBox = gem.boxes.find((b) => b.title === "Lifestyle")!;
-const learnerBoxes = gem.boxes.length - 1;
+// The Lifestyle card has its own release switch (released 28 Nov 2026): see lipid-lifestyle.test.tsx.
+// Every card of the Gem is now released, so learners see all of them.
+const learnerBoxes = gem.boxes.length;
 beforeEach(() => { h.saved = undefined; });
 
 describe("Lipids Gem: Drugs & doses card behind a content-level release gate", () => {
@@ -55,8 +55,8 @@ describe("Lipids Gem: Drugs & doses card behind a content-level release gate", (
     const draftBox = { ...dosesBox, governance: lipidDosesGovernance("NICE NG238", { status: "draft" }) };
     expect(partVisible(draftBox, "learner")).toBe(false);
     expect(partIsDraft(draftBox)).toBe(true);
-    // The rest of the released Gem is unaffected.
-    for (const b of gem.boxes.filter((x) => x !== dosesBox && x !== lifestyleBox)) expect(partVisible(b, "learner"), b.title).toBe(true);
+    // The rest of the released Gem (Lifestyle included) is unaffected.
+    for (const b of gem.boxes.filter((x) => x !== dosesBox)) expect(partVisible(b, "learner"), b.title).toBe(true);
   });
 
   it("releases the card to learners when the switch value is approved (via the governance helper)", () => {
@@ -96,8 +96,8 @@ describe("Lipids Gem: Drugs & doses card behind a content-level release gate", (
     const card = screen.getByRole("heading", { name: /Drugs & doses/ }).closest("[data-gem-tone]") as HTMLElement;
     expect(card).toHaveAttribute("data-gem-tone", "do");
     expect(within(card).queryByText(DRAFT_BADGE)).toBeNull();
-    // Only the draft Lifestyle card carries a badge.
-    expect([...container.querySelectorAll("[data-draft-badge]")].map((b) => b.closest("[data-gem-tone]")?.querySelector("h2")?.textContent)).toEqual(["3Lifestyle"]);
+    // Every card, including Lifestyle, is released: no draft badge anywhere on the sheet.
+    expect(container.querySelector("[data-draft-badge]")).toBeNull();
     expect([...card.querySelectorAll("[data-bnf-chip]")].map((a) => a.textContent)).toEqual(["Atorvastatin 20 mgBNF", "Atorvastatin 80 mgBNF", "Ezetimibe 10 mgBNF", "Bempedoic acid 180 mg + ezetimibe 10 mgBNF"]);
     for (const a of card.querySelectorAll("[data-bnf-chip]")) { expect(a.getAttribute("href")).toMatch(/^https:\/\/bnf\.nice\.org\.uk\/drugs\//); expect(a).toHaveAttribute("target", "_blank"); }
     const toggle = within(card).getByRole("button", { name: "Statin intensity guide" });
@@ -125,7 +125,9 @@ describe("Help me decide (Lipids pathway navigator)", () => {
     const lipids = card(s.container);
     expect(lipids).toHaveAttribute("data-coming-soon");
     expect(lipids.textContent).toMatch(/Coming soon.*Quick Gem available/);
-    expect(s.container.textContent).not.toMatch(/Help me decide/);
+    expect(lipids.textContent).not.toMatch(/Help me decide/);
+    // The only Help me decide learners see is Hypertension's (released 28 Nov 2026).
+    expect(screen.getAllByRole("link", { name: "Help me decide" }).map((a) => a.getAttribute("href"))).toEqual(["/practicelab/hypertension/help-me-decide"]);
     s.unmount();
     const p = open(HelpMeDecidePage);
     expect(await screen.findByRole("heading", { name: "This topic is not available yet" })).toBeVisible();
@@ -138,7 +140,7 @@ describe("Help me decide (Lipids pathway navigator)", () => {
     const s = open(() => <SpecialtyPage s={getSpecialty("cardiovascular")!} />);
     await screen.findByRole("list", { name: "Cardiovascular topics" });
     expect(within(card(s.container)).getByRole("link", { name: "Help me decide" })).toHaveAttribute("href", "/practicelab/lipids/help-me-decide");
-    // Hypertension's (draft) navigator also shows in the educator view: one button per topic with a navigator.
+    // Hypertension's (released) navigator also shows in the educator view: one button per topic with a navigator.
     expect(screen.getAllByRole("link", { name: "Help me decide" }).map((a) => a.getAttribute("href"))).toEqual(["/practicelab/hypertension/help-me-decide", "/practicelab/lipids/help-me-decide"]);
     s.unmount();
     open(LipidsPage);

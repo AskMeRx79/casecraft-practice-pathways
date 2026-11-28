@@ -11,15 +11,17 @@ vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (options: Record<string, unknown>) => ({ options }),
 }));
 
-import { DRAFT_BADGE, getTopic, releaseGovernance } from "@/lib/topics";
+import { DRAFT_BADGE, getTopic, PENDING_REVIEW, releaseGovernance } from "@/lib/topics";
 import { HYPERTENSION_NAVIGATOR_RELEASE, LIPIDS_NAVIGATOR_RELEASE, navigatorFor, navigatorIsDraft, navigators, navigatorVisible, visibleNavigator } from "@/lib/navigators";
 import { treeProblems, type NavRecommendation } from "@/lib/navigator";
 import { HTN_LIFESTYLE_LINE, htnHelpers, htnNodes, hypertensionTree } from "@/lib/hypertension-navigator";
 import { lipidTree } from "@/lib/lipid-navigator";
+import { lipidLifestyleLine } from "@/lib/lipid-lifestyle";
 import { getSpecialty, specialties, topicNavigator } from "@/lib/specialties";
 import { AppProvider, loadSavedState, SEED_CLEANUP } from "@/lib/store";
 import { SpecialtyPage } from "@/components/Specialties";
 import { Academy } from "@/components/Academy";
+import { HelpMeDecide } from "@/components/navigator/HelpMeDecide";
 import { Route as HtnHelpRoute } from "@/routes/practicelab.hypertension.help-me-decide";
 import { Route as LipidsHelpRoute } from "@/routes/practicelab.lipids.help-me-decide";
 
@@ -35,13 +37,16 @@ const endOf = (answers: string[], start?: string) => htnHelpers.getNode(htnHelpe
 const chipIds = (r: NavRecommendation) => (r.drugs ?? []).map((d) => d.id);
 
 describe("navigator registry and generic gating", () => {
-  it("registers one navigator per topic with its own draft release switch and governance", () => {
+  it("registers one navigator per topic with its own release switch and governance (Lipids draft, Hypertension released)", () => {
     expect(navigators.map((n) => [n.topic, n.path])).toEqual([["lipids", "/practicelab/lipids/help-me-decide"], ["hypertension", "/practicelab/hypertension/help-me-decide"]]);
     expect(LIPIDS_NAVIGATOR_RELEASE).toEqual({ status: "draft" });
-    expect(HYPERTENSION_NAVIGATOR_RELEASE).toEqual({ status: "draft" });
+    expect(HYPERTENSION_NAVIGATOR_RELEASE).toEqual({ status: "approved", on: "2026-11-28" });
+    expect(lipids.governance).toMatchObject({ status: "draft", reviewedBy: PENDING_REVIEW });
+    expect(htn.governance).toMatchObject({ status: "approved", reviewedBy: "Released by clinical lead, 2026-11-28" });
+    expect(navigatorIsDraft(lipids)).toBe(true);
+    expect(navigatorIsDraft(htn)).toBe(false);
     for (const n of navigators) {
       for (const k of ["source", "checked", "reviewedBy", "reviewDue"] as const) expect(n.governance[k].length, `${n.topic} ${k}`).toBeGreaterThan(3);
-      expect(navigatorIsDraft(n)).toBe(true);
       expect(treeProblems(n.tree), n.topic).toEqual([]);
       expect(routeTreeSrc).toContain(`'${n.path}'`);
     }
@@ -55,36 +60,45 @@ describe("navigator registry and generic gating", () => {
     expect(navigatorVisible({ ...lipids, governance: releaseGovernance("x", { status: "approved", on: "2027-01-01" }) }, "learner")).toBe(false);
   });
 
-  it("Hypertension navigator: hidden for learners although Hypertension is live; visible for educators; released by its switch", () => {
+  it("Hypertension navigator: released (live topic + approved switch), so visible for learners and educators with no draft state", () => {
     expect(getTopic("hypertension").status).toBe("live");
-    expect(navigatorVisible(htn, "learner")).toBe(false);
-    expect(visibleNavigator("hypertension", "learner")).toBeUndefined();
+    expect(navigatorVisible(htn, "learner")).toBe(true);
+    expect(navigatorVisible(htn, "supervisor")).toBe(true);
+    expect(visibleNavigator("hypertension", "learner")).toBe(htn);
     expect(visibleNavigator("hypertension", "supervisor")).toBe(htn);
-    const released = { ...htn, governance: releaseGovernance(htn.governance.source, { status: "approved", on: "2027-01-01" }) };
-    expect(navigatorVisible(released, "learner")).toBe(true);
-    expect(navigatorIsDraft(released)).toBe(false);
+    expect(navigatorIsDraft(htn)).toBe(false);
+  });
+
+  it("the navigator gate still works: a draft switch on a live topic hides it from learners and keeps it for educators as draft", () => {
+    const draft = { ...htn, governance: releaseGovernance(htn.governance.source, { status: "draft" }) };
+    expect(draft.governance).toMatchObject({ status: "draft", reviewedBy: PENDING_REVIEW });
+    expect(navigatorVisible(draft, "learner")).toBe(false);
+    expect(navigatorVisible(draft, "supervisor")).toBe(true);
+    expect(navigatorIsDraft(draft)).toBe(true);
   });
 
   it("topic cards offer Help me decide only when that topic's navigator is visible", () => {
     const cv = getSpecialty("cardiovascular")!;
     const t = (id: string) => cv.topics.find((x) => x.id === id)!;
-    expect(topicNavigator(t("hypertension"), "learner")).toBeUndefined();
+    expect(topicNavigator(t("hypertension"), "learner")?.topic).toBe("hypertension");
     expect(topicNavigator(t("lipids"), "learner")).toBeUndefined();
     expect(topicNavigator(t("hypertension"), "supervisor")?.topic).toBe("hypertension");
     expect(topicNavigator(t("lipids"), "supervisor")?.topic).toBe("lipids");
     for (const s of specialties) for (const x of s.topics.filter((y) => !y.topic)) expect(topicNavigator(x, "supervisor")).toBeUndefined();
   });
 
-  it("learners: no Help me decide on the Cardiovascular topic cards or the Hypertension header", async () => {
+  it("learners: Help me decide on the Hypertension topic card and header only (not on Lipids)", async () => {
     asRole("learner");
     const s = open(() => <SpecialtyPage s={getSpecialty("cardiovascular")!} />);
     await screen.findByRole("list", { name: "Cardiovascular topics" });
-    expect(s.container.querySelector("[data-topic-card='hypertension']")).not.toBeNull();
-    expect(s.container.textContent).not.toMatch(/Help me decide/);
+    const card = s.container.querySelector("[data-topic-card='hypertension']") as HTMLElement;
+    expect(within(card).getByRole("link", { name: "Help me decide" })).toHaveAttribute("href", "/practicelab/hypertension/help-me-decide");
+    expect(screen.getAllByRole("link", { name: "Help me decide" }).map((x) => x.getAttribute("href"))).toEqual(["/practicelab/hypertension/help-me-decide"]);
+    expect((s.container.querySelector("[data-topic-card='lipids']") as HTMLElement).textContent).not.toMatch(/Help me decide/);
     s.unmount();
-    const a = open(() => <Academy />);
-    await screen.findByRole("heading", { name: "Hypertension Prescribing Academy" });
-    expect(a.container.textContent).not.toMatch(/Help me decide/);
+    open(() => <Academy />);
+    const header = (await screen.findByRole("heading", { name: "Hypertension Prescribing Academy" })).closest("header")!;
+    expect(within(header).getByRole("link", { name: "Help me decide" })).toHaveAttribute("href", "/practicelab/hypertension/help-me-decide");
   });
 
   it("educators: the Hypertension card and list header link to its navigator", async () => {
@@ -216,18 +230,31 @@ describe("Help me decide pages", () => {
   const HtnPage = page(HtnHelpRoute);
   const LipidsPage = page(LipidsHelpRoute);
 
-  it("learners: the hypertension navigator page is not available", async () => {
+  it("learners: the hypertension navigator page works, with no draft badge (60 y, no diabetes → CCB)", async () => {
     asRole("learner");
     const p = open(HtnPage);
-    expect(await screen.findByRole("heading", { name: "This page is not available yet" })).toBeVisible();
-    expect(p.container.textContent).not.toMatch(/ABPM|Help me decide/);
+    expect(await screen.findByRole("heading", { level: 1, name: "Help me decide" })).toBeVisible();
+    expect(screen.queryByText(DRAFT_BADGE)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Step 1/ }));
+    fireEvent.click(screen.getByRole("button", { name: "No" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+    expect(screen.getByRole("heading", { level: 2, name: /calcium-channel blocker/ })).toBeVisible();
+    expect(screen.getByRole("link", { name: /Amlodipine \(CCB\): BNF page/ })).toHaveAttribute("href", "https://bnf.nice.org.uk/drugs/amlodipine/");
+    expect(p.container.querySelector("[data-draft-badge]")).toBeNull();
   });
 
-  it("educators: walk the hypertension navigator to a CCB with draft badge, BNF chips and trail", async () => {
+  it("learners: the Lipids navigator page is still not available (draft topic and switch)", async () => {
+    asRole("learner");
+    const p = open(LipidsPage);
+    expect(await screen.findByRole("heading", { name: "This topic is not available yet" })).toBeVisible();
+    expect(p.container.textContent).not.toMatch(/statin|Help me decide/i);
+  });
+
+  it("educators: walk the hypertension navigator to a CCB without a draft badge, with BNF chips and trail", async () => {
     asRole("supervisor");
     open(HtnPage);
     expect(await screen.findByRole("heading", { level: 1, name: "Help me decide" })).toBeVisible();
-    expect(screen.getAllByText(DRAFT_BADGE).length).toBeGreaterThan(0);
+    expect(screen.queryByText(DRAFT_BADGE)).toBeNull();
     expect(within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole("link", { name: "Hypertension" })).toHaveAttribute("href", "/practicelab/hypertension");
     expect(screen.getByRole("heading", { name: "What is the clinic blood pressure?" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: /Step 1/ }));
@@ -255,7 +282,7 @@ describe("Help me decide pages", () => {
     expect(screen.getByRole("heading", { name: "What is the clinic blood pressure?" })).toBeVisible();
   });
 
-  it("educators: Lipids primary prevention shows the draft lifestyle line from the Gem wording", async () => {
+  it("educators: Lipids primary prevention shows the released lifestyle line from the Gem wording (navigator itself draft)", async () => {
     asRole("supervisor");
     open(LipidsPage);
     await screen.findByRole("heading", { name: "Established cardiovascular disease?" });
@@ -263,9 +290,39 @@ describe("Help me decide pages", () => {
     fireEvent.click(screen.getByRole("button", { name: /10% or more/ }));
     const line = document.querySelector("[data-nav-lifestyle]") as HTMLElement;
     expect(line.textContent).toMatch(/Lifestyle for everyone: stop smoking, cardioprotective diet, 150 min\/week activity, alcohol ≤14 units\/week \(NICE NG238/);
-    expect(within(line).getByText(DRAFT_BADGE)).toBeVisible();
+    expect(within(line).queryByText(DRAFT_BADGE)).toBeNull();
+    // The Lipids navigator itself is still draft: its header carries the badge.
+    const header = screen.getByRole("heading", { level: 1, name: "Help me decide" }).closest("header")!;
+    expect(within(header).getByText(DRAFT_BADGE)).toBeVisible();
+
     fireEvent.click(screen.getByRole("button", { name: /Back/ }));
     fireEvent.click(screen.getByRole("button", { name: /Below 10%/ }));
     expect(document.querySelector("[data-nav-lifestyle]")).not.toBeNull();
+  });
+  it("the lifestyle-line gate still works: a draft line is hidden for learners and badged for educators", async () => {
+    const draftLine = lipidLifestyleLine({ status: "draft" });
+    expect(draftLine.governance).toMatchObject({ status: "draft", reviewedBy: PENDING_REVIEW });
+    // A released navigator on a live topic whose stage 2 card carries a draft lifestyle line.
+    const tree = { ...hypertensionTree, nodes: hypertensionTree.nodes.map((x) => (x.kind === "recommendation" && x.id === "r-stage2" ? { ...x, lifestyle: draftLine } : x)) };
+    const nav = { ...htn, tree };
+    const walk = async () => {
+      await screen.findByRole("heading", { name: "What is the clinic blood pressure?" });
+      fireEvent.click(screen.getByRole("button", { name: /140\/90 to 179\/119/ }));
+      fireEvent.click(screen.getByRole("button", { name: /Next: stage/ }));
+      fireEvent.click(screen.getByRole("button", { name: /150\/95 or higher/ }));
+      expect(screen.getByRole("heading", { level: 2, name: /Stage 2/ })).toBeVisible();
+    };
+    asRole("learner");
+    const l = open(() => <HelpMeDecide navigator={nav} />);
+    await walk();
+    expect(document.querySelector("[data-nav-lifestyle]")).toBeNull();
+    expect(screen.queryByText(DRAFT_BADGE)).toBeNull();
+    l.unmount();
+    asRole("supervisor");
+    open(() => <HelpMeDecide navigator={nav} />);
+    await walk();
+    const line = document.querySelector("[data-nav-lifestyle]") as HTMLElement;
+    expect(line.textContent).toMatch(/Lifestyle for everyone: stop smoking/);
+    expect(within(line).getByText(DRAFT_BADGE)).toBeVisible();
   });
 });

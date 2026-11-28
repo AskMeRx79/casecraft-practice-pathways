@@ -15,7 +15,7 @@ import { isDraftTopic, partIsDraft, partVisible, releaseGovernance, topicVisible
  * `{ status: "approved", on: "YYYY-MM-DD" }` (the sign-off date).
  */
 export const LIPIDS_NAVIGATOR_RELEASE = { status: "draft" } as ReleaseSwitch;
-export const HYPERTENSION_NAVIGATOR_RELEASE = { status: "draft" } as ReleaseSwitch;
+export const HYPERTENSION_NAVIGATOR_RELEASE = { status: "approved", on: "2026-11-28" } as ReleaseSwitch;
 
 export interface Navigator {
   topic: TopicId;
