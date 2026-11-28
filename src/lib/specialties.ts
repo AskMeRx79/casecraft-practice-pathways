@@ -9,6 +9,7 @@ import type { PathwayCase, RoleId } from "./data";
 import { getGem, type Gem } from "./gems";
 import { coreCasesFor, topicCases, caseStatus, nextCaseId, safelyCompletedIds, type CaseStatus } from "./case-list";
 import { isDraftTopic, isEducatorView, itemVisible, topicVisible, type TopicId } from "./topics";
+import { visibleNavigator, type Navigator } from "./navigators";
 
 export type SpecialtyId = "cardiovascular" | "endocrinology" | "renal";
 
@@ -23,8 +24,6 @@ export interface SpecialtyTopic {
   topic?: TopicId;
   /** Quick Gem for this topic, surfaced on the card when the viewer may see it. */
   gemId?: string;
-  /** Has a "Help me decide" pathway navigator, shown on the card only while the topic is openable. */
-  helpMeDecide?: boolean;
 }
 
 export interface Specialty {
@@ -41,7 +40,7 @@ export const specialties: Specialty[] = [
     id: "cardiovascular", name: "Cardiovascular", blurb: "Blood pressure, cholesterol and heart failure in primary care.", icon: HeartPulse, color: "blue",
     topics: [
       { id: "hypertension", name: "Hypertension", focus: "Diagnose, start and step up treatment, monitor and escalate.", icon: Gauge, topic: "hypertension", gemId: "hypertension-assessment" },
-      { id: "lipids", name: "Lipids", focus: "Assess CVD risk, start a statin, check response and escalate.", icon: Droplet, topic: "lipids", gemId: "lipids-on-one-screen", helpMeDecide: true },
+      { id: "lipids", name: "Lipids", focus: "Assess CVD risk, start a statin, check response and escalate.", icon: Droplet, topic: "lipids", gemId: "lipids-on-one-screen" },
       { id: "heart-failure", name: "Heart failure", focus: "Diagnosis, the four pillars and safe titration.", icon: Heart },
     ],
   },
@@ -74,6 +73,9 @@ export function topicGem(t: SpecialtyTopic, role: RoleId): Gem | undefined {
   const g = t.gemId ? getGem(t.gemId) : undefined;
   return g && itemVisible(g, role) ? g : undefined;
 }
+
+/** The topic's "Help me decide" navigator, shown on an openable topic card only when the viewer may see it. */
+export const topicNavigator = (t: SpecialtyTopic, role: RoleId): Navigator | undefined => (topicOpen(t, role) ? visibleNavigator(t.topic, role) : undefined);
 
 export const openTopics = (s: Specialty, role: RoleId) => s.topics.filter((t) => topicOpen(t, role));
 export const specialtyOpen = (s: Specialty, role: RoleId) => openTopics(s, role).length > 0;

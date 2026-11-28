@@ -1,9 +1,13 @@
 // Lipids "Help me decide" pathway navigator (DRAFT — pending clinical review): the lipid pathway as one question
-// at a time. Pure data and functions; the renderer only walks this tree. Wording is summarised in our
-// own words from NICE NG238 and the NHS England lipid summary, which are linked, not copied.
-import { lipidReferences, type LipidDrugId, type LipidReference } from "./lipid-drugs";
+// at a time. Pure data on the shared engine (src/lib/navigator.ts); the shared renderer only walks this tree.
+// Wording is summarised in our own words from NICE NG238 and the NHS England lipid summary, which are linked,
+// not copied. Registered with its release switch in src/lib/navigators.ts.
+import { doseLabel, getLipidDrug, lipidReferences, type LipidDrugId, type LipidReference } from "./lipid-drugs";
+import { lipidLifestyleLine } from "./lipid-lifestyle";
+import { treeHelpers, type NavDrugChip, type NavQuestion, type NavRecommendation as BaseRecommendation, type NavTree } from "./navigator";
 
 export type StageId = "assess" | "prevention" | "dose" | "check" | "target" | "escalate";
+export type { NavQuestion };
 
 export const stages: { id: StageId; label: string; /** Question a learner can start from directly (e.g. a 3-month review). */ entry?: string }[] = [
   { id: "assess", label: "Assess", entry: "q-cvd" },
@@ -14,26 +18,21 @@ export const stages: { id: StageId; label: string; /** Question a learner can st
   { id: "escalate", label: "Escalate", entry: "q-escalate" },
 ];
 
-export interface NavAnswer { id: string; label: string; hint?: string; next: string }
-export interface NavQuestion { kind: "question"; id: string; stage: StageId; prompt: string; help?: string; answers: NavAnswer[] }
-export interface NavRecommendation {
-  kind: "recommendation"; id: string; stage: StageId;
-  /** The action, with **bold** emphasis. */
-  action: string;
+/** A lipid recommendation: the shared shape plus the statin/ezetimibe dose its BNF chip is built from. */
+export interface NavRecommendation extends BaseRecommendation {
   dose?: { drug: LipidDrugId; mg: number; label?: string };
-  check: string;
-  why: string[];
   sources: LipidReference[];
-  /** Where to continue after this recommendation (e.g. the 3-month check). */
-  next?: { label: string; to: string };
 }
 export type NavNode = NavQuestion | NavRecommendation;
+type LipidRec = Omit<NavRecommendation, "drugs">;
 
 const { ng238, nhseSummary, statinIntolerance, optimisation } = lipidReferences;
 const toCheck = { label: "Next: check at 3 months", to: "q-check" };
 const CHECK_3M = "**Full lipid profile** (non-HDL, mmol/L) and **ALT** at **2–3 months**; ALT again at **12 months**.";
 
-export const navNodes: NavNode[] = [
+const lifestyle = lipidLifestyleLine();
+
+const rawNodes: (NavQuestion | LipidRec)[] = [
   { kind: "question", id: "q-cvd", stage: "assess", prompt: "Established cardiovascular disease?", help: "Previous MI, angina, stroke or TIA, or peripheral arterial disease.",
     answers: [{ id: "yes", label: "Yes", next: "q-secondary" }, { id: "no", label: "No", next: "q-qrisk" }] },
   { kind: "question", id: "q-qrisk", stage: "prevention", prompt: "What is the QRISK3 10-year risk?", help: "QRISK3 is not valid in type 1 diabetes, CKD (eGFR <60 mL/min/1.73 m² or ACR >3 mg/mmol), FH or age ≥85 years.",
@@ -43,9 +42,9 @@ export const navNodes: NavNode[] = [
   { kind: "question", id: "q-secondary", stage: "prevention", prompt: "Anything that changes the starting dose?",
     answers: [{ id: "none", label: "None of these", next: "r-secondary" }, { id: "ckd", label: "CKD", hint: "eGFR <60 mL/min/1.73 m² or ACR >3 mg/mmol", next: "r-ckd" }, { id: "lower", label: "Interacting medicines or high side-effect risk", next: "r-secondary-lower" }] },
 
-  { kind: "recommendation", id: "r-primary", stage: "dose", action: "Offer **atorvastatin 20 mg** once daily after a shared decision.", dose: { drug: "atorvastatin", mg: 20 }, check: CHECK_3M,
+  { kind: "recommendation", id: "r-primary", stage: "dose", action: "Offer **atorvastatin 20 mg** once daily after a shared decision.", dose: { drug: "atorvastatin", mg: 20 }, check: CHECK_3M, lifestyle,
     why: ["QRISK3 ≥10% is the NICE threshold to offer a statin for primary prevention.", "Discuss absolute risk, lifestyle and preferences first."], sources: [ng238, nhseSummary], next: toCheck },
-  { kind: "recommendation", id: "r-lifestyle", stage: "dose", action: "**Lifestyle first**; a statin is still an option if the person wants one.", check: "Reassess **QRISK3** at least every **5 years**, or sooner if risk factors change.",
+  { kind: "recommendation", id: "r-lifestyle", stage: "dose", action: "**Lifestyle first**; a statin is still an option if the person wants one.", check: "Reassess **QRISK3** at least every **5 years**, or sooner if risk factors change.", lifestyle,
     why: ["Below 10%, NICE recommends lifestyle advice first.", "A statin can still be offered if, after discussing benefits and risks, the person wants one, or if QRISK3 may underestimate risk."], sources: [ng238] },
   { kind: "recommendation", id: "r-t1dm", stage: "dose", action: "Offer **atorvastatin 20 mg** if aged over 40, diabetes for over 10 years, nephropathy or other CVD risk factors.", dose: { drug: "atorvastatin", mg: 20 }, check: CHECK_3M,
     why: ["QRISK3 is not validated in type 1 diabetes.", "Exact eligibility wording pending clinical review against NICE NG238."], sources: [ng238], next: toCheck },
@@ -78,29 +77,27 @@ export const navNodes: NavNode[] = [
     why: ["Next step when maximum tolerated statin is not enough (NICE TA385).", "Statin-intolerant: bempedoic acid with ezetimibe (TA694)."], sources: [ng238, nhseSummary, optimisation] },
 ];
 
-export const navNodeMap = Object.fromEntries(navNodes.map((n) => [n.id, n])) as Record<string, NavNode>;
+/** The BNF chip for a lipid dose (same text and id as the dose chips elsewhere in Lipids). */
+const chipFor = (d: NonNullable<NavRecommendation["dose"]>): NavDrugChip => ({ id: d.drug, text: d.label ?? doseLabel(d.drug, d.mg), href: getLipidDrug(d.drug).bnfUrl });
+
+export const navNodes: NavNode[] = rawNodes.map((n) => (n.kind === "recommendation" && n.dose ? { ...n, drugs: [chipFor(n.dose)] } : n) as NavNode);
+
 export const START = "q-cvd";
+
+export const lipidTree: NavTree = {
+  id: "lipids", start: START, stages, nodes: navNodes,
+  mapHint: "Already on a statin? Tap “Check at 3 months”.",
+  officialVisuals: [
+    { label: "NHS England lipid management summary", url: lipidReferences.nhseSummary.url },
+    { label: "AAC pathway (v7)", url: lipidReferences.aacPathway.url },
+    { label: "Statin intolerance pathway", url: lipidReferences.statinIntolerance.url },
+  ],
+};
+
+const helpers = treeHelpers(lipidTree);
+export const navNodeMap = helpers.map as Record<string, NavNode>;
 export const getNode = (id: string) => navNodeMap[id];
-
 /** Walk the tree from a start node through a list of answer ids; returns the visited node ids. */
-export function walk(answers: string[], start = START): string[] {
-  const path = [start];
-  for (const a of answers) {
-    const n = getNode(path[path.length - 1]!);
-    if (n?.kind !== "question") throw new Error(`No question at ${path[path.length - 1]}`);
-    const next = n.answers.find((x) => x.id === a);
-    if (!next) throw new Error(`No answer ${a} at ${n.id}`);
-    path.push(next.next);
-  }
-  return path;
-}
-
-/**
- * Where tapping a map stage goes: back to the last visited node in that stage, otherwise that stage's
- * own entry question (a fresh start there), otherwise nowhere (stage not reached yet).
- */
-export function jumpTo(history: string[], stage: StageId): string[] | undefined {
-  for (let i = history.length - 1; i >= 0; i--) if (getNode(history[i]!)?.stage === stage) return history.slice(0, i + 1);
-  const entry = stages.find((s) => s.id === stage)?.entry;
-  return entry ? [entry] : undefined;
-}
+export const walk = (answers: string[], start = START): string[] => helpers.walk(answers, start);
+/** Where tapping a map stage goes (see jumpInTree in src/lib/navigator.ts). */
+export const jumpTo = (history: string[], stage: StageId): string[] | undefined => helpers.jumpTo(history, stage);

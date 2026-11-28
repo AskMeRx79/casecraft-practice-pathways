@@ -34,6 +34,7 @@ import { Route as PracticelabHypertensionRouteImport } from './routes/practicela
 import { Route as PracticelabLipidsRouteImport } from './routes/practicelab.lipids'
 import { Route as PracticelabHypertensionIndexRouteImport } from './routes/practicelab.hypertension.index'
 import { Route as PracticelabHypertensionCaseIdRouteImport } from './routes/practicelab.hypertension.$caseId'
+import { Route as PracticelabHypertensionHelpMeDecideRouteImport } from './routes/practicelab.hypertension.help-me-decide'
 import { Route as PracticelabLipidsIndexRouteImport } from './routes/practicelab.lipids.index'
 import { Route as PracticelabLipidsCaseIdRouteImport } from './routes/practicelab.lipids.$caseId'
 import { Route as PracticelabLipidsHelpMeDecideRouteImport } from './routes/practicelab.lipids.help-me-decide'
@@ -165,6 +166,12 @@ const PracticelabHypertensionCaseIdRoute =
     path: '/$caseId',
     getParentRoute: () => PracticelabHypertensionRoute,
   } as any)
+const PracticelabHypertensionHelpMeDecideRoute =
+  PracticelabHypertensionHelpMeDecideRouteImport.update({
+    id: '/help-me-decide',
+    path: '/help-me-decide',
+    getParentRoute: () => PracticelabHypertensionRoute,
+  } as any)
 const PracticelabLipidsIndexRoute = PracticelabLipidsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -207,6 +214,7 @@ export interface FileRoutesByFullPath {
   '/monographs/': typeof MonographsIndexRoute
   '/practicelab/': typeof PracticelabIndexRoute
   '/practicelab/hypertension/$caseId': typeof PracticelabHypertensionCaseIdRoute
+  '/practicelab/hypertension/help-me-decide': typeof PracticelabHypertensionHelpMeDecideRoute
   '/practicelab/lipids/$caseId': typeof PracticelabLipidsCaseIdRoute
   '/practicelab/lipids/help-me-decide': typeof PracticelabLipidsHelpMeDecideRoute
   '/practicelab/hypertension/': typeof PracticelabHypertensionIndexRoute
@@ -233,6 +241,7 @@ export interface FileRoutesByTo {
   '/monographs': typeof MonographsIndexRoute
   '/practicelab': typeof PracticelabIndexRoute
   '/practicelab/hypertension/$caseId': typeof PracticelabHypertensionCaseIdRoute
+  '/practicelab/hypertension/help-me-decide': typeof PracticelabHypertensionHelpMeDecideRoute
   '/practicelab/lipids/$caseId': typeof PracticelabLipidsCaseIdRoute
   '/practicelab/lipids/help-me-decide': typeof PracticelabLipidsHelpMeDecideRoute
   '/practicelab/hypertension': typeof PracticelabHypertensionIndexRoute
@@ -264,6 +273,7 @@ export interface FileRoutesById {
   '/monographs/': typeof MonographsIndexRoute
   '/practicelab/': typeof PracticelabIndexRoute
   '/practicelab/hypertension/$caseId': typeof PracticelabHypertensionCaseIdRoute
+  '/practicelab/hypertension/help-me-decide': typeof PracticelabHypertensionHelpMeDecideRoute
   '/practicelab/lipids/$caseId': typeof PracticelabLipidsCaseIdRoute
   '/practicelab/lipids/help-me-decide': typeof PracticelabLipidsHelpMeDecideRoute
   '/practicelab/hypertension/': typeof PracticelabHypertensionIndexRoute
@@ -296,6 +306,7 @@ export interface FileRouteTypes {
     | '/monographs/'
     | '/practicelab/'
     | '/practicelab/hypertension/$caseId'
+    | '/practicelab/hypertension/help-me-decide'
     | '/practicelab/lipids/$caseId'
     | '/practicelab/lipids/help-me-decide'
     | '/practicelab/hypertension/'
@@ -322,6 +333,7 @@ export interface FileRouteTypes {
     | '/monographs'
     | '/practicelab'
     | '/practicelab/hypertension/$caseId'
+    | '/practicelab/hypertension/help-me-decide'
     | '/practicelab/lipids/$caseId'
     | '/practicelab/lipids/help-me-decide'
     | '/practicelab/hypertension'
@@ -352,6 +364,7 @@ export interface FileRouteTypes {
     | '/monographs/'
     | '/practicelab/'
     | '/practicelab/hypertension/$caseId'
+    | '/practicelab/hypertension/help-me-decide'
     | '/practicelab/lipids/$caseId'
     | '/practicelab/lipids/help-me-decide'
     | '/practicelab/hypertension/'
@@ -555,6 +568,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PracticelabHypertensionCaseIdRouteImport
       parentRoute: typeof PracticelabHypertensionRoute
     }
+    '/practicelab/hypertension/help-me-decide': {
+      id: '/practicelab/hypertension/help-me-decide'
+      path: '/help-me-decide'
+      fullPath: '/practicelab/hypertension/help-me-decide'
+      preLoaderRoute: typeof PracticelabHypertensionHelpMeDecideRouteImport
+      parentRoute: typeof PracticelabHypertensionRoute
+    }
     '/practicelab/lipids/': {
       id: '/practicelab/lipids/'
       path: '/'
@@ -612,12 +632,15 @@ const MonographsRouteWithChildren = MonographsRoute._addFileChildren(
 
 interface PracticelabHypertensionRouteChildren {
   PracticelabHypertensionCaseIdRoute: typeof PracticelabHypertensionCaseIdRoute
+  PracticelabHypertensionHelpMeDecideRoute: typeof PracticelabHypertensionHelpMeDecideRoute
   PracticelabHypertensionIndexRoute: typeof PracticelabHypertensionIndexRoute
 }
 
 const PracticelabHypertensionRouteChildren: PracticelabHypertensionRouteChildren =
   {
     PracticelabHypertensionCaseIdRoute: PracticelabHypertensionCaseIdRoute,
+    PracticelabHypertensionHelpMeDecideRoute:
+      PracticelabHypertensionHelpMeDecideRoute,
     PracticelabHypertensionIndexRoute: PracticelabHypertensionIndexRoute,
   }
 

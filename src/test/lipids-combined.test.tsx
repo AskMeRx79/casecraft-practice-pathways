@@ -34,7 +34,7 @@ const asRole = (role: "learner" | "supervisor") => { h.saved = loadSavedState({ 
 const open = (C: () => React.ReactElement) => render(<AppProvider><C /></AppProvider>);
 const gem = getGem("lipids-on-one-screen")!;
 const dosesBox = gem.boxes.find((b) => b.title === "Drugs & doses")!;
-// The Lifestyle card is held back by its own (draft) release switch (LIPID_LIFESTYLE_RELEASE).
+// The Lifestyle card is held back by its own (draft) release switch: see lipid-lifestyle.test.tsx.
 const lifestyleBox = gem.boxes.find((b) => b.title === "Lifestyle")!;
 const learnerBoxes = gem.boxes.length - 1;
 beforeEach(() => { h.saved = undefined; });
@@ -138,7 +138,8 @@ describe("Help me decide (Lipids pathway navigator)", () => {
     const s = open(() => <SpecialtyPage s={getSpecialty("cardiovascular")!} />);
     await screen.findByRole("list", { name: "Cardiovascular topics" });
     expect(within(card(s.container)).getByRole("link", { name: "Help me decide" })).toHaveAttribute("href", "/practicelab/lipids/help-me-decide");
-    expect(screen.getAllByRole("link", { name: "Help me decide" })).toHaveLength(1);
+    // Hypertension's (draft) navigator also shows in the educator view: one button per topic with a navigator.
+    expect(screen.getAllByRole("link", { name: "Help me decide" }).map((a) => a.getAttribute("href"))).toEqual(["/practicelab/hypertension/help-me-decide", "/practicelab/lipids/help-me-decide"]);
     s.unmount();
     open(LipidsPage);
     const header = (await screen.findByRole("heading", { name: "Lipids Prescribing Academy" })).closest("header")!;
@@ -297,7 +298,7 @@ describe("Lipids dose practice", () => {
     const htn = open(() => <Academy />);
     await screen.findByRole("heading", { name: "Hypertension Prescribing Academy" });
     expect(htn.container.querySelector("[data-dose-practice]")).toBeNull();
-    expect(htn.container.textContent).not.toMatch(/Dose practice|Help me decide/);
+    expect(htn.container.textContent).not.toMatch(/Dose practice/);
     htn.unmount();
     const e = open(LipidsPage);
     const section = await screen.findByRole("region", { name: /Dose practice · 3 scenarios/ });

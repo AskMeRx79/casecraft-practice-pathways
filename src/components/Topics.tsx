@@ -49,14 +49,14 @@ export function TopicGate({ topic, children }: { topic: TopicId; children: React
 }
 
 /** The learner-facing message for content that is not released (draft topics and their pages). */
-export function NotAvailable() {
+export function NotAvailable({ what = "topic" }: { what?: "topic" | "page" }) {
   return (
     <section>
-      <h1 className="text-3xl font-bold">This topic is not available yet</h1>
-      <p className="my-4">This topic is being prepared and reviewed. Please practise another topic for now.</p>
+      <h1 className="text-3xl font-bold">This {what} is not available yet</h1>
+      <p className="my-4">This {what} is being prepared and reviewed. Please practise another topic for now.</p>
       <Button asChild><Link to="/practicelab">← All specialties</Link></Button>
       <p className="mt-6 text-sm text-muted-foreground">
-        Reviewing this topic?{" "}
+        Reviewing this {what}?{" "}
         <Link to="/profile" hash="educator-settings" className="font-semibold text-primary underline">Switch to the educator view in Profile</Link>
         {" "}(Educator &amp; demo settings → View as Supervisor).
       </p>
@@ -71,9 +71,11 @@ export function CaseLink({ topic, caseId, children, className }: { topic: TopicI
     : <Link to="/practicelab/hypertension/$caseId" params={{ caseId }} className={className}>{children}</Link>;
 }
 
-/** Link to the Lipids "Help me decide" pathway navigator (draft with the Lipids topic). */
-export function HelpMeDecideLink({ children, className }: { children: ReactNode; className?: string }) {
-  return <Link to="/practicelab/lipids/help-me-decide" data-help-me-decide className={className}>{children}</Link>;
+/** Link to a topic's "Help me decide" pathway navigator (see src/lib/navigators.ts; callers check visibility). */
+export function HelpMeDecideLink({ topic, children, className }: { topic: TopicId; children: ReactNode; className?: string }) {
+  return topic === "lipids"
+    ? <Link to="/practicelab/lipids/help-me-decide" data-help-me-decide={topic} className={className}>{children}</Link>
+    : <Link to="/practicelab/hypertension/help-me-decide" data-help-me-decide={topic} className={className}>{children}</Link>;
 }
 
 /** Link back to a topic's case list. */
