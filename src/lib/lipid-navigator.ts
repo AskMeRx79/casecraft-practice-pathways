@@ -1,7 +1,7 @@
-// Pilot 2 "Pathway navigator" (DRAFT — pending clinical review): the lipid pathway as one question
+// Lipids "Help me decide" pathway navigator (DRAFT — pending clinical review): the lipid pathway as one question
 // at a time. Pure data and functions; the renderer only walks this tree. Wording is summarised in our
 // own words from NICE NG238 and the NHS England lipid summary, which are linked, not copied.
-import { lipidReferences, type LipidDrugId, type PilotReference } from "./lipid-drugs";
+import { lipidReferences, type LipidDrugId, type LipidReference } from "./lipid-drugs";
 
 export type StageId = "assess" | "prevention" | "dose" | "check" | "target" | "escalate";
 
@@ -23,7 +23,7 @@ export interface NavRecommendation {
   dose?: { drug: LipidDrugId; mg: number; label?: string };
   check: string;
   why: string[];
-  sources: PilotReference[];
+  sources: LipidReference[];
   /** Where to continue after this recommendation (e.g. the 3-month check). */
   next?: { label: string; to: string };
 }

@@ -57,6 +57,16 @@ export const itemVisible = (x: { topic?: TopicId; governance?: Governance }, rol
 /** Shows the draft badge only while neither the topic nor the item itself has been released. */
 export const itemIsDraft = (x: { topic?: TopicId; governance?: Governance }) => isDraftTopic(x.topic) && !itemReleased(x);
 
+/**
+ * Content-level release gate for one part of an item that learners can already see (e.g. one card of a
+ * released Quick Gem, or the dose practice inside a topic). A part with draft governance renders only in
+ * the educator view, with the draft badge; a part with no governance or governance.status "approved"
+ * renders for everyone its parent is visible to.
+ */
+export const partReleased = (x: { governance?: Governance }) => !x.governance || x.governance.status === "approved";
+export const partVisible = (x: { governance?: Governance }, role: RoleId) => partReleased(x) || isEducatorView(role);
+export const partIsDraft = (x: { governance?: Governance }) => !partReleased(x);
+
 /** Keep only items the current role may see. Items without a topic belong to the live default. */
 export function visibleItems<T extends { topic?: TopicId; governance?: Governance }>(items: T[], role: RoleId) {
   return items.filter((x) => itemVisible(x, role));

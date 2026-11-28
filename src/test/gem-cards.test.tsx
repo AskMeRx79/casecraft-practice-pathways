@@ -7,6 +7,7 @@ vi.mock("@tanstack/react-router", () => ({
 
 import { parseEmphasis, plainText } from "@/lib/emphasis";
 import { boxTone, gems, getGem, hasDetail, splitItems, stepLabel } from "@/lib/gems";
+import { partVisible } from "@/lib/topics";
 import { Emphasis } from "@/components/Emphasis";
 import { GemSheet } from "@/components/GemSheet";
 
@@ -40,7 +41,7 @@ describe("Gem tones and detail rules", () => {
       if (!b.tone && !b.alert) expect(boxTone(b)).toBe("neutral");
     }
     const lipids = getGem("lipids-on-one-screen")!;
-    expect(lipids.boxes.map(boxTone)).toEqual(["neutral", "do", "do", "check", "do", "refer"]);
+    expect(lipids.boxes.map(boxTone)).toEqual(["neutral", "do", "do", "check", "do", "refer", "do"]);
     expect(getGem("hypertension-assessment")!.boxes.map(boxTone)).toEqual(["neutral", "neutral", "neutral", "refer", "check", "do", "do", "check"]);
   });
 
@@ -56,7 +57,7 @@ describe("Gem tones and detail rules", () => {
 
   it("derives the step strip from box titles", () => {
     expect(getGem("hypertension-assessment")!.boxes.map(stepLabel)).toContain("First step");
-    expect(getGem("lipids-on-one-screen")!.boxes.map(stepLabel)).toEqual(["Assess", "Primary prevention", "Secondary prevention", "Check at 2–3 months", "Next steps", "Red flags"]);
+    expect(getGem("lipids-on-one-screen")!.boxes.map(stepLabel)).toEqual(["Assess", "Primary prevention", "Secondary prevention", "Check at 2–3 months", "Next steps", "Red flags", "Drugs & doses"]);
   });
 
   it("keeps the Lipids primary-prevention bullets short with the exception in the detail", () => {
@@ -67,7 +68,9 @@ describe("Gem tones and detail rules", () => {
 });
 
 describe("Gem sheet", () => {
-  const lipids = getGem("lipids-on-one-screen")!;
+  // GemSheet defaults to the learner view, where the draft "Drugs & doses" card is held back.
+  const lipids = { ...getGem("lipids-on-one-screen")! };
+  lipids.boxes = lipids.boxes.filter((b) => partVisible(b, "learner"));
 
   it("renders cards with bold key words and every detail region collapsed by default", () => {
     const { container } = render(<GemSheet g={lipids} />);

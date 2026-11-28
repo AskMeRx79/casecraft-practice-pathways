@@ -26,5 +26,6 @@ function GemPage() {
     if (!ready) return <p className="p-6 text-muted-foreground">Loading…</p>;
     if (!itemVisible(g, state.role)) return <p className="p-6">Quick Gem not found. <Link to="/library" className="text-primary underline">Back to Library</Link></p>;
   }
-  return <GemSheet g={g} />;
+  // The role also gates individual draft cards (e.g. the Lipids "Drugs & doses" card) inside a released Gem.
+  return <GemSheet g={g} role={state.role} />;
 }

@@ -1,10 +1,24 @@
-// Shared lipid drug data for the educator-only UX design pilots (DRAFT — pending clinical review).
-// One browser-safe module used by every pilot: drugs with BNF links, the NICE NG238 statin intensity
-// bands, dose-chooser practice scenarios with deterministic scoring, and the official visuals to link.
+// Shared lipid drug data (single source) for the Lipids Gem "Drugs & doses" card, the Lipids dose
+// practice and the "Help me decide" navigator: drugs with BNF links, the NICE NG238 statin intensity
+// bands, dose practice scenarios with deterministic scoring, and the official visuals to link.
 // Summaries are in our own words; NHS England / NICE tables and graphics are linked, never copied.
 // Every band, dose, slug and interaction line below is flagged for clinical verification before release.
 import { lipidRxFor } from "./lipid-prescribing";
-import { draftGovernance, type Governance } from "./topics";
+import { draftGovernance, releasedGovernance, type Governance } from "./topics";
+
+/**
+ * RELEASE SWITCH for the dose and statin-intensity content (Gem "Drugs & doses" card with its intensity
+ * guide, the drug records and the dose practice). While `{ status: "draft" }`, learners never see it and
+ * the educator view shows it with the draft badge. After clinical verification, change this ONE value to
+ * `{ status: "approved", on: "YYYY-MM-DD" }` (the sign-off date). The dose practice and Help me decide also
+ * sit inside the draft Lipids topic, which is released separately in src/lib/topics.ts.
+ */
+export type ReleaseSwitch = { status: "draft" } | { status: "approved"; on: string };
+export const LIPID_DOSES_RELEASE = { status: "draft" } as ReleaseSwitch;
+
+/** Governance for dose/intensity content, following the release switch above (or an explicit one, for tests). */
+export const lipidDosesGovernance = (source: string, release: ReleaseSwitch = LIPID_DOSES_RELEASE): Governance =>
+  release.status === "approved" ? releasedGovernance(source, release.on) : draftGovernance(source);
 
 export const LIPID_DRUGS_CHECKED = "2026-11-28";
 /** Destinations were not re-fetched in this build (no network); each link must be confirmed before release. */
@@ -35,7 +49,7 @@ export interface LipidDrug {
 
 const CHECK = "check BNF/SPC and interaction checker";
 const LIPID_MONITORING = "Full lipid profile (non-HDL) and ALT at baseline, at 2–3 months and ALT at 12 months; CK only if muscle symptoms.";
-const drug = (x: Omit<LipidDrug, "checked" | "verification" | "governance">): LipidDrug => ({ ...x, checked: LIPID_DRUGS_CHECKED, verification: NOT_REFETCHED, governance: draftGovernance(x.source) });
+const drug = (x: Omit<LipidDrug, "checked" | "verification" | "governance">): LipidDrug => ({ ...x, checked: LIPID_DRUGS_CHECKED, verification: NOT_REFETCHED, governance: lipidDosesGovernance(x.source) });
 
 export const lipidDrugList: LipidDrug[] = [
   drug({ id: "atorvastatin", name: "Atorvastatin", drugClass: "Statin", bnfUrl: "https://bnf.nice.org.uk/drugs/atorvastatin/", strengths: [10, 20, 40, 80],
@@ -108,8 +122,13 @@ export function intensityOf(id: LipidDrugId, mg: number): Intensity | undefined 
 
 // ---- Official visuals & references (link only) ----
 
-export interface PilotReference { id: string; label: string; publisher: string; url: string; note: string; checked: string; verification: string }
-const ref = (x: Omit<PilotReference, "checked" | "verification">): PilotReference => ({ ...x, checked: LIPID_DRUGS_CHECKED, verification: NOT_REFETCHED });
+export interface LipidReference { id: string; label: string; publisher: string; url: string; note: string; checked: string; verification: string; governance: Governance }
+/**
+ * Links only (no copied content), so the owner approved showing them to learners on the released Gem.
+ * Each destination still needs a click-through check at the next review (not re-fetched in this build).
+ */
+const linkGovernance = (source: string): Governance => ({ source, checked: LIPID_DRUGS_CHECKED, reviewedBy: "Link only — approved for learners by the owner, 2026-11-28", reviewDue: "2027-05-28", status: "approved" });
+const ref = (x: Omit<LipidReference, "checked" | "verification" | "governance">): LipidReference => ({ ...x, checked: LIPID_DRUGS_CHECKED, verification: NOT_REFETCHED, governance: linkGovernance(`${x.publisher}: ${x.label}`) });
 
 export const lipidReferences = {
   nhseSummary: ref({ id: "nhse-summary", label: "Summary of national guidance for lipid management", publisher: "NHS England (NICE-hosted PDF)", url: "https://www.nice.org.uk/guidance/cg71/resources/nhs-england-summary-of-national-guidance-for-lipid-management-pdf-11376055918789", note: "The one-page national lipid pathway" }),
@@ -123,9 +142,21 @@ export const lipidReferences = {
 } as const;
 
 /** The "Official visuals & references" strip, in reading order. */
-export const officialVisuals: PilotReference[] = [lipidReferences.nhseSummary, lipidReferences.statinIntolerance, lipidReferences.optimisation, lipidReferences.ng238, lipidReferences.bnf];
+export const officialVisuals: LipidReference[] = [lipidReferences.nhseSummary, lipidReferences.statinIntolerance, lipidReferences.optimisation, lipidReferences.ng238, lipidReferences.bnf];
 
-// ---- Pilot 1 practice: choose intensity → drug → dose (tappable chips, deterministic answers) ----
+// ---- Gem "Drugs & doses" card: BNF-linked dose chips (gated by LIPID_DOSES_RELEASE) ----
+
+export const gemDoses: { drug: LipidDrugId; mg: number; label?: string; when: string }[] = [
+  { drug: "atorvastatin", mg: 20, when: "**Primary prevention** (QRISK3 ≥10%) and **CKD**" },
+  { drug: "atorvastatin", mg: 80, when: "**Secondary prevention**" },
+  { drug: "ezetimibe", mg: 10, when: "**Add-on** to maximum tolerated statin (TA385)" },
+  { drug: "bempedoic-acid", mg: 180, label: "Bempedoic acid 180 mg + ezetimibe 10 mg", when: "**Statin-intolerant**: combination tablet (TA694)" },
+];
+
+// ---- Lipids dose practice: choose intensity → drug → dose (tappable chips, deterministic answers) ----
+
+/** The dose practice inside the Lipids topic carries the same release switch as the dose content. */
+export const dosePractice = { title: "Dose practice", governance: lipidDosesGovernance("NICE NG238 (statin intensity, primary and secondary prevention, CKD); BNF") };
 
 export interface DoseScenario {
   id: string;
