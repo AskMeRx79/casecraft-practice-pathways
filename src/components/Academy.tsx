@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, ClipboardCheck, Pill, Activity, ShieldAlert, BookOpen, PenLine, LockKeyhole } from "lucide-react";
+import { ArrowRight, ClipboardCheck, Pill, Activity, ShieldAlert, BookOpen, PenLine, LockKeyhole, Circle, CircleDashed, CircleCheck, Clock } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { hypertensionCases, type PathwayCase } from "@/lib/data";
 import { developmentDomains, challengeStages } from "@/lib/prescribing";
-import { coreCases, comparisonCases, caseCountLabel, safelyCompletedIds, caseUnlocked, unlockHint } from "@/lib/case-list";
+import { coreCases, comparisonCases, caseCountLabel, safelyCompletedIds, unlockHint, caseStatus, caseStatusLabel, caseFilters, filterCounts, matchesFilter, nextCaseId, type CaseFilter, type CaseStatus } from "@/lib/case-list";
+import { cn } from "@/lib/utils";
 import { GlossCard } from "./GlossCard";
 import { Button } from "./ui/button";
 import { Chip, Pictogram, Bar } from "./kit";
@@ -15,55 +16,70 @@ export function DevelopmentMap(){const {state}=useApp();const attempts=state.pre
 export function Academy() {
   const { state } = useApp();
   const [hydrated, setHydrated] = useState(false);
+  const [filter, setFilter] = useState<CaseFilter>("all");
   useEffect(() => setHydrated(true), []);
   const educator = state.role !== "learner";
   const completed = safelyCompletedIds(state);
   if (!hydrated) return <p className="py-8 text-muted-foreground">Loading cases…</p>;
   const coreDone = coreCases.filter((c) => completed.has(c.id)).length;
+  const statuses = Object.fromEntries(hypertensionCases.map((c) => [c.id, caseStatus(c.id, state, completed, educator)])) as Record<string, CaseStatus>;
+  const counts = filterCounts(Object.values(statuses));
+  const upNext = nextCaseId(statuses);
+  const shownCore = coreCases.filter((c) => matchesFilter(statuses[c.id]!, filter));
+  const shownComparisons = comparisonCases.filter((c) => matchesFilter(statuses[c.id]!, filter));
+  const filterName = caseFilters.find((f) => f.id === filter)!.label;
   return (
     <div>
-      <header className="relative mb-6 min-h-[330px] overflow-hidden rounded-lg bg-navy">
+      <header className="relative mb-4 overflow-hidden rounded-lg bg-navy">
         <img src={consultation} width={1536} height={1024} className="absolute inset-0 h-full w-full object-cover" alt="Fictional primary-care consultation" />
         <div className="absolute inset-0 bg-navy/80" />
-        <div className="relative max-w-3xl p-6 text-navy-foreground sm:p-9">
+        <div className="relative max-w-3xl p-5 text-navy-foreground sm:px-8 sm:py-6">
           <p className="text-sm font-bold">PracticeLab · UK primary care</p>
-          <h1 className="mt-3 text-3xl font-extrabold text-navy-foreground sm:text-4xl">Hypertension Prescribing Academy</h1>
-          <p className="mt-4 text-base">Assess the person. Make a safe plan. Monitor the outcome.</p>
-          <p className="mt-2 text-sm text-navy-muted">{caseCountLabel()}</p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Button asChild><Link to="/academy/challenge">Applied Prescribing Challenge<ArrowRight /></Link></Button>
-            <Button asChild variant="outline"><Link to="/academy/evidence">Curated evidence<BookOpen /></Link></Button>
+          <h1 className="mt-2 text-2xl font-extrabold text-navy-foreground sm:text-3xl">Hypertension Prescribing Academy</h1>
+          <p className="mt-2 text-base">Assess the person. Make a safe plan. Monitor the outcome.</p>
+          <p className="mt-1 text-sm text-navy-muted">{caseCountLabel()}</p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Button asChild className="min-h-11 sm:min-h-9"><Link to="/academy/challenge">Applied Prescribing Challenge<ArrowRight /></Link></Button>
+            <Button asChild variant="outline" className="min-h-11 sm:min-h-9"><Link to="/academy/evidence">Curated evidence<BookOpen /></Link></Button>
           </div>
         </div>
       </header>
-      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-6">
+      <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         {[{ name: "Assess", icon: ClipboardCheck }, { name: "Prescribe", icon: Pill }, { name: "Monitor", icon: Activity }, { name: "Escalate", icon: ShieldAlert }, { name: "Evidence", icon: BookOpen }, { name: "Reflect", icon: PenLine }].map((x, i) => (
-          <Button key={x.name} asChild variant="outline" className="h-auto flex-col gap-2 rounded-lg p-4">
+          <Button key={x.name} asChild variant="outline" className="h-auto min-h-11 justify-start gap-2 rounded-lg px-3 py-2">
             <Link to={i === 4 ? "/academy/evidence" : i === 5 ? "/passport" : "/academy/challenge"}>
-              <Pictogram icon={x.icon} tone={i === 3 ? "alert" : i === 4 ? "gold" : i === 5 ? "purple" : i === 1 || i === 2 ? "emerald" : "primary"} />
+              <Pictogram icon={x.icon} className="size-8 [&_svg]:size-4" tone={i === 3 ? "alert" : i === 4 ? "gold" : i === 5 ? "purple" : i === 1 || i === 2 ? "emerald" : "primary"} />
               {x.name}
             </Link>
           </Button>
         ))}
       </div>
       <section aria-labelledby="core-pathway">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 id="core-pathway" className="text-2xl font-bold">Core pathway · {coreCases.length} cases</h2>
             <p className="mt-1 text-sm text-muted-foreground">{coreDone} / {coreCases.length} completed safely. Cases 1–4 are open to start with; each later case opens once all earlier ones are completed safely.</p>
           </div>
           <OfflineDownload id="pack-htn" />
         </div>
-        {educator && <p className="mb-4 text-xs text-muted-foreground">Educator view: all cases are open. Change this in Profile → Educator &amp; demo settings.</p>}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {coreCases.map((c, i) => <CaseCard key={c.id} c={c} label={String(i + 1).padStart(2, "0")} tag={i >= 8 ? coreTag(c.id) : undefined} completed={completed} educator={educator} />)}
+        <div role="group" aria-label="Show cases" className="mb-4 flex flex-wrap gap-2">
+          {caseFilters.map((f) => (
+            <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}
+              className={cn("inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:min-h-9",
+                filter === f.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:bg-muted")}>
+              {f.label}<span className={cn("rounded-full px-1.5 text-xs tabular-nums", filter === f.id ? "bg-primary-foreground/20" : "bg-muted text-muted-foreground")}>{counts[f.id]}</span>
+            </button>
+          ))}
         </div>
+        <p className="sr-only" aria-live="polite">{filterName}: {shownCore.length + shownComparisons.length} of {hypertensionCases.length} cases shown</p>
+        {educator && <p className="mb-4 text-xs text-muted-foreground">Educator view: all cases are open. Change this in Profile → Educator &amp; demo settings.</p>}
+        <CaseList cases={shownCore} empty={`No core pathway cases under “${filterName}”.`} render={(c) => { const i = coreCases.indexOf(c); return <CaseRow c={c} label={`Case ${i + 1}`} tag={i >= 8 ? coreTag(c.id) : undefined} status={statuses[c.id]!} upNext={c.id === upNext} completed={completed} />; }} />
       </section>
       <section aria-labelledby="optional-comparisons" className="mt-8 border-t pt-6">
         <h2 id="optional-comparisons" className="text-2xl font-bold">Optional comparisons · same BP, different clinical contexts</h2>
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">Optional and open any time: {comparisonCases.length} patients share the same blood pressure (clinic 164/100, daytime ABPM 156/96), so you can compare how family origin, diabetes and other conditions change the plan.</p>
-        <div className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {comparisonCases.map((c, i) => <CaseCard key={c.id} c={c} label={`Comparison ${i + 1}`} completed={completed} educator={educator} />)}
+        <div className="mt-4">
+          <CaseList cases={shownComparisons} empty={`No comparison cases under “${filterName}”.`} render={(c) => <CaseRow c={c} label={`Comparison ${comparisonCases.indexOf(c) + 1}`} status={statuses[c.id]!} upNext={false} completed={completed} />} />
         </div>
       </section>
       <DevelopmentMap />
@@ -82,25 +98,42 @@ function coreTag(id: string) {
   const text = id.includes("pregnancy") ? "Pregnancy pathway" : id === "carehome-dysphagia" ? "Administration risk" : id === "supply-shortage" ? "Supply continuity" : "Individualised risk";
   return { alert, text };
 }
-function CaseCard({ c, label, tag, completed, educator }: { c: PathwayCase; label: string; tag?: { alert: boolean; text: string } | undefined; completed: Set<string>; educator: boolean }) {
-  const unlocked = caseUnlocked(c.id, completed, educator);
-  const safe = completed.has(c.id);
+function CaseList({ cases, empty, render }: { cases: PathwayCase[]; empty: string; render: (c: PathwayCase) => ReactNode }) {
+  if (cases.length === 0) return <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">{empty}</p>;
+  return <ul className="grid gap-3 lg:grid-cols-2">{cases.map((c) => <li key={c.id} className="flex">{render(c)}</li>)}</ul>;
+}
+const statusStyle: Record<CaseStatus, { icon: typeof Circle; className: string }> = {
+  locked: { icon: LockKeyhole, className: "text-muted-foreground" },
+  "not-started": { icon: Circle, className: "text-muted-foreground" },
+  "in-progress": { icon: CircleDashed, className: "text-primary" },
+  completed: { icon: CircleCheck, className: "text-success-strong" },
+};
+function CaseRow({ c, label, tag, status, upNext, completed }: { c: PathwayCase; label: string; tag?: { alert: boolean; text: string } | undefined; status: CaseStatus; upNext: boolean; completed: Set<string> }) {
+  const { icon: StatusIcon, className: statusClass } = statusStyle[status];
+  const action = status === "completed" ? "Review" : status === "in-progress" ? "Continue" : "Open case";
   return (
-    <GlossCard color="blue" achieved={safe}>
-      <img src={patientImages[c.id]} alt={`Fictional clinical teaching illustration for ${c.title}`} width={758} height={502} loading="lazy" className="mb-4 aspect-[2.5/1] w-full rounded-lg object-cover object-[center_35%]" />
-      <div className="flex flex-wrap gap-2">
-        <Chip tone="navy">{label} · {c.complexity}</Chip>
-        {tag && <Chip tone={tag.alert ? "alert" : "primary"}>{tag.text}</Chip>}
-        {safe && <Chip tone="ok">Completed</Chip>}
+    <GlossCard color="blue" achieved={status === "completed"} data-case-status={status} data-up-next={upNext || undefined}
+      className={cn("flex w-full flex-wrap items-center gap-x-3 gap-y-2 p-3 sm:flex-nowrap", upNext && "ring-2 ring-primary ring-offset-2 ring-offset-background")}>
+      <img src={patientImages[c.id]} alt={`Fictional clinical teaching illustration for ${c.title}`} width={52} height={52} loading="lazy" className="size-13 shrink-0 self-start rounded-full object-cover object-[center_35%] ring-2 ring-card" />
+      <div className="min-w-0 flex-1 basis-[calc(100%-4rem)] sm:basis-auto">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <Chip tone="navy">{label} · {c.complexity}</Chip>
+          {tag && <Chip tone={tag.alert ? "alert" : "primary"}>{tag.text}</Chip>}
+          {upNext && <Chip tone="primary">Up next</Chip>}
+        </div>
+        <h3 className="mt-1 font-bold leading-snug">{c.title}</h3>
+        <p className="line-clamp-2 text-sm text-muted-foreground sm:line-clamp-1" title={c.outcomes[0]}>{c.outcomes[0]}</p>
+        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <span className={cn("inline-flex items-center gap-1 font-semibold", statusClass)}><StatusIcon className="size-3.5" aria-hidden />{caseStatusLabel[status]}</span>
+          <span>Fictional · {c.patient.age} years</span>
+          <span className="inline-flex items-center gap-1"><Clock className="size-3.5" aria-hidden />{c.minutes} min</span>
+        </p>
       </div>
-      <h3 className="mt-3 text-lg font-bold">{c.title}</h3>
-      <p className="mt-2 text-sm text-muted-foreground">Fictional · {c.patient.age} years · {c.minutes} min</p>
-      <p className="mt-2 text-sm">{c.outcomes[0]}</p>
-      <div className="mt-4">
-        {unlocked ? (
-          <Button asChild variant={safe ? "outline" : "default"}><Link to="/practicelab/hypertension/$caseId" params={{ caseId: c.id }}>{safe ? "Review" : "Open case"}<ArrowRight /></Link></Button>
+      <div className="w-full shrink-0 sm:w-auto">
+        {status === "locked" ? (
+          <Button variant="outline" disabled className="h-auto min-h-11 w-full max-w-full whitespace-normal text-left text-xs sm:min-h-9 sm:w-40"><LockKeyhole />{unlockHint(c.id, completed)}</Button>
         ) : (
-          <Button variant="outline" disabled className="h-auto whitespace-normal text-left"><LockKeyhole />{unlockHint(c.id, completed)}</Button>
+          <Button asChild variant={status === "completed" ? "outline" : "default"} className="min-h-11 w-full sm:min-h-9 sm:w-auto"><Link to="/practicelab/hypertension/$caseId" params={{ caseId: c.id }}>{action}<ArrowRight /></Link></Button>
         )}
       </div>
     </GlossCard>
