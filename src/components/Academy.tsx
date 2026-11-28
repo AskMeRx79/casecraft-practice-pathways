@@ -50,7 +50,7 @@ export function Academy() {
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 id="core-pathway" className="text-2xl font-bold">Core pathway · {coreCases.length} cases</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{coreDone} / {coreCases.length} completed safely. Work through them in order: each case opens once the earlier ones are completed safely.</p>
+            <p className="mt-1 text-sm text-muted-foreground">{coreDone} / {coreCases.length} completed safely. Cases 1–4 are open to start with; each later case opens once all earlier ones are completed safely.</p>
           </div>
           <OfflineDownload id="pack-htn" />
         </div>
