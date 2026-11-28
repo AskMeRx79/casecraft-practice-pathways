@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { AiImageLabel } from "@/components/AiImageLabel";
 import { ArrowRight, Flame, Target, HardDriveDownload, MessagesSquare, FileCheck2, Award } from "lucide-react";
 import { competencies, hypertensionCases, missions, modulePacks } from "@/lib/data";
 import { useApp, bestAttempt, emptyCaseProgress } from "@/lib/store";
@@ -59,8 +60,9 @@ function LearnerHome() {
       <WelcomeIntro />
 
       <div className="image-hero fade-up shadow-xl">
-        <img src={consult} alt="Pharmacist consultation (illustrative)" width={1280} height={768} className="absolute inset-0 h-full w-full object-cover" />
+        <img src={consult} alt="AI-generated image of a fictional pharmacist consultation" width={1280} height={768} className="absolute inset-0 h-full w-full object-cover" />
         <div className="hero-overlay absolute inset-0" />
+        <AiImageLabel className="left-auto right-3 bottom-3" />
         <div className="relative max-w-xl p-6 text-navy-foreground sm:p-10 [&_h2]:text-navy-foreground">
           <p className="section-bar">{cp.completedAt ? "Case completed" : cp.revealed.length ? "Continue current case" : "Recommended PracticeLab case"}</p>
           <h2 className="mt-3 text-3xl font-extrabold sm:text-4xl">{current.title}</h2>
@@ -70,7 +72,7 @@ function LearnerHome() {
             <Button asChild size="lg"><Link to="/practicelab/hypertension/$caseId" params={{caseId:current.id}}>{cp.completedAt ? "Review case" : cp.revealed.length ? "Continue" : "Start case"} <ArrowRight /></Link></Button>
             {cp.completedAt && <Button asChild variant="onNavy" size="lg"><Link to="/assessment">{best ? `Assessment: ${Math.round(best.pct * 100)}%` : "Take assessment"}</Link></Button>}
           </div>
-          <p className="mt-5 text-xs text-navy-muted">All patients and photos are fictional.</p>
+          <p className="mt-5 text-xs text-navy-muted">All patients are fictional. Portraits and scene photos are AI-generated.</p>
         </div>
       </div>
 
