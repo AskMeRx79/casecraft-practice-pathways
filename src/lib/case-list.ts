@@ -53,3 +53,48 @@ export function unlockHint(caseId: string, completed: Set<string>) {
   if (missing.length <= 3) return `Complete cases ${missing.slice(0, -1).join(", ")} and ${last} to unlock`;
   return `Complete the ${missing.length} earlier open cases (from case ${first}) to unlock`;
 }
+
+// ---- Learner status and list filters (display only; never changes the unlocking rule) ----
+
+export type CaseStatus = "locked" | "not-started" | "in-progress" | "completed";
+export type CaseFilter = "all" | "todo" | "in-progress" | "completed";
+export const caseFilters: { id: CaseFilter; label: string }[] = [
+  { id: "all", label: "All" }, { id: "todo", label: "To do" }, { id: "in-progress", label: "In progress" }, { id: "completed", label: "Completed" },
+];
+export const caseStatusLabel: Record<CaseStatus, string> = {
+  locked: "Locked", "not-started": "Not started", "in-progress": "In progress", completed: "Completed safely",
+};
+
+type ProgressState = Pick<AppState, "cases" | "prescribingAttempts" | "prescriptionDrafts">;
+
+/** Any saved work on this case: a revealed finding, a committed decision, a saved draft or a prescribing attempt. */
+export function caseStarted(caseId: string, state: ProgressState) {
+  const p = state.cases[caseId];
+  return Boolean(p && (p.revealed.length || Object.keys(p.decisions).length || p.completedAt))
+    || Boolean(state.prescriptionDrafts?.[caseId])
+    || state.prescribingAttempts.some((a) => a.caseId === caseId);
+}
+
+/** Status shown on a case row. Locked wins (the case page will not open it), then completed safely, then started. */
+export function caseStatus(caseId: string, state: ProgressState, completed: Set<string>, educator: boolean): CaseStatus {
+  if (!caseUnlocked(caseId, completed, educator)) return "locked";
+  if (completed.has(caseId)) return "completed";
+  return caseStarted(caseId, state) ? "in-progress" : "not-started";
+}
+
+/** Whether a status belongs under a filter chip. "To do" covers cases not yet started, open or locked. */
+export function matchesFilter(status: CaseStatus, filter: CaseFilter) {
+  if (filter === "all") return true;
+  if (filter === "todo") return status === "not-started" || status === "locked";
+  return status === filter;
+}
+
+/** Number of cases under each filter chip. */
+export function filterCounts(statuses: CaseStatus[]): Record<CaseFilter, number> {
+  return Object.fromEntries(caseFilters.map((f) => [f.id, statuses.filter((s) => matchesFilter(s, f.id)).length])) as Record<CaseFilter, number>;
+}
+
+/** Where to resume: the first core-pathway case that is open and not yet completed safely. */
+export function nextCaseId(statuses: Record<string, CaseStatus>) {
+  return coreCases.find((c) => statuses[c.id] === "not-started" || statuses[c.id] === "in-progress")?.id;
+}
