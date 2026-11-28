@@ -1,4 +1,4 @@
-// Korotkoff sounds trainer (DRAFT — pending clinical review). A simulated manual BP reading: the cuff
+// Korotkoff sounds trainer (released by the clinical lead 2026-11-28). A simulated manual BP reading: the cuff
 // deflates at a steady rate and the app plays a synthesised "tap" on each heartbeat between systolic and
 // diastolic, with the five Korotkoff phases. The sound is generated in the app (no third-party recordings),
 // so there is no licence to manage; it is labelled as simulated. Technique summarised in our own words from
@@ -11,7 +11,7 @@ import { releaseGovernance, type Governance, type ReleaseSwitch } from "./topics
  * educator view shows it with the draft badge. After clinical review, change this ONE value to
  * `{ status: "approved", on: "YYYY-MM-DD" }`.
  */
-export const KOROTKOFF_RELEASE = { status: "draft" } as ReleaseSwitch;
+export const KOROTKOFF_RELEASE = { status: "approved", on: "2026-11-28" } as ReleaseSwitch;
 
 export const KOROTKOFF_SOURCE = "BIHS manual blood pressure measurement poster; Pickering et al. 2005 (AHA recommendations for BP measurement); NICE NG136 1.1.2";
 export const korotkoffGovernance = (release: ReleaseSwitch = KOROTKOFF_RELEASE): Governance => releaseGovernance(KOROTKOFF_SOURCE, release);
