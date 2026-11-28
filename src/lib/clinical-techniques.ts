@@ -10,12 +10,16 @@ import fundusAsset from '@/assets/cdc-20475-hypertensive-retinopathy.jpg.asset.j
 import { withBase } from './base-path';
 // The scene photographs were hosted by Lovable (the `url` in each .asset.json), which is no longer used,
 // so they are not part of the static build. Each .asset.json keeps the image metadata; placing the
-// downloaded file at src/assets/clinical-photos/<original_filename> bundles it automatically.
+// downloaded file at src/assets/clinical-photos/<original_filename> (or the same name as .webp) bundles it automatically.
 // Until then, scenes fall back to the bundled public/clinical/*.svg diagram or render without an image.
 export interface PhotoAsset { original_filename: string }
 const bundledPhotos = import.meta.glob<string>('../assets/clinical-photos/*.{png,jpg,jpeg,webp}', { eager: true, query: '?url', import: 'default' });
 export function bundledPhoto(asset: PhotoAsset, photos: Record<string, string> = bundledPhotos): string | undefined {
- return photos[`../assets/clinical-photos/${asset.original_filename}`];
+ const dir = '../assets/clinical-photos/';
+ // Prefer a compressed .webp copy with the same base name (much lighter for phones and offline packs),
+ // then the original file name.
+ const webp = asset.original_filename.replace(/\.(png|jpe?g)$/i, '.webp');
+ return photos[`${dir}${webp}`] ?? photos[`${dir}${asset.original_filename}`];
 }
 /** Scenes with an original instructional diagram in public/clinical/<id>.svg. */
 export const diagramFallbacks = ['pulse', 'cuff', 'home', 'postural', 'oedema', 'retina'];
