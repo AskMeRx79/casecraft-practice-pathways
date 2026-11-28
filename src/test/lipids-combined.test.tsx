@@ -34,6 +34,9 @@ const asRole = (role: "learner" | "supervisor") => { h.saved = loadSavedState({ 
 const open = (C: () => React.ReactElement) => render(<AppProvider><C /></AppProvider>);
 const gem = getGem("lipids-on-one-screen")!;
 const dosesBox = gem.boxes.find((b) => b.title === "Drugs & doses")!;
+// The Lifestyle card is held back by its own (draft) release switch (LIPID_LIFESTYLE_RELEASE).
+const lifestyleBox = gem.boxes.find((b) => b.title === "Lifestyle")!;
+const learnerBoxes = gem.boxes.length - 1;
 beforeEach(() => { h.saved = undefined; });
 
 describe("Lipids Gem: Drugs & doses card behind a content-level release gate", () => {
@@ -53,7 +56,7 @@ describe("Lipids Gem: Drugs & doses card behind a content-level release gate", (
     expect(partVisible(draftBox, "learner")).toBe(false);
     expect(partIsDraft(draftBox)).toBe(true);
     // The rest of the released Gem is unaffected.
-    for (const b of gem.boxes.filter((x) => x !== dosesBox)) expect(partVisible(b, "learner"), b.title).toBe(true);
+    for (const b of gem.boxes.filter((x) => x !== dosesBox && x !== lifestyleBox)) expect(partVisible(b, "learner"), b.title).toBe(true);
   });
 
   it("releases the card to learners when the switch value is approved (via the governance helper)", () => {
@@ -63,14 +66,14 @@ describe("Lipids Gem: Drugs & doses card behind a content-level release gate", (
     expect(partVisible(box, "learner")).toBe(true);
     expect(partIsDraft(box)).toBe(false);
     const { container } = render(<GemSheet g={{ ...gem, boxes: gem.boxes.map((b) => (b === dosesBox ? box : b)) }} role="learner" />);
-    expect(container.querySelectorAll("[data-gem-tone]")).toHaveLength(gem.boxes.length);
+    expect(container.querySelectorAll("[data-gem-tone]")).toHaveLength(learnerBoxes);
     expect(screen.getByRole("heading", { name: /Drugs & doses/ })).toBeVisible();
     expect(container.querySelector("[data-draft-badge]")).toBeNull();
   });
 
-  it("learners see every Gem card, including the released Drugs & doses card, plus the references strip, with no draft badge", () => {
+  it("learners see every released Gem card, including Drugs & doses, plus the references strip, with no draft badge", () => {
     const { container } = render(<GemSheet g={gem} role="learner" />);
-    expect(container.querySelectorAll("[data-gem-tone]")).toHaveLength(gem.boxes.length);
+    expect(container.querySelectorAll("[data-gem-tone]")).toHaveLength(learnerBoxes);
     expect(screen.getByRole("heading", { name: /Drugs & doses/ })).toBeVisible();
     expect(container.querySelectorAll("[data-bnf-chip]")).toHaveLength(4);
     expect(container.querySelector("[data-draft-badge]")).toBeNull();
@@ -93,7 +96,8 @@ describe("Lipids Gem: Drugs & doses card behind a content-level release gate", (
     const card = screen.getByRole("heading", { name: /Drugs & doses/ }).closest("[data-gem-tone]") as HTMLElement;
     expect(card).toHaveAttribute("data-gem-tone", "do");
     expect(within(card).queryByText(DRAFT_BADGE)).toBeNull();
-    expect(container.querySelectorAll("[data-draft-badge]")).toHaveLength(0);
+    // Only the draft Lifestyle card carries a badge.
+    expect([...container.querySelectorAll("[data-draft-badge]")].map((b) => b.closest("[data-gem-tone]")?.querySelector("h2")?.textContent)).toEqual(["3Lifestyle"]);
     expect([...card.querySelectorAll("[data-bnf-chip]")].map((a) => a.textContent)).toEqual(["Atorvastatin 20 mgBNF", "Atorvastatin 80 mgBNF", "Ezetimibe 10 mgBNF", "Bempedoic acid 180 mg + ezetimibe 10 mgBNF"]);
     for (const a of card.querySelectorAll("[data-bnf-chip]")) { expect(a.getAttribute("href")).toMatch(/^https:\/\/bnf\.nice\.org\.uk\/drugs\//); expect(a).toHaveAttribute("target", "_blank"); }
     const toggle = within(card).getByRole("button", { name: "Statin intensity guide" });

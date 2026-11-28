@@ -85,3 +85,13 @@ export const PENDING_REVIEW = "Pending clinical review";
 export const draftGovernance = (source: string): Governance => ({ source, checked: "2026-11-28", reviewedBy: PENDING_REVIEW, reviewDue: "2027-05-28", status: "draft" });
 /** Governance for an item released to learners by the clinical lead (release date recorded as the review). */
 export const releasedGovernance = (source: string, released: string): Governance => ({ source, checked: "2026-11-28", reviewedBy: `Released by clinical lead, ${released}`, reviewDue: "2027-05-28", status: "approved" });
+
+/**
+ * A single-value release switch for one piece of content (e.g. LIPID_DOSES_RELEASE, LIPID_LIFESTYLE_RELEASE,
+ * or a "Help me decide" navigator in src/lib/navigators.ts). `{ status: "draft" }` keeps it educator-only with
+ * the draft badge; `{ status: "approved", on: "YYYY-MM-DD" }` (the sign-off date) releases it.
+ */
+export type ReleaseSwitch = { status: "draft" } | { status: "approved"; on: string };
+/** Governance that follows a release switch. */
+export const releaseGovernance = (source: string, release: ReleaseSwitch): Governance =>
+  release.status === "approved" ? releasedGovernance(source, release.on) : draftGovernance(source);

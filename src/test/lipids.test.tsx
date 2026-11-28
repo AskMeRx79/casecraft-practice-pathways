@@ -162,7 +162,7 @@ describe("lipid case data integrity", () => {
     expect(gem.governance).toMatchObject({ status: "approved" });
     expect(gem.governance?.reviewedBy).toMatch(/^Released by clinical lead/);
     expect(gem.governance?.reviewedBy).not.toBe(PENDING_REVIEW);
-    expect(gem.boxes.map((b) => b.title)).toEqual(["Assess", "Primary prevention", "Secondary prevention", "Check at 2–3 months", "Next steps", "Red flags", "Drugs & doses"]);
+    expect(gem.boxes.map((b) => b.title)).toEqual(["Assess", "Primary prevention", "Lifestyle", "Secondary prevention", "Check at 2–3 months", "Next steps", "Red flags", "Drugs & doses"]);
     for (const b of gem.boxes) {
       expect(words([...(b.items ?? []), ...(b.drugs ?? []).map((d) => d.when), b.note ?? ""].join(" ")), b.title).toBeLessThanOrEqual(25);
       expect(b.source).toMatch(/^Based on NICE .*checked \d{1,2} \w+ \d{4}$/);

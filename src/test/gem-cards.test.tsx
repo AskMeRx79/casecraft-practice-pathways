@@ -41,7 +41,7 @@ describe("Gem tones and detail rules", () => {
       if (!b.tone && !b.alert) expect(boxTone(b)).toBe("neutral");
     }
     const lipids = getGem("lipids-on-one-screen")!;
-    expect(lipids.boxes.map(boxTone)).toEqual(["neutral", "do", "do", "check", "do", "refer", "do"]);
+    expect(lipids.boxes.map(boxTone)).toEqual(["neutral", "do", "do", "do", "check", "do", "refer", "do"]);
     expect(getGem("hypertension-assessment")!.boxes.map(boxTone)).toEqual(["neutral", "neutral", "neutral", "refer", "check", "do", "do", "check"]);
   });
 
@@ -57,7 +57,7 @@ describe("Gem tones and detail rules", () => {
 
   it("derives the step strip from box titles", () => {
     expect(getGem("hypertension-assessment")!.boxes.map(stepLabel)).toContain("First step");
-    expect(getGem("lipids-on-one-screen")!.boxes.map(stepLabel)).toEqual(["Assess", "Primary prevention", "Secondary prevention", "Check at 2–3 months", "Next steps", "Red flags", "Drugs & doses"]);
+    expect(getGem("lipids-on-one-screen")!.boxes.map(stepLabel)).toEqual(["Assess", "Primary prevention", "Lifestyle", "Secondary prevention", "Check at 2–3 months", "Next steps", "Red flags", "Drugs & doses"]);
   });
 
   it("keeps the Lipids primary-prevention bullets short with the exception in the detail", () => {
