@@ -6,7 +6,12 @@ import type { Governance } from "./topics";
 
 export interface NavStage { id: string; label: string; /** Question a learner can start from directly (e.g. a review). */ entry?: string }
 export interface NavAnswer { id: string; label: string; hint?: string; next: string }
-export interface NavQuestion { kind: "question"; id: string; stage: string; prompt: string; help?: string; answers: NavAnswer[] }
+/**
+ * A practical "what to order and what you're looking for" list, e.g. the target organ damage work-up.
+ * `collapsed` shows it behind a disclosure so the card stays short where it is only a reminder.
+ */
+export interface NavChecklist { title: string; intro?: string; rows: { test: string; lookFor: string }[]; footnote?: string; source: string; collapsed?: boolean }
+export interface NavQuestion { kind: "question"; id: string; stage: string; prompt: string; help?: string; checklist?: NavChecklist; answers: NavAnswer[] }
 export interface NavSource { id: string; label: string; url: string }
 /** A drug chip that opens the BNF page; `text` carries a dose only where the repo already states one. */
 export interface NavDrugChip { id: string; text: string; href: string }
@@ -21,6 +26,8 @@ export interface NavRecommendation {
   /** Shown under the chips, e.g. "check the BNF for dose". */
   drugNote?: string;
   check: string;
+  /** Practical checklist (e.g. tests to order), shown under "Check". */
+  checklist?: NavChecklist;
   /** Lifestyle line shown in the card (rendered only where its governance allows). */
   lifestyle?: NavLine;
   why: string[];

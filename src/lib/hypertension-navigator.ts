@@ -7,9 +7,31 @@
 // release switch, in src/lib/navigators.ts.
 import { clinicalSources } from "./treatment-context";
 import { releaseGovernance, type ReleaseSwitch } from "./topics";
-import { treeHelpers, type NavDrugChip, type NavNode, type NavRecommendation, type NavSource, type NavTree } from "./navigator";
+import { treeHelpers, type NavChecklist, type NavDrugChip, type NavNode, type NavRecommendation, type NavSource, type NavTree } from "./navigator";
 
 export const HTN_NAVIGATOR_CHECKED = "2026-11-28";
+
+/**
+ * Target organ damage made practical for a learner starting out: what to order at diagnosis and what each
+ * test is looking for. Written once, shown wherever target organ damage comes up (visible on the
+ * "Target organ damage?" question, behind a tap elsewhere). Summarised from NICE NG136 investigations.
+ */
+export const TOD_ROWS: NavChecklist["rows"] = [
+  { test: "**Urine ACR** (early-morning sample)", lookFor: "Kidney damage: **ACR 3 mg/mmol or more** (albuminuria)" },
+  { test: "**Urine dipstick**", lookFor: "**Blood (haematuria)**: a sign of kidney disease" },
+  { test: "**Bloods: U&E with eGFR**", lookFor: "Kidney function: **eGFR below 60**; baseline **potassium** and **sodium** before an ACEi/ARB or diuretic" },
+  { test: "**HbA1c**", lookFor: "**Diabetes** (48 mmol/mol or more)" },
+  { test: "**Lipids** (total and HDL cholesterol)", lookFor: "Needed to work out **QRISK3** cardiovascular risk" },
+  { test: "**Fundoscopy** (look at the back of the eye)", lookFor: "**Hypertensive retinopathy**: haemorrhages, exudates, papilloedema" },
+  { test: "**12-lead ECG**", lookFor: "**Left ventricular hypertrophy (LVH)**; also note **AF** or other heart disease" },
+];
+const TOD_FOOTNOTE = "**Target organ damage** means damage to the **heart** (LVH), **kidneys** (albuminuria or a low eGFR) or **eyes** (retinopathy). Established CVD (MI, angina, stroke/TIA, peripheral arterial disease) is asked about separately.";
+const TOD_SOURCE = "NICE NG136 (investigations for target organ damage); NICE NG203 (ACR and eGFR)";
+const todChecklist = (collapsed: boolean): NavChecklist => ({
+  title: "Target organ damage: what to order and what you're looking for",
+  intro: collapsed ? undefined : "Order these **at diagnosis**. Any abnormal result below counts as target organ damage, and the bloods also feed the CVD risk score.",
+  rows: TOD_ROWS, footnote: TOD_FOOTNOTE, source: TOD_SOURCE, collapsed,
+});
 
 /**
  * RELEASE SWITCH for this navigator (re-exported by src/lib/navigators.ts). Defined here so each
@@ -73,7 +95,7 @@ export const htnNodes: NavNode[] = [
     answers: [{ id: "lt140", label: "Below 140/90", next: "r-normal" }, { id: "ge140", label: "140/90 to 179/119", next: "r-abpm" }, { id: "ge180", label: "180/120 or higher", hint: "Systolic ≥180 or diastolic ≥120", next: "q-severe" }] },
   rec({ id: "r-normal", stage: "confirm", action: "**Not hypertension** on clinic readings.", check: "Recheck clinic BP at least every **5 years**; more often if close to **140/90**.",
     why: ["Clinic BP below 140/90 does not need out-of-office confirmation.", "Give lifestyle advice and assess CVD risk as usual."], sources: [ng136, cks] }),
-  rec({ id: "r-abpm", stage: "confirm", action: "Offer **ABPM** to confirm; use **HBPM** if ABPM is unsuitable or not tolerated.", check: "Check for **target organ damage** and assess **CVD risk** while waiting.",
+  rec({ id: "r-abpm", stage: "confirm", action: "Offer **ABPM** to confirm; use **HBPM** if ABPM is unsuitable or not tolerated.", check: "Check for **target organ damage** and assess **CVD risk** while waiting.", checklist: todChecklist(true),
     why: ["Clinic BP alone does not confirm hypertension.", "HBPM: 2 readings at least 1 minute apart, morning and evening for 4–7 days; discard day 1 and average the rest."], sources: [ng136, cks], next: { label: "Next: stage with the ABPM/HBPM result", to: "q-stage" } }),
   { kind: "question", id: "q-severe", stage: "confirm", prompt: "Any of these today?", help: "Look at the fundi and ask about symptoms.",
     answers: [
@@ -84,11 +106,11 @@ export const htnNodes: NavNode[] = [
     ] },
   rec({ id: "r-same-day", stage: "confirm", action: "**Refer** for **same-day specialist assessment**.", check: "Do not wait for ABPM or HBPM; document the findings and handover.",
     why: ["Clinic BP ≥180/120 with retinal haemorrhage or papilloedema, life-threatening symptoms or suspected phaeochromocytoma needs same-day specialist review."], sources: [ng136, cks] }),
-  { kind: "question", id: "q-tod", stage: "confirm", prompt: "Target organ damage on investigation?", help: "Urine ACR and haematuria, U&E/eGFR, HbA1c, lipids, fundoscopy, 12-lead ECG.",
+  { kind: "question", id: "q-tod", stage: "confirm", prompt: "Target organ damage on investigation?", help: "Have any of the tests below come back abnormal?", checklist: todChecklist(false),
     answers: [{ id: "yes", label: "Yes", next: "r-severe-tod" }, { id: "no", label: "No", next: "r-severe-repeat" }] },
   rec({ id: "r-severe-tod", stage: "treat", action: "Consider **starting treatment straight away**, without waiting for ABPM/HBPM.", check: "Arrange early review of BP and the tests started today.", lifestyle,
     why: ["Severe BP with target organ damage: NG136 supports immediate drug treatment.", "Re-check for red flags at every contact; refer the same day if they appear."], sources: [ng136, cks], next: toStep1 }),
-  rec({ id: "r-severe-repeat", stage: "confirm", action: "**Repeat clinic BP within 7 days**; investigate for target organ damage promptly.", check: "**Same-day review** if red flags appear in the meantime.",
+  rec({ id: "r-severe-repeat", stage: "confirm", action: "**Repeat clinic BP within 7 days**; investigate for target organ damage promptly.", check: "**Same-day review** if red flags appear in the meantime.", checklist: todChecklist(true),
     why: ["Severe BP without target organ damage or red flags: confirm and review within 7 days."], sources: [ng136, cks] }),
 
   // ---- Stage ----
@@ -106,7 +128,7 @@ export const htnNodes: NavNode[] = [
     why: ["NG136 offers drug treatment for stage 2 hypertension at any age.", "Under 40: consider specialist evaluation for secondary causes."], sources: [ng136, cks], next: toStep1 }),
   { kind: "question", id: "q-stage1-age", stage: "treat", prompt: "Stage 1: aged under 80?",
     answers: [{ id: "under80", label: "Under 80", next: "q-stage1-risk" }, { id: "80plus", label: "80 or over", next: "r-stage1-80" }] },
-  { kind: "question", id: "q-stage1-risk", stage: "treat", prompt: "Any of these?", help: "Target organ damage, established CVD, renal disease, diabetes, or a QRISK 10-year risk of 10% or more.",
+  { kind: "question", id: "q-stage1-risk", stage: "treat", prompt: "Any of these?", help: "Target organ damage, established CVD, renal disease, diabetes, or a QRISK 10-year risk of 10% or more.", checklist: todChecklist(true),
     answers: [{ id: "yes", label: "Yes", next: "r-stage1-treat" }, { id: "no", label: "None of these", next: "r-stage1-discuss" }] },
   rec({ id: "r-stage1-treat", stage: "treat", action: "**Discuss and offer** drug treatment with lifestyle advice.", check: "Explain the individual benefit, possible harms and the option of no treatment.", lifestyle,
     why: ["Stage 1, under 80, with target organ damage, CVD, renal disease, diabetes or QRISK ≥10% (NG136).", "A shared decision, not automatic prescribing."], sources: [ng136, ng238], next: toStep1 }),

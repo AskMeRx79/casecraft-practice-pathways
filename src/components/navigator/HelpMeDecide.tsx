@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Check, ClipboardCheck, RotateCcw, Salad } from "lucide-react";
 import { useApp } from "@/lib/store";
-import { treeHelpers, type NavQuestion, type NavRecommendation } from "@/lib/navigator";
+import { treeHelpers, type NavChecklist, type NavQuestion, type NavRecommendation } from "@/lib/navigator";
 import { navigatorIsDraft, navigatorVisible, type Navigator } from "@/lib/navigators";
 import { partIsDraft, partVisible, topicVisible } from "@/lib/topics";
 import type { RoleId } from "@/lib/data";
@@ -116,12 +116,35 @@ export function HelpMeDecide({ navigator: n }: { navigator: Navigator }) {
 
 type HeadingRef = React.RefObject<HTMLHeadingElement | null>;
 
+/** "Order → Looking for" rows (e.g. the target organ damage work-up); collapsed where it is only a reminder. */
+function ChecklistPanel({ c, id }: { c: NavChecklist; id: string }) {
+  const body = (
+    <div data-nav-checklist className="mt-2 rounded-xl border bg-card p-3 text-sm">
+      {!c.collapsed && <p className="font-bold text-navy">{c.title}</p>}
+      {c.intro && <p className="mt-0.5 text-muted-foreground"><Emphasis text={c.intro} /></p>}
+      <ul className="mt-2 divide-y">
+        {c.rows.map((row) => (
+          <li key={row.test} className="grid gap-x-3 gap-y-0.5 py-1.5 sm:grid-cols-[minmax(9rem,14rem)_1fr]">
+            <span className="font-semibold text-navy"><Emphasis text={row.test} /></span>
+            <span><span className="sr-only">Looking for: </span><Emphasis text={row.lookFor} /></span>
+          </li>
+        ))}
+      </ul>
+      {c.footnote && <p className="mt-2 text-xs"><Emphasis text={c.footnote} /></p>}
+      <p className="mt-1 text-xs text-muted-foreground">Based on {c.source}</p>
+    </div>
+  );
+  if (!c.collapsed) return <div className="mt-3">{body}</div>;
+  return <Disclosure id={id} label={c.title} openLabel={`Hide: ${c.title}`}>{body}</Disclosure>;
+}
+
 function QuestionCard({ q, headingRef, onAnswer }: { q: NavQuestion; headingRef: HeadingRef; onAnswer: (next: string, label: string) => void }) {
   return (
     <GlossCard color="blue" data-nav-node={q.id} aria-labelledby="nav-q" className="p-5">
       <p className="text-xs font-bold uppercase tracking-wide text-primary">Question</p>
       <h2 id="nav-q" ref={headingRef} tabIndex={-1} className="text-2xl font-extrabold text-navy focus:outline-none">{q.prompt}</h2>
       {q.help && <p className="mt-1 text-sm text-muted-foreground">{q.help}</p>}
+      {q.checklist && <ChecklistPanel c={q.checklist} id={`list-${q.id}`} />}
       <div className={cn("mt-4 grid gap-2", q.answers.length > 2 ? "sm:grid-cols-2" : "grid-cols-2")}>
         {q.answers.map((a) => (
           <button key={a.id} type="button" data-answer={a.id} onClick={() => onAnswer(a.next, a.label)}
@@ -148,6 +171,7 @@ function RecommendationCard({ r, role, headingRef, onNext }: { r: NavRecommendat
         <ClipboardCheck className="mt-0.5 size-4 shrink-0 text-navy" aria-hidden />
         <p><span className="font-bold text-navy">Check: </span><Emphasis text={r.check} /></p>
       </div>
+      {r.checklist && <ChecklistPanel c={r.checklist} id={`list-${r.id}`} />}
       {lifestyle && (
         <div className="mt-2 flex items-start gap-2 rounded-xl bg-success-soft p-3 text-sm" data-nav-lifestyle>
           <Salad className="mt-0.5 size-4 shrink-0 text-navy" aria-hidden />
