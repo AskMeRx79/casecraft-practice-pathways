@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AiImageLabel } from "@/components/AiImageLabel";
 import { ZoomIn, ZoomOut, ScanEye } from 'lucide-react';
 import { clinicalTechniques, type ClinicalTechnique } from '@/lib/clinical-techniques';
 import { GlossCard } from './GlossCard';
@@ -13,7 +14,7 @@ export function ClinicalTechniqueCard({technique:t}:{technique:ClinicalTechnique
  return <GlossCard color="blue" className="my-3">
   <div className="flex items-center justify-between gap-2"><h3 className="font-bold">{t.title}</h3>{t.image&&<Button variant="ghost" size="icon" aria-label={`Enlarge ${t.title}`} title="Enlarge illustration" onClick={()=>enlarge('technique')}><ScanEye/></Button>}</div>
   {f&&<h4 className="mt-4 font-semibold text-primary">How to examine</h4>}
-  <figure>{t.image&&<img src={t.image} alt={t.alt} loading="lazy" width={800} height={500} className="mt-3 aspect-[8/5] w-full rounded-lg object-contain"/>}<figcaption className="mt-3 text-base leading-relaxed">{t.caption}</figcaption></figure>
+  <figure>{t.image&&<div className="relative mt-3"><img src={t.image} alt={t.alt} loading="lazy" width={800} height={500} className="aspect-[8/5] w-full rounded-lg object-contain"/>{t.kind!=="diagram"&&<AiImageLabel />}</div>}<figcaption className="mt-3 text-base leading-relaxed">{t.caption}</figcaption></figure>
   <details className="mt-3 text-base leading-relaxed"><summary className="cursor-pointer font-semibold text-primary">{f?'Examination and assessment steps':'What to look for'}</summary><ol className="ml-5 mt-2 list-decimal space-y-2">{t.steps.map(s=><li key={s}>{s}</li>)}</ol></details>
   <a href={t.source.url} target="_blank" rel="noopener noreferrer" className="mt-3 block text-xs font-semibold text-primary underline">{t.source.title} · {t.recommendations}</a>
   {t.image&&<p className="mt-2 text-xs text-muted-foreground">{t.kind==='photo'?'Illustrative generated scene · not a real patient photograph · offline image pack':'Original instructional diagram · offline bundled'}</p>}

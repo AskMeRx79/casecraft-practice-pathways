@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { AiImageLabel } from "@/components/AiImageLabel";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, ClipboardCheck, Pill, Activity, ShieldAlert, BookOpen, PenLine, LockKeyhole, Circle, CircleDashed, CircleCheck, Clock } from "lucide-react";
 import { useApp } from "@/lib/store";
@@ -31,8 +32,9 @@ export function Academy() {
   return (
     <div>
       <header className="relative mb-4 overflow-hidden rounded-lg bg-navy">
-        <img src={consultation} width={1536} height={1024} className="absolute inset-0 h-full w-full object-cover" alt="Fictional primary-care consultation" />
+        <img src={consultation} width={1536} height={1024} className="absolute inset-0 h-full w-full object-cover" alt="AI-generated image of a fictional primary-care consultation" />
         <div className="absolute inset-0 bg-navy/80" />
+        <AiImageLabel className="left-auto right-2" />
         <div className="relative max-w-3xl p-5 text-navy-foreground sm:px-8 sm:py-6">
           <p className="text-sm font-bold">PracticeLab · UK primary care</p>
           <h1 className="mt-2 text-2xl font-extrabold text-navy-foreground sm:text-3xl">Hypertension Prescribing Academy</h1>
@@ -89,7 +91,7 @@ export function Academy() {
         <p className="mt-3 text-sm">Good at Home, High in Clinic: valid HBPM 128/80, stable tests, no adverse effects. No new prescription. Continued existing treatment with documented target, shared decision and planned review; avoid unnecessary escalation.</p>
         <p className="mt-2 text-xs text-muted-foreground">Example evidence: NICE NG136 · assessment, choice, safety, monitoring, counselling and documentation 100%; dose/formulation not applicable; educator sign-off pending.</p>
       </section>
-      <p className="mt-5 text-xs text-muted-foreground">All patients and photos are fictional.</p>
+      <p className="mt-5 text-xs text-muted-foreground">All patients are fictional. Portraits and scene photos are AI-generated.</p>
     </div>
   );
 }
@@ -114,7 +116,7 @@ function CaseRow({ c, label, tag, status, upNext, completed }: { c: PathwayCase;
   return (
     <GlossCard color="blue" achieved={status === "completed"} data-case-status={status} data-up-next={upNext || undefined}
       className={cn("flex w-full flex-wrap items-center gap-x-3 gap-y-2 p-3 sm:flex-nowrap", upNext && "ring-2 ring-primary ring-offset-2 ring-offset-background")}>
-      <img src={patientImages[c.id]} alt={`Fictional clinical teaching illustration for ${c.title}`} width={52} height={52} loading="lazy" className="size-13 shrink-0 self-start rounded-full object-cover object-[center_35%] ring-2 ring-card" />
+      <img src={patientImages[c.id]} alt={`AI-generated portrait of the fictional patient in ${c.title}`} width={52} height={52} loading="lazy" className="size-13 shrink-0 self-start rounded-full object-cover object-[center_35%] ring-2 ring-card" />
       <div className="min-w-0 flex-1 basis-[calc(100%-4rem)] sm:basis-auto">
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
           <Chip tone="navy">{label} · {c.complexity}</Chip>
