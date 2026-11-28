@@ -21,7 +21,7 @@ export function LabRequestStudio({ caseContext }: { caseContext?: PathwayCase })
   return <section aria-label="Laboratory requesting practice" className="space-y-5 text-base leading-relaxed">
     <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-2xl font-bold">Request tests, complete the order</h2><p className="mt-1 text-muted-foreground">ICE-style laboratory requesting</p></div><Chip tone="primary">Training simulation · no laboratory connection</Chip></div>
     <ol aria-label="Request progress" className="grid grid-cols-2 gap-2"><li aria-current={r.stage === 'select' ? 'step' : undefined} className="border-b-4 border-primary py-2 font-bold text-primary">1. Request tests</li><li aria-current={r.stage !== 'select' ? 'step' : undefined} className={`border-b-4 py-2 font-bold ${r.stage === 'select' ? 'border-border text-muted-foreground' : 'border-primary text-primary'}`}>2. Complete &amp; send</li></ol>
-    <div className="border-l-4 border-primary bg-primary-soft p-4"><p className="font-bold text-navy">{caseContext?.patient.name ?? 'David'} · age {caseContext?.patient.age ?? 62} · fictional patient</p><p>{caseContext?.title ?? 'Hypertension review'}. Prepare a laboratory request for investigations you consider relevant.</p><p className="mt-1 text-sm text-muted-foreground">{caseContext ? `Practice record: ${caseContext.id}` : 'Demo record FLX-DEMO-062'} · no real identifiers or patient information.</p></div>
+    <div className="border-l-4 border-primary bg-primary-soft p-4"><p className="font-bold text-navy">{caseContext?.patient.name ?? 'David'} · age {caseContext?.patient.age ?? 62} · fictional patient</p><p>{caseContext?.title ?? 'Hypertension review'}. Prepare a laboratory request for investigations you consider relevant.</p><p className="mt-1 text-sm text-muted-foreground">{caseContext ? `Practice record: ${caseContext.id}` : 'Practice record FLX-062'} · no real identifiers or patient information.</p></div>
     <Panel color="blue">
       <div className="mb-4 flex items-center gap-3"><Pictogram icon={r.stage === 'select' ? ClipboardList : Send}/><h3 className="text-xl font-bold">{r.stage === 'select' ? 'Laboratory Medicine' : 'Request details'}</h3></div>
       {r.stage === 'select' ? <>
@@ -48,6 +48,6 @@ export function LabRequestStudio({ caseContext }: { caseContext?: PathwayCase })
         </div>}
       </>}
     </Panel>
-    <p className="text-sm text-muted-foreground">Adapted from Southampton Pathology TPP/ICE GP requesting guide, v3.0 (30 May 2013), pp. 3–10. Historical workflow reference, not current local policy or a clinically validated test list. Educator review pending. No results, physical specimen dispatch or live ICE integration.</p>
+    <p className="text-sm text-muted-foreground">Adapted from Southampton Pathology TPP/ICE GP requesting guide, v3.0 (30 May 2013), pp. 3–10. Historical workflow reference, not current local policy or a clinically validated test list. No results, physical specimen dispatch or live ICE integration.</p>
   </section>;
 }

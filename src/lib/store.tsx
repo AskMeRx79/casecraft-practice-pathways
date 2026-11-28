@@ -53,6 +53,8 @@ export interface AppState {
 
 /** Marks the one-time clean-up of demo values earlier prototype builds seeded for every learner. */
 export const SEED_CLEANUP = "clear-demo-seed-v1";
+/** Marks the one-time switch of supervisor analytics sharing to opt-in (it used to default to on). */
+export const ANALYTICS_OPT_IN = "analytics-opt-in-v1";
 
 const initial: AppState = {
   lunchtime: emptyLunchtimeProgress(),
@@ -62,8 +64,8 @@ const initial: AppState = {
   threads: seedThreads, attempts: [], missions: {}, reflection: { learned: "", knowledge: "", differently: "", evidence: "" },
   consultationLearning: [],
   recall: { status: "scheduled" }, confidence: {}, downloads: {}, events: [],
-  settings: { learnerName: "", profession: "", role: "", region: "", organisation: "", advisor: "coach", largeText: false, reduceMotion: false, analytics: true },
-  migrations: [SEED_CLEANUP],
+  settings: { learnerName: "", profession: "", role: "", region: "", organisation: "", advisor: "coach", largeText: false, reduceMotion: false, analytics: false },
+  migrations: [SEED_CLEANUP, ANALYTICS_OPT_IN],
 };
 
 /** Values earlier prototype builds seeded for every new learner; they were never real data. */
@@ -81,8 +83,15 @@ const sameRecord = (a: Record<string, unknown> | undefined, b: Record<string, un
  */
 export function loadSavedState(saved: Partial<AppState>): AppState {
   const merged: AppState = { ...initial, ...saved, settings: { ...initial.settings, ...saved.settings } };
-  if (saved.migrations?.includes(SEED_CLEANUP)) return merged;
-  const next: AppState = { ...merged, migrations: [...(saved.migrations ?? []), SEED_CLEANUP] };
+  const done = saved.migrations ?? [];
+  let next: AppState = { ...merged, migrations: [...done] };
+  // Sharing with a supervisor used to be on by default, so nobody actually chose it: switch it off
+  // once. Learners can turn it back on in Profile, and that choice is then kept.
+  if (!done.includes(ANALYTICS_OPT_IN)) {
+    next = { ...next, settings: { ...next.settings, analytics: false }, migrations: [...next.migrations!, ANALYTICS_OPT_IN] };
+  }
+  if (done.includes(SEED_CLEANUP)) return next;
+  next.migrations = [...next.migrations!, SEED_CLEANUP];
   if (saved.lastSynced === OLD_SEED.lastSynced) delete next.lastSynced;
   if (sameRecord(saved.confidence, OLD_SEED.confidence)) next.confidence = {};
   const st = saved.settings;

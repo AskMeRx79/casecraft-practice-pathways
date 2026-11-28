@@ -75,7 +75,7 @@ function GemPage() {
         {g.boxes.map((b, i) => <Box key={b.title} n={i + 1} title={b.title} icon={icons[b.icon]} alert={b.alert}><BoxBody b={b} /></Box>)}
       </div>
       <footer className="mt-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <Chip tone="warn">{g.reviewed}</Chip>
+        <Chip>{g.reviewed}</Chip>
         {g.sources.map((s) => <a key={s.url} href={s.url} target="_blank" rel="noreferrer" className="text-primary underline">{s.label}</a>)}
         <span>Educational support, not a substitute for clinical judgement.</span>
       </footer>

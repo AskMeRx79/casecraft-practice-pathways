@@ -61,7 +61,7 @@ export function CkdLearnPanel() {
           <span className="font-semibold text-navy">Sources:</span>
           {sources.map(([l, u]) => <a key={u} href={u} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-primary underline">{l}<ExternalLink className="size-3" aria-hidden /></a>)}
         </div>
-        <p className="mt-3 text-xs text-muted-foreground">Educational support, not a substitute for clinical judgement · educator review pending.</p>
+        <p className="mt-3 text-xs text-muted-foreground">Educational support, not a substitute for clinical judgement.</p>
       </Panel>
     </div>
   );

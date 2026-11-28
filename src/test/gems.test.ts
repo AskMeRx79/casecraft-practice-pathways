@@ -28,9 +28,9 @@ describe("Quick Gems", () => {
     expect(text).toContain("eGFR below 30");
   });
 
-  it("labels every gem as pending clinical review with sources and the judgement caveat", () => {
+  it("labels every gem with its guideline basis, sources and the judgement caveat", () => {
     for (const g of gems) {
-      expect(g.reviewed).toContain("clinical review pending");
+      expect(g.reviewed).toMatch(/^Based on NICE/);
       expect(g.sources.length).toBeGreaterThan(0);
       for (const s of g.sources) expect(s.url).toMatch(/^https:\/\//);
     }
