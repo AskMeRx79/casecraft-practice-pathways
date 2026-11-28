@@ -55,6 +55,11 @@ export function NotAvailable() {
       <h1 className="text-3xl font-bold">This topic is not available yet</h1>
       <p className="my-4">This topic is being prepared and reviewed. Please practise another topic for now.</p>
       <Button asChild><Link to="/practicelab">← All specialties</Link></Button>
+      <p className="mt-6 text-sm text-muted-foreground">
+        Reviewing this topic?{" "}
+        <Link to="/profile" hash="educator-settings" className="font-semibold text-primary underline">Switch to the educator view in Profile</Link>
+        {" "}(Educator &amp; demo settings → View as Supervisor).
+      </p>
     </section>
   );
 }
