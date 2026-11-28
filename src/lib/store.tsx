@@ -5,6 +5,7 @@ import { seedThreads, type AdvisorThread, type RoleId } from "./data";
 import type { PrescriptionDraft, PrescribingAttempt } from "./prescribing";
 import type { LabRequest } from './lab-request';
 import { emptyLunchtimeProgress, type LunchtimeProgress } from './lunchtime';
+import type { ConsultationLearning } from './consultation-learning';
 
 export interface SyncEvent { id: string; type: string; at: string; detail: string; synced: boolean }
 export interface Attempt { answers: number[]; pct: number; passed: boolean; at: string }
@@ -38,6 +39,7 @@ export interface AppState {
   attempts: Attempt[];
   missions: Record<string, MissionState>;
   reflection: { learned: string; knowledge: string; differently: string; evidence: string };
+  consultationLearning: ConsultationLearning[];
   recall: { status: "scheduled" | "due" | "completed"; answer?: number; scheduledAt?: string };
   downloads: Record<string, string>;
   events: SyncEvent[];
@@ -53,6 +55,7 @@ const initial: AppState = {
   cases: {}, monographAnswers: {}, prescriptionDrafts:{}, prescribingAttempts:[], journalAppraisals:{}, formularyId:"demo",
   role: "learner", forceOffline: false, revealed: [], decisions: {}, notes: "", sourcesOpened: [], advisorUse: [],
   threads: seedThreads, attempts: [], missions: {}, reflection: { learned: "", knowledge: "", differently: "", evidence: "" },
+  consultationLearning: [],
   recall: { status: "scheduled" }, confidence: { assessment: 75, reasoning: 70, pharmacology: 80, monitoring: 60, safety: 65, documentation: 70 }, downloads: {}, events: [], lastSynced: "2026-11-14T08:02:00Z",
   settings: { profession: "pharm", role: "PCN Clinical Pharmacist", region: "North West", organisation: "Example ICB", advisor: "coach", largeText: false, reduceMotion: false, analytics: true },
 };

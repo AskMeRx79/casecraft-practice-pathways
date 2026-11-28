@@ -23,7 +23,7 @@ describe("Mechanism illustration coverage", () => {
   const addAll = vi.fn().mockResolvedValue(undefined);
   const put = vi.fn().mockResolvedValue(undefined);
   vi.stubGlobal("caches", { open: vi.fn().mockResolvedValue({ addAll, put }) });
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true }));
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, clone() { return this; } }));
   vi.stubGlobal("Request", class { constructor(public url: string) {} });
   vi.stubGlobal("Response", class { constructor(public body: string) {} });
   await saveOfflinePack(id);

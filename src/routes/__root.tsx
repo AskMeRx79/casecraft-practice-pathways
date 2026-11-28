@@ -12,13 +12,13 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppProvider } from "../lib/store";
 import { AppShell } from "../components/AppShell";
 import { Toaster } from "../components/ui/sonner";
 import { registerOfflineSupport } from "../lib/offline";
 import { isModuleLoadError, recoverBrowserModuleLoad, moduleRecoveryScript } from "../lib/module-recovery";
 import { Button } from "../components/ui/button";
+import { BASE_URL, withBase } from "../lib/base-path";
 
 function NotFoundComponent() {
   return (
@@ -46,8 +46,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
   useEffect(() => {
-    if (recoverBrowserModuleLoad(error)) return;
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    recoverBrowserModuleLoad(error);
   }, [error]);
 
   return (
@@ -73,7 +72,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
             Try again
           </Button>
           <a
-            href="/"
+            href={BASE_URL}
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
             Go home
@@ -99,17 +98,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:description", content: "Practical professional learning for UK primary care pharmacists." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
-      { rel: "icon", href: "/favicon.png", type: "image/png", sizes: "64x64" },
-      { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "apple-touch-icon", href: "/brand/flexylen-logo-apple-180.png", sizes: "180x180" },
+      { rel: "icon", href: withBase("favicon.svg"), type: "image/svg+xml" },
+      { rel: "icon", href: withBase("favicon.png"), type: "image/png", sizes: "64x64" },
+      { rel: "manifest", href: withBase("manifest.webmanifest") },
+      { rel: "apple-touch-icon", href: withBase("brand/flexylen-logo-apple-180.png"), sizes: "180x180" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Source+Sans+3:wght@400;500;600;700&display=swap" },
