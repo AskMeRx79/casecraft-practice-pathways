@@ -27,3 +27,4 @@
 - Case presentation separates consultation from committed feedback and deduplicates technique IDs across requested findings; Learn presents one technique at a time to reduce visual repetition without changing clinical gates or saved history.
 - Quick Gems (one-page visual crib sheets) live in a browser-safe data module rendered by a single printable route, so new topics are data-only additions.
 - Lunchtime practice draws a deterministic daily subset from a curated browser-safe question bank (no AI-generated answers) with independent central-store progress that resets per day, keeping informal retries separate from assessment and prescribing results.
+- The menu has five sections defined once in `src/lib/sections.ts` (top nav, phone bottom tab bar and in-page section sub-nav all read it); the first-visit introduction shares one `HowItWorks` content component between Home and the case-page dialog, with dismissal in `settings.introDismissed`.

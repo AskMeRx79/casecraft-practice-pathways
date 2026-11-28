@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { caseCountLabel } from "@/lib/case-list";
 import { completedCaseCount, completedCaseMinutes, learningStreak, reflectionCount } from "@/lib/learner-stats";
 import { useState } from "react";
+import { WelcomeIntro } from "@/components/HowItWorks";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
@@ -54,6 +55,8 @@ function LearnerHome() {
         <div className="flex items-center gap-3"><BrandLogo compact /><div>{name ? <><p className="text-sm text-muted-foreground">Good {hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"},</p><h1 className="text-4xl font-extrabold sm:text-5xl">{name}</h1></> : <><h1 className="text-4xl font-extrabold sm:text-5xl">Welcome</h1><NamePrompt /></>}</div></div>
         {streak >= 2 && <Chip tone="primary"><Flame className="size-3.5" /> {streak}-day learning streak</Chip>}
       </div>
+
+      <WelcomeIntro />
 
       <div className="image-hero fade-up shadow-xl">
         <img src={consult} alt="Pharmacist consultation (illustrative)" width={1280} height={768} className="absolute inset-0 h-full w-full object-cover" />
