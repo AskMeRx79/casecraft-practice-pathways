@@ -221,23 +221,79 @@ Use accessible contrast and keyboard-friendly controls.
 
 Deliver a working interactive prototype with all core screens connected.
 
-This project was built with [Lovable](https://lovable.dev).
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/60c75fcf-4139-4f45-90fe-b9c35edf7a4b).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Requirements: [Bun](https://bun.sh) 1.4 (Node.js 22 also works for running the scripts).
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+bun install          # install dependencies (CI uses --frozen-lockfile)
+bun run dev          # dev server on http://localhost:8080
+bun run test         # Vitest suite
+bun run lint         # ESLint + Prettier
+bunx tsc --noEmit    # type-check
 ```
+
+The app is a client-only TanStack Start SPA: all state lives in the browser
+(IndexedDB), and there is no server runtime.
+
+## Build
+
+```sh
+bun run build                                         # served from the domain root "/"
+BASE_PATH=/casecraft-practice-pathways/ bun run build # served from a sub-path (GitHub Pages)
+BASE_PATH=/casecraft-practice-pathways/ bun run preview # GitHub Pages-like static server on :4173
+```
+
+The build writes a fully static site to `dist/client`:
+
+- `index.html` – the prerendered app shell; `404.html` – a copy of it, so static
+  hosts that serve `404.html` for unknown paths (GitHub Pages) boot the router on
+  deep links such as `/practicelab/hypertension/foundation`.
+- `assets/`, `brand/`, `clinical/`, `manifest.webmanifest`, favicons.
+- `sw.js` + `workbox-*.js` – the offline service worker (vite-plugin-pwa).
+
+`BASE_PATH` (default `/`) is used for Vite `base` and the router `basepath`, so
+asset URLs, links, the web manifest, icons and the service worker scope all follow
+it. Any static host works; upload the contents of `dist/client`.
+
+## Deploy to GitHub Pages
+
+`.github/workflows/deploy.yml` runs on every push to `main` (and manually via
+*Run workflow*): it installs with Bun, runs the tests, builds with
+`BASE_PATH=/casecraft-practice-pathways/` and publishes `dist/client` with
+GitHub Pages actions.
+
+One-time setup: in the GitHub repository go to **Settings → Pages** and set
+**Source** to **GitHub Actions**. The site is then published at
+<https://askmerx79.github.io/casecraft-practice-pathways/>.
+
+If the repository is renamed, or the site moves to a custom domain served from
+the root, change `BASE_PATH` in the workflow (use `/` for a root domain).
+
+## Clinical scene photographs (to add)
+
+Eight photographs used by the examination-technique cards were stored on
+Lovable's asset host and are not in this repository. Their metadata is kept in
+`src/assets/*.asset.json` (the `url` there points at Lovable and is no longer
+used). Until the files are added, the cards fall back to the bundled
+`public/clinical/*.svg` instructional diagrams, or show no image where there is
+no diagram (the seated BP scene and the CDC fundus photograph).
+
+Download each image from the Lovable project and save it with exactly this path
+and file name; it is bundled and used automatically on the next build (no code
+change needed):
+
+| Metadata file | Save the image as | Used by |
+| --- | --- | --- |
+| `src/assets/seated-bp-consultation.jpg.asset.json` | `src/assets/clinical-photos/seated-bp-consultation.jpg` | Seated BP technique |
+| `src/assets/flexylen-pulse-palpation.png.asset.json` | `src/assets/clinical-photos/flexylen-pulse-palpation.png` | Pulse technique |
+| `src/assets/flexylen-cuff-sizing-both-arms.png.asset.json` | `src/assets/clinical-photos/flexylen-cuff-sizing-both-arms.png` | Both arms / cuff size |
+| `src/assets/flexylen-abpm-hbpm-diary.png.asset.json` | `src/assets/clinical-photos/flexylen-abpm-hbpm-diary.png` | ABPM / HBPM |
+| `src/assets/flexylen-postural-bp-standing.png.asset.json` | `src/assets/clinical-photos/flexylen-postural-bp-standing.png` | Lying-to-standing BP |
+| `src/assets/flexylen-ankle-oedema-examination.png.asset.json` | `src/assets/clinical-photos/flexylen-ankle-oedema-examination.png` | Ankle oedema |
+| `src/assets/flexylen-fundoscopy-examination.png.asset.json` | `src/assets/clinical-photos/flexylen-fundoscopy-examination.png` | Retina examination scene |
+| `src/assets/cdc-20475-hypertensive-retinopathy.jpg.asset.json` | `src/assets/clinical-photos/cdc-20475-hypertensive-retinopathy.jpg` | Retinal findings (CDC PHIL 20475) |
+
+The lookup is by the `original_filename` in each `.asset.json`
+(see `src/lib/clinical-techniques.ts`). Several PNGs are over 2 MB; files larger
+than 5 MB are not precached for offline use.
