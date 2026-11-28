@@ -5,7 +5,9 @@ import { ArrowRight, ClipboardCheck, Pill, Activity, ShieldAlert, BookOpen, PenL
 import { useApp } from "@/lib/store";
 import { hypertensionCases, type PathwayCase } from "@/lib/data";
 import { developmentDomains, challengeStages } from "@/lib/prescribing";
-import { coreCases, comparisonCases, caseCountLabel, safelyCompletedIds, unlockHint, caseStatus, caseStatusLabel, caseFilters, filterCounts, matchesFilter, nextCaseId, type CaseFilter, type CaseStatus } from "@/lib/case-list";
+import { coreCasesFor, comparisonCasesFor, topicCases, caseCountLabel, safelyCompletedIds, unlockHint, caseStatus, caseStatusLabel, caseFilters, filterCounts, matchesFilter, nextCaseId, type CaseFilter, type CaseStatus } from "@/lib/case-list";
+import { getTopic, isDraftTopic, type TopicId } from "@/lib/topics";
+import { DraftBadge, TopicPicker, CaseLink } from "./Topics";
 import { cn } from "@/lib/utils";
 import { GlossCard } from "./GlossCard";
 import { Button } from "./ui/button";
@@ -14,7 +16,10 @@ import { OfflineDownload } from "./OfflineDownload";
 import { patientImages } from "@/lib/offline";
 import consultation from "@/assets/consultation.jpg";
 export function DevelopmentMap(){const {state}=useApp();const attempts=state.prescribingAttempts;return <section className="mt-7"><h2 className="mb-4 text-2xl font-bold">Prescriber Development Map</h2><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{developmentDomains.map((name,i)=>{const rubric=name==='Formulary & Supply'||name==='Administration & Frailty'?name:name==='Monitoring'?'Monitoring':name==='Documentation'?'Documentation':name==='Referral'?'Escalation':name==='Safety'?'Safety checks':name==='Selecting / titrating therapy'?'Prescribing choice':name==='Shared decisions'?'Counselling':'Assessment';const evidenced=attempts.filter(a=>a.result.passed&&a.result.scores[rubric]===100&&(name!=="Administration & Frailty"||a.caseId==="carehome-dysphagia")&&(name!=="Formulary & Supply"||a.caseId==="supply-shortage"));const c=hypertensionCases.find(c=>c.id===(name==="Administration & Frailty"?"carehome-dysphagia":name==="Formulary & Supply"?"supply-shortage":name==="Referral"?"pregnancy-26":name==="Resistant / secondary HTN"?"resistant-ckd":name==="Comorbidities"?"albuminuric-ckd":"first-prescription"))??hypertensionCases[0];return <div className="border-b py-3" key={name}><h3 className="font-bold">{name}</h3><p className="mt-1 text-xs text-muted-foreground">{name==='Evidence appraisal'?Object.keys(state.journalAppraisals).length:evidenced.length} saved learning records · educator sign-off pending</p><div className="mt-2"><Bar value={name==='Evidence appraisal'?Math.min(100,Object.keys(state.journalAppraisals).length*33):Math.min(100,evidenced.length*20)} label={name}/></div><Button asChild variant="link" size="sm" className="px-0">{name==='Evidence appraisal'?<Link to="/academy/journal-club">Journal Club<ArrowRight/></Link>:<Link to="/practicelab/hypertension/$caseId" params={{caseId:c.id}}>Linked practice<ArrowRight/></Link>}</Button></div>;})}</div><p className="mt-4 text-xs text-muted-foreground">Training evidence is not independent-prescribing certification. Real supervisor sign-off is separate and not connected.</p></section>;}
-export function Academy() {
+export function Academy({ topic: topicId = "hypertension" }: { topic?: TopicId } = {}) {
+  const topic = getTopic(topicId);
+  const htn = topicId === "hypertension";
+  const allCases = topicCases[topicId], coreCases = coreCasesFor(topicId), comparisonCases = comparisonCasesFor(topicId);
   const { state } = useApp();
   const [hydrated, setHydrated] = useState(false);
   const [filter, setFilter] = useState<CaseFilter>("all");
@@ -23,30 +28,35 @@ export function Academy() {
   const completed = safelyCompletedIds(state);
   if (!hydrated) return <p className="py-8 text-muted-foreground">Loading cases…</p>;
   const coreDone = coreCases.filter((c) => completed.has(c.id)).length;
-  const statuses = Object.fromEntries(hypertensionCases.map((c) => [c.id, caseStatus(c.id, state, completed, educator)])) as Record<string, CaseStatus>;
+  const statuses = Object.fromEntries(allCases.map((c) => [c.id, caseStatus(c.id, state, completed, educator)])) as Record<string, CaseStatus>;
   const counts = filterCounts(Object.values(statuses));
-  const upNext = nextCaseId(statuses);
+  const upNext = nextCaseId(statuses, topicId);
   const shownCore = coreCases.filter((c) => matchesFilter(statuses[c.id]!, filter));
   const shownComparisons = comparisonCases.filter((c) => matchesFilter(statuses[c.id]!, filter));
   const filterName = caseFilters.find((f) => f.id === filter)!.label;
   return (
     <div>
+      <TopicPicker current={topicId} />
       <header className="relative mb-4 overflow-hidden rounded-lg bg-navy">
         <img src={consultation} width={1536} height={1024} className="absolute inset-0 h-full w-full object-cover" alt="AI-generated image of a fictional primary-care consultation" />
         <div className="absolute inset-0 bg-navy/80" />
         <AiImageLabel className="left-auto right-2" />
         <div className="relative max-w-3xl p-5 text-navy-foreground sm:px-8 sm:py-6">
           <p className="text-sm font-bold">PracticeLab · UK primary care</p>
-          <h1 className="mt-2 text-2xl font-extrabold text-navy-foreground sm:text-3xl">Hypertension Prescribing Academy</h1>
+          <h1 className="mt-2 text-2xl font-extrabold text-navy-foreground sm:text-3xl">{topic.name} Prescribing Academy</h1>
+          {isDraftTopic(topicId) && <DraftBadge className="mt-2" />}
           <p className="mt-2 text-base">Assess the person. Make a safe plan. Monitor the outcome.</p>
-          <p className="mt-1 text-sm text-navy-muted">{caseCountLabel()}</p>
-          <div className="mt-4 flex flex-wrap gap-3">
+          <p className="mt-1 text-sm text-navy-muted">{caseCountLabel(topicId)}</p>
+          {htn ? <div className="mt-4 flex flex-wrap gap-3">
             <Button asChild className="min-h-11 sm:min-h-9"><Link to="/academy/challenge">Applied Prescribing Challenge<ArrowRight /></Link></Button>
             <Button asChild variant="outline" className="min-h-11 sm:min-h-9"><Link to="/academy/evidence">Curated evidence<BookOpen /></Link></Button>
-          </div>
+          </div> : <div className="mt-4 flex flex-wrap gap-3">
+            <Button asChild className="min-h-11 sm:min-h-9"><Link to="/gems/$gemId" params={{ gemId: "lipids-on-one-screen" }}>Quick Gem: Lipids on one screen<ArrowRight /></Link></Button>
+            <Button asChild variant="outline" className="min-h-11 sm:min-h-9"><Link to="/library">Go deeper links<BookOpen /></Link></Button>
+          </div>}
         </div>
       </header>
-      <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      {htn && <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         {[{ name: "Assess", icon: ClipboardCheck }, { name: "Prescribe", icon: Pill }, { name: "Monitor", icon: Activity }, { name: "Escalate", icon: ShieldAlert }, { name: "Evidence", icon: BookOpen }, { name: "Reflect", icon: PenLine }].map((x, i) => (
           <Button key={x.name} asChild variant="outline" className="h-auto min-h-11 justify-start gap-2 rounded-lg px-3 py-2">
             <Link to={i === 4 ? "/academy/evidence" : i === 5 ? "/passport" : "/academy/challenge"}>
@@ -55,14 +65,14 @@ export function Academy() {
             </Link>
           </Button>
         ))}
-      </div>
+      </div>}
       <section aria-labelledby="core-pathway">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 id="core-pathway" className="text-2xl font-bold">Core pathway · {coreCases.length} cases</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{coreDone} / {coreCases.length} completed safely. Cases 1–4 are open to start with; each later case opens once all earlier ones are completed safely.</p>
+            <p className="mt-1 text-sm text-muted-foreground">{coreDone} / {coreCases.length} completed safely. Cases 1–{topic.openAtStart} are open to start with; each later case opens once all earlier ones are completed safely.</p>
           </div>
-          <OfflineDownload id="pack-htn" />
+          {htn && <OfflineDownload id="pack-htn" />}
         </div>
         <div role="group" aria-label="Show cases" className="mb-4 flex flex-wrap gap-2">
           {caseFilters.map((f) => (
@@ -73,24 +83,24 @@ export function Academy() {
             </button>
           ))}
         </div>
-        <p className="sr-only" aria-live="polite">{filterName}: {shownCore.length + shownComparisons.length} of {hypertensionCases.length} cases shown</p>
+        <p className="sr-only" aria-live="polite">{filterName}: {shownCore.length + shownComparisons.length} of {allCases.length} cases shown</p>
         {educator && <p className="mb-4 text-xs text-muted-foreground">Educator view: all cases are open. Change this in Profile → Educator &amp; demo settings.</p>}
-        <CaseList cases={shownCore} empty={`No core pathway cases under “${filterName}”.`} render={(c) => { const i = coreCases.indexOf(c); return <CaseRow c={c} label={`Case ${i + 1}`} tag={i >= 8 ? coreTag(c.id) : undefined} status={statuses[c.id]!} upNext={c.id === upNext} completed={completed} />; }} />
+        <CaseList cases={shownCore} empty={`No core pathway cases under “${filterName}”.`} render={(c) => { const i = coreCases.indexOf(c); return <CaseRow c={c} label={`Case ${i + 1}`} tag={htn && i >= 8 ? coreTag(c.id) : undefined} status={statuses[c.id]!} upNext={c.id === upNext} completed={completed} topic={topicId} />; }} />
       </section>
-      <section aria-labelledby="optional-comparisons" className="mt-8 border-t pt-6">
+      {comparisonCases.length > 0 && <section aria-labelledby="optional-comparisons" className="mt-8 border-t pt-6">
         <h2 id="optional-comparisons" className="text-2xl font-bold">Optional comparisons · same BP, different clinical contexts</h2>
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">Optional and open any time: {comparisonCases.length} patients share the same blood pressure (clinic 164/100, daytime ABPM 156/96), so you can compare how family origin, diabetes and other conditions change the plan.</p>
         <div className="mt-4">
-          <CaseList cases={shownComparisons} empty={`No comparison cases under “${filterName}”.`} render={(c) => <CaseRow c={c} label={`Comparison ${comparisonCases.indexOf(c) + 1}`} status={statuses[c.id]!} upNext={false} completed={completed} />} />
+          <CaseList cases={shownComparisons} empty={`No comparison cases under “${filterName}”.`} render={(c) => <CaseRow c={c} label={`Comparison ${comparisonCases.indexOf(c) + 1}`} status={statuses[c.id]!} upNext={false} completed={completed} topic={topicId} />} />
         </div>
-      </section>
-      <DevelopmentMap />
-      <section className="mt-7 border-y py-5">
+      </section>}
+      {htn && <DevelopmentMap />}
+      {htn && <section className="mt-7 border-y py-5">
         <h2 className="text-xl font-bold">Completed prescribing debrief — illustrative example</h2>
         <Chip tone="primary">Sample, not your achievement</Chip>
         <p className="mt-3 text-sm">Good at Home, High in Clinic: valid HBPM 128/80, stable tests, no adverse effects. No new prescription. Continued existing treatment with documented target, shared decision and planned review; avoid unnecessary escalation.</p>
         <p className="mt-2 text-xs text-muted-foreground">Example evidence: NICE NG136 · assessment, choice, safety, monitoring, counselling and documentation 100%; dose/formulation not applicable; educator sign-off pending.</p>
-      </section>
+      </section>}
       <p className="mt-5 text-xs text-muted-foreground">All patients are fictional. Portraits and scene photos are AI-generated.</p>
     </div>
   );
@@ -110,7 +120,7 @@ const statusStyle: Record<CaseStatus, { icon: typeof Circle; className: string }
   "in-progress": { icon: CircleDashed, className: "text-primary" },
   completed: { icon: CircleCheck, className: "text-success-strong" },
 };
-function CaseRow({ c, label, tag, status, upNext, completed }: { c: PathwayCase; label: string; tag?: { alert: boolean; text: string } | undefined; status: CaseStatus; upNext: boolean; completed: Set<string> }) {
+function CaseRow({ c, label, tag, status, upNext, completed, topic }: { c: PathwayCase; label: string; tag?: { alert: boolean; text: string } | undefined; status: CaseStatus; upNext: boolean; completed: Set<string>; topic: TopicId }) {
   const { icon: StatusIcon, className: statusClass } = statusStyle[status];
   const action = status === "completed" ? "Review" : status === "in-progress" ? "Continue" : "Open case";
   return (
@@ -122,6 +132,7 @@ function CaseRow({ c, label, tag, status, upNext, completed }: { c: PathwayCase;
           <Chip tone="navy">{label} · {c.complexity}</Chip>
           {tag && <Chip tone={tag.alert ? "alert" : "primary"}>{tag.text}</Chip>}
           {upNext && <Chip tone="primary">Up next</Chip>}
+          {isDraftTopic(topic) && <DraftBadge />}
         </div>
         <h3 className="mt-1 font-bold leading-snug">{c.title}</h3>
         <p className="line-clamp-2 text-sm text-muted-foreground sm:line-clamp-1" title={c.outcomes[0]}>{c.outcomes[0]}</p>
@@ -135,7 +146,7 @@ function CaseRow({ c, label, tag, status, upNext, completed }: { c: PathwayCase;
         {status === "locked" ? (
           <Button variant="outline" disabled className="h-auto min-h-11 w-full max-w-full whitespace-normal text-left text-xs sm:min-h-9 sm:w-40"><LockKeyhole />{unlockHint(c.id, completed)}</Button>
         ) : (
-          <Button asChild variant={status === "completed" ? "outline" : "default"} className="min-h-11 w-full sm:min-h-9 sm:w-auto"><Link to="/practicelab/hypertension/$caseId" params={{ caseId: c.id }}>{action}<ArrowRight /></Link></Button>
+          <Button asChild variant={status === "completed" ? "outline" : "default"} className="min-h-11 w-full sm:min-h-9 sm:w-auto"><CaseLink topic={topic} caseId={c.id}>{action}<ArrowRight /></CaseLink></Button>
         )}
       </div>
     </GlossCard>

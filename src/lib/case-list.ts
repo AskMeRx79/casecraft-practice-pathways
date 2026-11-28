@@ -1,44 +1,65 @@
-// One case list for learners: the guided core pathway, then optional same-BP comparisons.
+// One case list per topic: the guided core pathway, then (hypertension only) optional same-BP comparisons.
 // Counts are always derived from the case data; the unlocking rule is academyUnlocked().
 import { hypertensionCases, type PathwayCase } from "./data";
 import { academyUnlocked } from "./prescribing";
 import { isContrastCase } from "./treatment-context";
+import { lipidCases } from "./lipid-cases";
+import { lipidRxFor } from "./lipid-prescribing";
+import { getTopic, DEFAULT_TOPIC, type TopicId } from "./topics";
 import type { AppState } from "./store";
+
+export const topicCases: Record<TopicId, PathwayCase[]> = { hypertension: hypertensionCases, lipids: lipidCases };
+
+/** Topic a case belongs to; hypertension for any case without one. */
+export const topicOf = (caseId: string): TopicId => (lipidCases.some((c) => c.id === caseId) ? "lipids" : DEFAULT_TOPIC);
+export const casesInTopicOf = (caseId: string) => topicCases[topicOf(caseId)];
+export const findCase = (caseId: string) => topicCases[topicOf(caseId)].find((c) => c.id === caseId);
 
 export const coreCases: PathwayCase[] = hypertensionCases.filter((c) => !isContrastCase(c.id));
 export const comparisonCases: PathwayCase[] = hypertensionCases.filter((c) => isContrastCase(c.id));
+export const coreCasesFor = (topic: TopicId = DEFAULT_TOPIC) => topicCases[topic].filter((c) => !isContrastCase(c.id));
+export const comparisonCasesFor = (topic: TopicId = DEFAULT_TOPIC) => topicCases[topic].filter((c) => isContrastCase(c.id));
 
 /** Short learner-facing summary, e.g. "17-case pathway + 5 optional comparisons". */
-export function caseCountLabel() {
-  const n = comparisonCases.length;
-  return `${coreCases.length}-case pathway + ${n} optional comparison${n === 1 ? "" : "s"}`;
+export function caseCountLabel(topic: TopicId = DEFAULT_TOPIC) {
+  const core = coreCasesFor(topic).length, n = comparisonCasesFor(topic).length;
+  return n === 0 ? `${core}-case pathway` : `${core}-case pathway + ${n} optional comparison${n === 1 ? "" : "s"}`;
 }
 
 const FIRST_FOUR = ["foundation", "intermediate", "advanced", "complex"];
 
-/** Cases completed safely: best choice at every decision (first four) or a passed prescribing plan. */
+/** Lipids: best choice at every decision, plus a passed prescription where the case includes one. */
+function lipidCaseSafe(c: PathwayCase, state: Pick<AppState, "cases" | "prescribingAttempts">) {
+  const decisionsBest = c.decisions.every((d) => d.options.find((o) => o.id === state.cases[c.id]?.decisions[d.id])?.quality === "best");
+  return decisionsBest && (!lipidRxFor(c.id) || state.prescribingAttempts.some((a) => a.caseId === c.id && a.result.passed));
+}
+
+/** Cases completed safely: best choice at every decision (first four) or a passed prescribing plan; lipids use lipidCaseSafe. */
 export function safelyCompletedIds(state: Pick<AppState, "cases" | "prescribingAttempts">) {
-  return new Set(
-    hypertensionCases
+  return new Set([
+    ...hypertensionCases
       .filter((c) =>
         FIRST_FOUR.includes(c.id)
           ? c.decisions.every((d) => d.options.find((o) => o.id === state.cases[c.id]?.decisions[d.id])?.quality === "best")
           : state.prescribingAttempts.some((a) => a.caseId === c.id && a.result.passed),
       )
       .map((c) => c.id),
-  );
+    ...lipidCases.filter((c) => lipidCaseSafe(c, state)).map((c) => c.id),
+  ]);
 }
 
-const ids = hypertensionCases.map((c) => c.id);
+const idsOf = (caseId: string) => casesInTopicOf(caseId).map((c) => c.id);
 
-/** Same rule the case page enforces: comparisons and the first four are open; later cases need all earlier ones. */
+/** Same rule the case page enforces: comparisons and the topic's first cases are open; later cases need all earlier ones. */
 export function caseUnlocked(caseId: string, completed: Set<string>, educator: boolean) {
+  const ids = idsOf(caseId);
   const i = ids.indexOf(caseId);
-  return isContrastCase(caseId) || i < 4 || academyUnlocked(i, completed, ids, educator);
+  return isContrastCase(caseId) || i < getTopic(topicOf(caseId)).openAtStart || academyUnlocked(i, completed, ids, educator);
 }
 
 /** Case numbers (1-based) of earlier core cases still to complete before this one opens. */
 export function missingBefore(caseId: string, completed: Set<string>) {
+  const ids = idsOf(caseId);
   const i = ids.indexOf(caseId);
   return ids.slice(0, Math.max(0, i)).flatMap((id, k) => (completed.has(id) ? [] : [k + 1]));
 }
@@ -95,6 +116,6 @@ export function filterCounts(statuses: CaseStatus[]): Record<CaseFilter, number>
 }
 
 /** Where to resume: the first core-pathway case that is open and not yet completed safely. */
-export function nextCaseId(statuses: Record<string, CaseStatus>) {
-  return coreCases.find((c) => statuses[c.id] === "not-started" || statuses[c.id] === "in-progress")?.id;
+export function nextCaseId(statuses: Record<string, CaseStatus>, topic: TopicId = DEFAULT_TOPIC) {
+  return coreCasesFor(topic).find((c) => statuses[c.id] === "not-started" || statuses[c.id] === "in-progress")?.id;
 }
