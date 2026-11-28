@@ -1,5 +1,7 @@
 // Quick Gems: one-page visual crib sheets. Educational summary only; clinical review pending.
 // New topics are data-only additions: append a Gem with boxes and it renders in the shared A4 layout.
+import type { Governance, TopicId } from "./topics";
+import { draftGovernance } from "./topics";
 export type GemStage = { label: string; clinic: string; home: string; tone: "ok" | "gold" | "warn" | "alert" };
 export type GemBox = {
   title: string;
@@ -15,11 +17,16 @@ export type GemBox = {
   whoDrug?: { who: string; drug: string }[];
   targetCols?: [string, string, string];
   targets?: { who: string; clinic: string; home: string }[];
+  /** Per-section source line (used by topics that cite each section). */
+  source?: string;
 };
 export type Gem = {
   id: string; title: string; subtitle: string; minutes: number; reviewed: string;
   boxes: GemBox[];
   sources: { label: string; url: string }[];
+  /** Topic the Gem belongs to; draft topics are shown only in the educator view. Hypertension when absent. */
+  topic?: TopicId;
+  governance?: Governance;
 };
 
 export const gems: Gem[] = [
@@ -95,6 +102,30 @@ export const gems: Gem[] = [
       { label: "NICE NG28", url: "https://www.nice.org.uk/guidance/ng28" },
       { label: "NICE NG19 (diabetic foot)", url: "https://www.nice.org.uk/guidance/ng19" },
       { label: "CKS Type 2 diabetes", url: "https://cks.nice.org.uk/topics/diabetes-type-2/" },
+    ],
+  },
+  {
+    id: "lipids-on-one-screen",
+    title: "Lipids on one screen",
+    subtitle: "Assess, treat, check and escalate — lipid management crib sheet",
+    minutes: 2,
+    reviewed: "Based on NICE NG238, CG71 and TA385/TA694/TA733 · checked 28 Nov 2026 · draft",
+    topic: "lipids",
+    governance: draftGovernance("NICE NG238 (2023); NICE CG71; NICE TA385, TA694, TA733; NHS England AAC lipid summary"),
+    boxes: [
+      { title: "Assess", icon: "ask", kind: "list", items: ["Full lipid profile with non-HDL; no fasting", "QRISK3 — not in T1DM, CKD, FH, age ≥85", "Exclude secondary causes: TSH, HbA1c, ALT, eGFR, ACR, alcohol"], source: "Based on NICE NG238 (risk assessment) · checked 28 Nov 2026" },
+      { title: "Primary prevention", icon: "target", kind: "list", items: ["QRISK3 ≥10%: offer atorvastatin 20 mg", "Below 10%: lifestyle first; statin if informed preference", "Share absolute risk and decide together"], source: "Based on NICE NG238 (primary prevention) · checked 28 Nov 2026" },
+      { title: "Secondary prevention", icon: "pill", kind: "list", items: ["Atorvastatin 80 mg", "Lower dose with interactions, side-effect risk or preference", "CKD: atorvastatin 20 mg first", "Targets: LDL ≤2.0 or non-HDL ≤2.6 mmol/L"], source: "Based on NICE NG238 and NHS England AAC lipid summary · checked 28 Nov 2026" },
+      { title: "Check at 2–3 months", icon: "tests", kind: "list", items: ["Non-HDL fall >40%", "ALT within 3 months and at 12 months", "Not achieved: check adherence and timing first"], source: "Based on NICE NG238 (monitoring) · checked 28 Nov 2026" },
+      { title: "Next steps", icon: "classify", kind: "list", items: ["Adherence, then statin dose", "Add ezetimibe (TA385)", "Statin-intolerant: bempedoic acid + ezetimibe (TA694)", "After CVD, LDL ≥2.6: inclisiran (TA733) or specialist"], source: "Based on NICE TA385, TA694, TA733 · checked 28 Nov 2026" },
+      { title: "Red flags", icon: "alert", kind: "list", alert: true, items: ["FH? TC >7.5 + family premature CHD", "Refer: TC >9.0 or non-HDL >7.5", "TG >20 (not alcohol/glycaemia): urgent referral", "TG 10–20: repeat fasting; check causes"], source: "Based on NICE NG238 and CG71 · checked 28 Nov 2026" },
+    ],
+    sources: [
+      { label: "NICE NG238", url: "https://www.nice.org.uk/guidance/ng238" },
+      { label: "NICE CG71 (FH)", url: "https://www.nice.org.uk/guidance/cg71" },
+      { label: "NICE TA385", url: "https://www.nice.org.uk/guidance/ta385" },
+      { label: "NICE TA694", url: "https://www.nice.org.uk/guidance/ta694" },
+      { label: "NICE TA733", url: "https://www.nice.org.uk/guidance/ta733" },
     ],
   },
 ];

@@ -1,9 +1,11 @@
 import { stepOne } from "./treatment-context";
 import { scenarioFor, safetyChecks, type PrescribingAttempt } from "./prescribing";
+import { lipidRxFor } from "./lipid-prescribing";
 
 export interface DraftCorrection { domain: string; fields: string[]; entered: string; change: string; why: string; critical: boolean; ruleMessage: string }
 export function prescribingCorrections(attempt: PrescribingAttempt): DraftCorrection[] {
   const d = attempt.draft, spec = scenarioFor(attempt.caseId);
+  if (!spec && lipidRxFor(attempt.caseId)) return lipidCorrections(attempt);
   if (!spec) return [];
   const missingChecks = safetyChecks.filter(x => !d.checks.includes(x));
   const missingInfo = spec.required.filter(x => !attempt.sought.includes(x));
@@ -31,5 +33,14 @@ export function prescribingCorrections(attempt: PrescribingAttempt): DraftCorrec
     const failedBefore = Object.values(attempt.result.scores).slice(0, domainIndex).filter(v => v !== 100).length;
     const ruleMessage = attempt.result.feedback[failedBefore] ?? "";
     return { domain, ...teaching, ruleMessage, critical: attempt.result.critical.includes(ruleMessage) };
+  });
+}
+/** Lipid topic: each failed rubric domain maps to the deterministic rule message that failed. */
+function lipidCorrections(attempt: PrescribingAttempt): DraftCorrection[] {
+  const d = attempt.draft, scores = attempt.result.scores;
+  const failed = Object.entries(scores).filter(([, v]) => v !== 100).map(([k]) => k);
+  return failed.map((domain, i) => {
+    const ruleMessage = attempt.result.feedback[i] ?? "";
+    return { domain, fields: [], entered: `${d.drug} · ${d.strength || "no strength"} · ${d.frequency || "no frequency"}`, change: ruleMessage, why: `Lipid training rule (${attempt.result.sources.join("; ")}).`, critical: attempt.result.critical.includes(ruleMessage), ruleMessage };
   });
 }

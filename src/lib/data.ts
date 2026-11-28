@@ -1,5 +1,6 @@
 // Seeded, fictional prototype data. No real patient-identifiable information.
 import { buildAcademyCases } from "./academy-cases";
+import type { Governance, TopicId } from "./topics";
 export type RoleId = "learner" | "advisor" | "supervisor";
 export type ReviewStatus = "current" | "review_due" | "archived";
 export type SourceKind = "current" | "local" | "journal";
@@ -13,8 +14,8 @@ export interface EvidenceSource {
 }
 export type ActionCategory = "Ask" | "Examine" | "Check Medicines" | "Check Observations" | "Check Results" | "Review History" | "Lifestyle";
 export interface CaseAction { id: string; category: ActionCategory; label: string; finding: string; transcript?: { who: "learner" | "patient"; text: string }[]; key?: boolean; flag?: "alert" }
-export interface DecisionOption { id: string; text: string; quality: "best" | "acceptable" | "unsafe"; feedback: string; consequence: string }
-export interface Decision { id: string; prompt: string; context: string; requires: string[]; options: DecisionOption[]; evidence: string[] }
+export interface DecisionOption { id: string; text: string; quality: "best" | "acceptable" | "unsafe"; feedback: string; consequence: string; /** Citation for this feedback (guideline + recommendation, or trial with DOI). */ source?: string }
+export interface Decision { id: string; prompt: string; context: string; requires: string[]; options: DecisionOption[]; evidence: string[]; /** Linked sources shown with the feedback (topics other than hypertension). */ sources?: { label: string; url: string }[]; /** Case-specific next clinical actions for the feedback panel. */ steps?: string[] }
 export interface CaseStep { id: string; title: string; decisionId?: string }
 export interface ClinicalCase {
   id: string; title: string; fictional: true; patient: { name: string; age: number; sex: string; summary: string };
@@ -221,7 +222,7 @@ export function scoreAttempt(answers: number[]) {
 
 
 export type Complexity = "Foundation" | "Intermediate" | "Advanced" | "Complex";
-export interface PathwayCase extends ClinicalCase { complexity: Complexity; outcomes: string[]; learning: string; opening: string; drugs: string[]; homeLog?: { day: string; am: string; pm: string }[] }
+export interface PathwayCase extends ClinicalCase { complexity: Complexity; outcomes: string[]; learning: string; opening: string; drugs: string[]; homeLog?: { day: string; am: string; pm: string }[]; /** Topic the case belongs to; hypertension when absent. */ topic?: TopicId; governance?: Governance }
 const action = (id: string, category: ActionCategory, label: string, finding: string, key = false, alert = false): CaseAction => ({ id, category, label, finding, key, ...(alert ? { flag: "alert" as const } : {}) });
 const option = (id: string, text: string, quality: DecisionOption["quality"], feedback: string, consequence: string): DecisionOption => ({ id, text, quality, feedback, consequence });
 const decision = (id: string, prompt: string, requires: string[], options: DecisionOption[], evidence = ["nice-ng136"]): Decision => ({ id, prompt, context: "Commit to your reasoning before seeing the consequence.", requires, options, evidence });

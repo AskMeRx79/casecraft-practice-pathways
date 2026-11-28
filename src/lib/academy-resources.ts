@@ -1,4 +1,5 @@
-export interface AcademyResource { id:string; title:string; publisher:string; year:string; type:string; population:string; summary:string; applicability:string; limitations:string; cases:string[]; drugs:string[]; url:string; checked:string; reviewer:string; reviewDue:string; access:string; verification:string; alternateUrl?:string }
+import type { TopicId } from "./topics";
+export interface AcademyResource { id:string; title:string; publisher:string; year:string; type:string; population:string; summary:string; applicability:string; limitations:string; cases:string[]; drugs:string[]; url:string; checked:string; reviewer:string; reviewDue:string; access:string; verification:string; alternateUrl?:string; topic?:TopicId; status?:"draft"|"approved" }
 export const guidelineContext = "NICE NG136 is the primary UK adult hypertension pathway. Use NG133 in pregnancy and NG203 for CKD-specific context. Specialist statements and trial targets may differ: compare eligibility, measurement and benefit–harm; never silently conflate them.";
 export const academyResources:AcademyResource[] = [
   {

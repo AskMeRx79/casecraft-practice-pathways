@@ -1,6 +1,7 @@
 import { stepOne } from "./treatment-context";
 import { assessDrugChoice, isDrugChoiceConfirmed, type DrugChoice } from "./drug-choice";
 import { academyScenarios, originalPrescribingScenarios } from "./academy-cases";
+import { lipidRxFor, markLipidPrescription } from "./lipid-prescribing";
 import { exceptionComplete, coachIntervention, type Formulary, type FormularyException, emptyException } from "./formulary";
 export interface PrescriptionDraft { plan:string; indication:string; drug:string; strength:string; formulation:string; dose:string; route:string; frequency:string; quantity:string; target:string; shared:boolean; checks:string[]; doseVerified:boolean; monitorDays:number; monitoring:string; counselling:string; documentation:string; referral:string; followup:string; exception:FormularyException; supplyAction:string; pregnancyAction:string; administration:string; consent:string; clinicalReason:string; variant?:string; urgency?:string }
 export const emptyPrescription=():PrescriptionDraft=>({plan:"",indication:"",drug:"none",strength:"",formulation:"",dose:"",route:"oral",frequency:"",quantity:"",target:"",shared:false,checks:[],doseVerified:false,monitorDays:0,monitoring:"",counselling:"",documentation:"",referral:"",followup:"",exception:{...emptyException},supplyAction:"",pregnancyAction:"",administration:"",consent:"",clinicalReason:"",variant:"base",urgency:""});
@@ -10,6 +11,7 @@ export const safetyChecks=["allergy","contraindications","kidney","potassium","s
 const has=(text:string,terms:string[])=>terms.every(t=>text.toLowerCase().includes(t.toLowerCase()));
 export const scenarioFor=(id:string)=>[...originalPrescribingScenarios,...academyScenarios].find(c=>c.id===id);
 export function markPrescription(id:string,d:PrescriptionDraft,sought:string[],f:Formulary):PrescribingResult{
+ if(lipidRxFor(id))return markLipidPrescription(id,d,sought);
  const c=scenarioFor(id),critical:string[]=[],feedback:string[]=[],scores:Record<string,number>={};
  const drugChoice=assessDrugChoice(c,d,sought);
  if(!c)return {drugChoice,scores,critical:["No case-specific rubric configured"],feedback:[],passed:false,pct:0,sources:[],educatorStatus:"No case-specific marking rubric is set up for this case yet."};

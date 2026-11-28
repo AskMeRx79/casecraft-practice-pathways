@@ -5,11 +5,11 @@ import supply from "@/assets/academy-supply.jpg";
 import swallowing from "@/assets/academy-swallowing.jpg";
 import { academyResources } from "./academy-resources";
 import { formularies } from "./formulary";
-import { inclusivePatientImages } from "./patient-portraits";
+import { inclusivePatientImages, lipidPatientImages } from "./patient-portraits";
 import { techniqueAssets, clinicalTechniques } from "./clinical-techniques";
 import { academyScenarios } from "./academy-cases";
 import { BASE_URL, withBase } from "./base-path";
-export const patientImages = inclusivePatientImages;
+export const patientImages: Record<string, string> = { ...inclusivePatientImages, ...lipidPatientImages };
 export function offlineRegistrationBlocked(host: string, prod: boolean, framed: boolean, disabled: boolean) {
  const h=host.toLowerCase(); const label=h.split(".")[0];
  return !prod || framed || disabled || (/\.(lovable\.app|gpt-eng\.com|gptengineer\.run)$/.test(h) && (/^(?:id-preview|preview)(?:-[a-z0-9]+)?--.+$/.test(label) || /^project--.+-dev$/.test(label))) || /(^|\.)(lovableproject\.com|lovableproject-dev\.com|beta\.lovable\.dev)$/.test(h);

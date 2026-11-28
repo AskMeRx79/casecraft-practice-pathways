@@ -21,6 +21,12 @@ import pd2 from "@/assets/portrait-d2.jpg";
 import pd3 from "@/assets/portrait-d3.jpg";
 import pd4 from "@/assets/portrait-d4.jpg";
 import pd5 from "@/assets/portrait-d5.jpg";
+import pc2 from "@/assets/portrait-c2.jpg";
+import pd6 from "@/assets/portrait-d6.jpg";
+import lf from "@/assets/patient-foundation.jpg";
+import li from "@/assets/patient-intermediate.jpg";
+import la from "@/assets/patient-advanced.jpg";
+import lc from "@/assets/patient-complex.jpg";
 export const inclusivePatientImages:Record<string,string> = {
  "foundation":pa5,
  "intermediate":pa6,
@@ -44,4 +50,16 @@ export const inclusivePatientImages:Record<string,string> = {
  "context-black-diabetes":pa3,
  "context-age-58":pa4,
  "context-albuminuria":pc1,
+};
+
+// Lipids pilot (draft): only portraits no hypertension case uses, so no face is shared between
+// different fictional patients. The four landscape portraits are earlier generated images that no
+// current case uses. Identity is defined by each case history, never inferred from the image.
+export const lipidPatientImages: Record<string, string> = {
+ "lipids-cholesterol-high": lf,
+ "lipids-starting-statin": li,
+ "lipids-statin-intolerance": la,
+ "lipids-familial-hypercholesterolaemia": pc2,
+ "lipids-hiv-interactions": pd6,
+ "lipids-ezetimibe-bempedoic": lc,
 };
