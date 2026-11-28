@@ -1,22 +1,10 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { WifiOff, RefreshCw, FlaskConical, GraduationCap, MessagesSquare, Award, Target, Library, FileCheck2, Settings, Home, Pill } from "lucide-react";
+import { WifiOff, RefreshCw } from "lucide-react";
 import { useApp } from "@/lib/store";
-import { cn } from "@/lib/utils";
 import { BrandLogo } from "./BrandLogo";
+import { BottomNav, SectionNav, TopNav } from "./SectionNav";
 
-const nav = [
-  { to: "/", label: "Home", icon: Home },
-  { to: "/practicelab", label: "PracticeLab", icon: FlaskConical },
-  { to: "/learn", label: "Learn", icon: GraduationCap, accent: "gold" },
-  { accent: "purple", to: "/advisor", label: "Advisor", icon: MessagesSquare },
-  { accent: "purple", to: "/passport", label: "Skills Passport", icon: Award },
-  { accent: "emerald", to: "/missions", label: "Missions", icon: Target },
-  { accent: "gold", to: "/library", label: "Library", icon: Library },
-  { accent: "gold", to: "/monographs", label: "Drug Monographs", icon: Pill },
-  { accent: "purple", to: "/cpd", label: "CPD Record", icon: FileCheck2 },
-  { to: "/profile", label: "Profile", icon: Settings },
-] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { state, online, syncing, update } = useApp();
@@ -30,7 +18,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const queued = state.events.filter((e) => !e.synced).length;
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
       <div id="app-shell-print-hide" className="px-3 pt-3 sm:px-5">
         <header className="navy-band mx-auto max-w-7xl rounded-3xl px-4 py-3 sm:px-6">
           <div className="flex flex-wrap items-center gap-3">
@@ -61,16 +49,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               )}
             </div>
           </div>
-          <nav className="-mx-1 mt-3 flex gap-1 overflow-x-auto pb-1" aria-label="Primary">
-            {nav.map((n) => {
-              const active = n.to === "/" ? path === "/" : path.startsWith(n.to);
-              return (
-                <Link key={n.to} to={n.to} data-active={active} className={cn("brand-nav", "accent" in n && `nav-${n.accent}`,"flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors", active ? "shadow" : "text-navy-muted hover:bg-navy-foreground/10 hover:text-navy-foreground")}>
-                  <n.icon className="size-4" /> {n.label}
-                </Link>
-              );
-            })}
-          </nav>
+          <TopNav key={hydrated ? "client" : "prerender"} path={path} />
         </header>
       </div>
       {!online && (
@@ -80,13 +59,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       )}
-      <main data-section={path === "/learn" || path.startsWith("/library") ? "learning" : ["/cpd","/advisor","/passport"].some(p=>path.startsWith(p)) ? "reflection" : path.startsWith("/practicelab") || path.startsWith("/academy") || path === "/missions" ? "consultation" : "home"} className="mx-auto w-full max-w-7xl flex-1 px-3 py-6 sm:px-5 sm:py-8">{children}</main>
+      <main data-section={path === "/learn" || path.startsWith("/library") ? "learning" : ["/cpd","/advisor","/passport"].some(p=>path.startsWith(p)) ? "reflection" : path.startsWith("/practicelab") || path.startsWith("/academy") || path === "/missions" ? "consultation" : "home"} className="mx-auto w-full max-w-7xl flex-1 px-3 py-6 sm:px-5 sm:py-8">{hydrated && <SectionNav path={path} />}{children}</main>
       <footer className="mt-10 bg-navy-deep text-navy-foreground">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-xs">
           <Link to="/" aria-label="Flexylen PracticeLab home" className="flex items-center gap-2"><BrandLogo surface="dark" /><span className="text-xs font-semibold">PracticeLab</span></Link>
           <span className="text-navy-muted">Educational support, not a substitute for clinical judgement · All cases fictional · Human advisors do not provide emergency clinical support.</span>
         </div>
       </footer>
+      <BottomNav key={hydrated ? "client" : "prerender"} path={path} />
     </div>
   );
 }
