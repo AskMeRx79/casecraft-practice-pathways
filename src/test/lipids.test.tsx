@@ -87,10 +87,10 @@ describe("topic registry and draft visibility", () => {
     asRole("supervisor");
     render(<AppProvider><TopicGate topic="lipids"><Academy topic="lipids" /></TopicGate></AppProvider>);
     await screen.findByRole("heading", { name: `Core pathway · ${lipidCases.length} cases` });
-    const picker = screen.getByRole("navigation", { name: "Case topics" });
-    expect(within(picker).getByText("Hypertension")).toBeVisible();
-    expect(within(picker).getByText("Lipids")).toBeVisible();
-    expect(within(picker).getByText("Draft")).toBeVisible();
+    const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(within(crumbs).getByRole("link", { name: "Cases" })).toHaveAttribute("href", "/practicelab");
+    expect(within(crumbs).getByRole("link", { name: "Cardiovascular" })).toHaveAttribute("href", "/practicelab/cardiovascular");
+    expect(within(crumbs).getByText("Lipids")).toHaveAttribute("aria-current", "page");
     expect(screen.getAllByText(DRAFT_BADGE).length).toBeGreaterThan(1);
     expect(document.querySelectorAll("[data-case-status]")).toHaveLength(lipidCases.length);
     expect(screen.getAllByRole("link", { name: /Open case/ })).toHaveLength(lipidCases.length); // educator view opens all

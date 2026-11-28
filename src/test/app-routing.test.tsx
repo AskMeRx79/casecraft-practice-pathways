@@ -15,12 +15,25 @@ describe("App routing", () => {
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
 
-  it.each(["/practicelab/hypertension", "/practicelab/hypertension/", "/academy"])("redirects the old case list %s to the single list at /practicelab", async (from) => {
-    const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [from] }), context: { queryClient: new QueryClient() } });
+  it("redirects the old /academy case list to the hypertension list", async () => {
+    const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ["/academy"] }), context: { queryClient: new QueryClient() } });
 
     await router.load();
 
-    expect(router.state.location.pathname).toBe("/practicelab");
+    expect(router.state.location.pathname).toBe("/practicelab/hypertension");
+  });
+
+  it.each([
+    ["/practicelab", "/practicelab/"],
+    ["/practicelab/cardiovascular", "/practicelab/$specialtyId"],
+    ["/practicelab/hypertension", "/practicelab/hypertension/"],
+    ["/practicelab/hypertension/", "/practicelab/hypertension/"],
+    ["/practicelab/lipids", "/practicelab/lipids/"],
+    ["/practicelab/lipids/lipids-cholesterol-high", "/practicelab/lipids/$caseId"],
+  ])("matches %s to %s (topic lists take precedence over the specialty segment)", (path, routeId) => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    expect(router.matchRoutes(path).at(-1)?.routeId).toBe(routeId);
   });
 
   it("keeps individual case routes under /practicelab/hypertension", () => {

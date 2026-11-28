@@ -29,7 +29,7 @@ export async function saveOfflinePack(id: string) {
  const brandAssets = ["brand/flexylen-logo-icon.svg", "brand/flexylen-logo-icon-dark.svg", "brand/flexylen-logo-horizontal.svg", "brand/flexylen-logo-horizontal-dark.svg", "brand/flexylen-logo-small.svg", "brand/flexylen-logo-small-dark.svg", "favicon.svg", "favicon.png"].map(withBase);
  await cache.addAll([...images.filter((u):u is string=>Boolean(u)), ...brandAssets, ...techniqueAssets]);
  const pages=await caches.open("flexylen-pages");
- const paths=["/learn", "/academy", "/academy/evidence", "/academy/journal-club", "/academy/challenge", "/practicelab", "/practicelab/hypertension", "/monographs", "/library", "/assessment", "/missions", "/passport", "/cpd", ...(c?[c]:hypertensionCases).map(c=>`/practicelab/hypertension/${c.id}`), ...drugMonographs.map(d=>`/monographs/${d.id}`)];
+ const paths=["/learn", "/academy", "/academy/evidence", "/academy/journal-club", "/academy/challenge", "/practicelab", "/practicelab/cardiovascular", "/practicelab/hypertension", "/monographs", "/library", "/assessment", "/missions", "/passport", "/cpd", ...(c?[c]:hypertensionCases).map(c=>`/practicelab/hypertension/${c.id}`), ...drugMonographs.map(d=>`/monographs/${d.id}`)];
  // Static SPA build: every route is served by the same prerendered app shell, so cache it once per route URL.
  const shell=await fetch(BASE_URL,{credentials:"same-origin"});if(!shell.ok)throw new Error("Pack page unavailable");
  await Promise.all(paths.map(path=>pages.put(new Request(`${location.origin}${withBase(path)}`),shell.clone())));

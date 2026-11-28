@@ -11,8 +11,8 @@ export interface Topic {
   id: TopicId;
   name: string;
   status: TopicStatus;
-  /** Case list route. Hypertension keeps its original /practicelab list. */
-  listPath: "/practicelab" | "/practicelab/lipids";
+  /** Case list route (inside its specialty; see src/lib/specialties.ts). Case pages stay at <listPath>/$caseId. */
+  listPath: "/practicelab/hypertension" | "/practicelab/lipids";
   /** Number of core cases open before any are completed safely. */
   openAtStart: number;
   /** Primary guideline line shown in the evidence drawer. */
@@ -20,7 +20,7 @@ export interface Topic {
 }
 
 export const topics: Topic[] = [
-  { id: "hypertension", name: "Hypertension", status: "live", listPath: "/practicelab", openAtStart: 4,
+  { id: "hypertension", name: "Hypertension", status: "live", listPath: "/practicelab/hypertension", openAtStart: 4,
     guidelineContext: "NICE NG136 is the primary UK adult hypertension pathway. Use NG133 in pregnancy and NG203 for CKD-specific context. Specialist statements and trial targets may differ: compare eligibility, measurement and benefit–harm; never silently conflate them." },
   { id: "lipids", name: "Lipids", status: "draft", listPath: "/practicelab/lipids", openAtStart: 2,
     guidelineContext: "NICE NG238 is the primary UK pathway for CVD risk assessment and lipid modification; NICE CG71 covers familial hypercholesterolaemia and NICE technology appraisals cover non-statin options. Check the BNF/SPC for doses and interactions. Draft content pending clinical review." },

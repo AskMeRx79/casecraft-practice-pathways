@@ -64,7 +64,7 @@ Prescribing practice uses **deterministic safety rules**: AI text never decides 
 
 ## Structure in the app
 
-- **Cases** opens a topic picker: Hypertension · Lipids · CKD · Heart failure. Progress is shown per topic, and each topic has its own case list (core path plus optional comparisons).
+- **Cases** is organised as cards inside cards (`src/lib/specialties.ts`): **Specialty → Topic → Lessons**. Cases shows specialty cards (Cardiovascular, Endocrinology, Renal); a specialty opens its topic cards (e.g. Cardiovascular: Hypertension, Lipids, Heart failure) with progress, Up next and the Quick Gem; a topic opens its own case list (core path plus optional comparisons). Topics without lessons show as greyed "Coming soon" cards and may link to a released Gem. URLs: `/practicelab` › `/practicelab/<specialty>` › `/practicelab/<topic>` › `/practicelab/<topic>/<case>`.
 - **Learn** holds the Gems and the Library "Go deeper" links, filterable by topic.
 - **Search** across Gems, monographs and cases (planned) answers "I need a quick answer".
 - The **Flexylen clinical portal** stays live as the **content bank**. Content is drawn from it, rewritten to these rules, reviewed, and then added to PracticeLab.

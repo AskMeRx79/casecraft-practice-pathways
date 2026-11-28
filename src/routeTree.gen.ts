@@ -29,6 +29,7 @@ import { Route as GemsGemIdRouteImport } from './routes/gems.$gemId'
 import { Route as MonographsIndexRouteImport } from './routes/monographs.index'
 import { Route as MonographsDrugIdRouteImport } from './routes/monographs.$drugId'
 import { Route as PracticelabIndexRouteImport } from './routes/practicelab.index'
+import { Route as PracticelabSpecialtyIdRouteImport } from './routes/practicelab.$specialtyId'
 import { Route as PracticelabHypertensionRouteImport } from './routes/practicelab.hypertension'
 import { Route as PracticelabLipidsRouteImport } from './routes/practicelab.lipids'
 import { Route as PracticelabHypertensionIndexRouteImport } from './routes/practicelab.hypertension.index'
@@ -136,6 +137,11 @@ const PracticelabIndexRoute = PracticelabIndexRouteImport.update({
   path: '/practicelab/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PracticelabSpecialtyIdRoute = PracticelabSpecialtyIdRouteImport.update({
+  id: '/practicelab/$specialtyId',
+  path: '/practicelab/$specialtyId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PracticelabHypertensionRoute = PracticelabHypertensionRouteImport.update({
   id: '/practicelab/hypertension',
   path: '/practicelab/hypertension',
@@ -187,6 +193,7 @@ export interface FileRoutesByFullPath {
   '/academy/journal-club': typeof AcademyJournalClubRoute
   '/gems/$gemId': typeof GemsGemIdRoute
   '/monographs/$drugId': typeof MonographsDrugIdRoute
+  '/practicelab/$specialtyId': typeof PracticelabSpecialtyIdRoute
   '/practicelab/hypertension': typeof PracticelabHypertensionRouteWithChildren
   '/practicelab/lipids': typeof PracticelabLipidsRouteWithChildren
   '/academy/': typeof AcademyIndexRoute
@@ -213,6 +220,7 @@ export interface FileRoutesByTo {
   '/academy/journal-club': typeof AcademyJournalClubRoute
   '/gems/$gemId': typeof GemsGemIdRoute
   '/monographs/$drugId': typeof MonographsDrugIdRoute
+  '/practicelab/$specialtyId': typeof PracticelabSpecialtyIdRoute
   '/academy': typeof AcademyIndexRoute
   '/monographs': typeof MonographsIndexRoute
   '/practicelab': typeof PracticelabIndexRoute
@@ -240,6 +248,7 @@ export interface FileRoutesById {
   '/academy/journal-club': typeof AcademyJournalClubRoute
   '/gems/$gemId': typeof GemsGemIdRoute
   '/monographs/$drugId': typeof MonographsDrugIdRoute
+  '/practicelab/$specialtyId': typeof PracticelabSpecialtyIdRoute
   '/practicelab/hypertension': typeof PracticelabHypertensionRouteWithChildren
   '/practicelab/lipids': typeof PracticelabLipidsRouteWithChildren
   '/academy/': typeof AcademyIndexRoute
@@ -270,6 +279,7 @@ export interface FileRouteTypes {
     | '/academy/journal-club'
     | '/gems/$gemId'
     | '/monographs/$drugId'
+    | '/practicelab/$specialtyId'
     | '/practicelab/hypertension'
     | '/practicelab/lipids'
     | '/academy/'
@@ -296,6 +306,7 @@ export interface FileRouteTypes {
     | '/academy/journal-club'
     | '/gems/$gemId'
     | '/monographs/$drugId'
+    | '/practicelab/$specialtyId'
     | '/academy'
     | '/monographs'
     | '/practicelab'
@@ -322,6 +333,7 @@ export interface FileRouteTypes {
     | '/academy/journal-club'
     | '/gems/$gemId'
     | '/monographs/$drugId'
+    | '/practicelab/$specialtyId'
     | '/practicelab/hypertension'
     | '/practicelab/lipids'
     | '/academy/'
@@ -347,6 +359,7 @@ export interface RootRouteChildren {
   PassportRoute: typeof PassportRoute
   ProfileRoute: typeof ProfileRoute
   GemsGemIdRoute: typeof GemsGemIdRoute
+  PracticelabSpecialtyIdRoute: typeof PracticelabSpecialtyIdRoute
   PracticelabHypertensionRoute: typeof PracticelabHypertensionRouteWithChildren
   PracticelabLipidsRoute: typeof PracticelabLipidsRouteWithChildren
   PracticelabIndexRoute: typeof PracticelabIndexRoute
@@ -494,6 +507,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PracticelabIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/practicelab/$specialtyId': {
+      id: '/practicelab/$specialtyId'
+      path: '/practicelab/$specialtyId'
+      fullPath: '/practicelab/$specialtyId'
+      preLoaderRoute: typeof PracticelabSpecialtyIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/practicelab/hypertension': {
       id: '/practicelab/hypertension'
       path: '/practicelab/hypertension'
@@ -613,6 +633,7 @@ const rootRouteChildren: RootRouteChildren = {
   PassportRoute: PassportRoute,
   ProfileRoute: ProfileRoute,
   GemsGemIdRoute: GemsGemIdRoute,
+  PracticelabSpecialtyIdRoute: PracticelabSpecialtyIdRoute,
   PracticelabHypertensionRoute: PracticelabHypertensionRouteWithChildren,
   PracticelabLipidsRoute: PracticelabLipidsRouteWithChildren,
   PracticelabIndexRoute: PracticelabIndexRoute,
