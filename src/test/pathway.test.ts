@@ -21,5 +21,5 @@ describe("Drug reference rules",()=>{
 });
 describe("Offline safety",()=>{
  it("refuses workers in dev, iframes, previews and kill-switch contexts",()=>{expect(offlineRegistrationBlocked("localhost",false,false,false)).toBe(true);expect(offlineRegistrationBlocked("app.example.com",true,true,false)).toBe(true);expect(offlineRegistrationBlocked("id-preview--project.lovable.app",true,false,false)).toBe(true);expect(offlineRegistrationBlocked("preview-2--project.gpt-eng.com",true,false,false)).toBe(true);expect(offlineRegistrationBlocked("app.example.com",true,false,true)).toBe(true);});
- it("allows published domains, even if a custom label resembles a preview",()=>{expect(offlineRegistrationBlocked("flexylen.lovable.app",true,false,false)).toBe(false);expect(offlineRegistrationBlocked("preview-v2--shop.example.com",true,false,false)).toBe(false);});
+ it("allows published domains, even if a custom label resembles a preview",()=>{expect(offlineRegistrationBlocked("flexylen.lovable.app",true,false,false)).toBe(false);expect(offlineRegistrationBlocked("preview-v2--shop.example.com",true,false,false)).toBe(false);expect(offlineRegistrationBlocked("askmerx79.github.io",true,false,false)).toBe(false);});
 });
