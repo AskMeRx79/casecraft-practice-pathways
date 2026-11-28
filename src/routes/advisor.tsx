@@ -44,7 +44,7 @@ function Advisor() {
               <li key={t.id} className={cn("rounded-xl border p-3 text-sm")}><div className="flex justify-between gap-2"><span className="font-semibold text-navy">{t.decision}</span><ThreadStatus t={t} /></div><p className="text-xs text-muted-foreground">{fmtDate(t.submitted)} · {t.advisorTitle}</p>{t.reply && <p className="mt-1">{t.reply}</p>}</li>
             ))}</ul>
           )}
-          <p className="mt-3 text-xs text-muted-foreground">Prototype tip: switch “View as” to Advisor to answer queries.</p>
+          <p className="mt-3 text-xs text-muted-foreground">Educators can answer queries by switching “View as” to Advisor in Profile → Educator &amp; demo settings.</p>
         </Panel>
       </div>
     </div>

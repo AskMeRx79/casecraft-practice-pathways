@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Flame, FlaskConical, Target, HardDriveDownload, MessagesSquare, FileCheck2, Award } from "lucide-react";
+import { ArrowRight, Flame, Target, HardDriveDownload, MessagesSquare, FileCheck2, Award } from "lucide-react";
 import { competencies, hypertensionCases, missions, modulePacks } from "@/lib/data";
 import { useApp, bestAttempt, emptyCaseProgress } from "@/lib/store";
 import { competencyScores } from "@/lib/passport";
@@ -9,6 +9,10 @@ import { RecallCard } from "@/components/RecallCard";
 import { AdvisorDashboard, SupervisorDashboard } from "@/components/RoleDashboards";
 import consult from "@/assets/consultation.jpg";
 import { BrandLogo } from "@/components/BrandLogo";
+import { Input } from "@/components/ui/input";
+import { caseCountLabel } from "@/lib/case-list";
+import { completedCaseCount, completedCaseMinutes, learningStreak, reflectionCount } from "@/lib/learner-stats";
+import { useState } from "react";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
@@ -38,12 +42,17 @@ function LearnerHome() {
   const ms = state.missions[mission.id];
   const best = bestAttempt(state.attempts);
   const hour = new Date().getHours();
+  const name = state.settings.learnerName.trim();
+  const streak = learningStreak(state);
+  const casesDone = completedCaseCount(state);
+  const reflections = reflectionCount(state);
+  const minutes = completedCaseMinutes(state);
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3 fade-up">
-        <div className="flex items-center gap-3"><BrandLogo compact /><div><p className="text-sm text-muted-foreground">Good {hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"},</p><h1 className="text-4xl font-extrabold sm:text-5xl">Amara</h1></div></div>
-        <Chip tone="primary"><Flame className="size-3.5" /> 6-day learning streak</Chip>
+        <div className="flex items-center gap-3"><BrandLogo compact /><div>{name ? <><p className="text-sm text-muted-foreground">Good {hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"},</p><h1 className="text-4xl font-extrabold sm:text-5xl">{name}</h1></> : <><h1 className="text-4xl font-extrabold sm:text-5xl">Welcome</h1><NamePrompt /></>}</div></div>
+        {streak >= 2 && <Chip tone="primary"><Flame className="size-3.5" /> {streak}-day learning streak</Chip>}
       </div>
 
       <div className="image-hero fade-up shadow-xl">
@@ -58,11 +67,11 @@ function LearnerHome() {
             <Button asChild size="lg"><Link to="/practicelab/hypertension/$caseId" params={{caseId:current.id}}>{cp.completedAt ? "Review case" : cp.revealed.length ? "Continue" : "Start case"} <ArrowRight /></Link></Button>
             {cp.completedAt && <Button asChild variant="onNavy" size="lg"><Link to="/assessment">{best ? `Assessment: ${Math.round(best.pct * 100)}%` : "Take assessment"}</Link></Button>}
           </div>
-          <p className="mt-5 text-xs text-navy-muted">Educational support, not a substitute for clinical judgement. Fictional case.</p>
+          <p className="mt-5 text-xs text-navy-muted">All patients and photos are fictional.</p>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-y py-4"><div><h2 className="text-xl font-bold">Hypertension Prescribing Academy</h2><p className="text-sm text-muted-foreground">17 fictional encounters · Assess · Prescribe · Monitor · Escalate · Evidence · Reflect</p></div><Button asChild><Link to="/academy">Open academy<ArrowRight/></Link></Button></div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-y py-4"><div><h2 className="text-xl font-bold">Hypertension Prescribing Academy</h2><p className="text-sm text-muted-foreground">{caseCountLabel()} · Assess · Prescribe · Monitor · Escalate · Evidence · Reflect</p></div><Button asChild><Link to="/practicelab">All cases<ArrowRight/></Link></Button></div>
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
         <Panel title="Skills Passport" icon={Award} action={<Link to="/passport" className="text-xs font-semibold text-primary">View</Link>}>
           <ul className="space-y-2.5">{competencies.map((c) => <li key={c.id}><div className="mb-1 flex justify-between text-xs"><span className="font-semibold text-navy">{c.name}</span><span className="text-muted-foreground">{scores[c.id].score}%</span></div><Bar value={scores[c.id].score} label={c.name} /></li>)}</ul>
@@ -83,13 +92,29 @@ function LearnerHome() {
           </ul>
           <Button asChild variant="outline" size="sm" className="mt-3"><Link to="/advisor">Open Advisor</Link></Button>
         </Panel>
-        <Panel title="CPD this year" icon={FileCheck2}>
-          <div className="flex items-end gap-2"><span className="font-display text-3xl font-extrabold text-navy">{(14.5 + (state.caseCompletedAt ? 0.75 : 0)).toFixed(1)}</span><span className="pb-1 text-sm text-muted-foreground">hours logged</span></div>
-          <p className="text-sm text-muted-foreground">{state.reflection.learned ? "1 reflection recorded this month" : "Reflection pending for current case"}</p>
+        <Panel title="CPD record" icon={FileCheck2}>
+          <p className="font-display text-lg font-extrabold text-navy">{casesDone} {casesDone === 1 ? "case" : "cases"} completed · {reflections} {reflections === 1 ? "reflection" : "reflections"}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{minutes ? `About ${minutes} minutes of estimated case time on this device.` : "Complete a case to start your record."}</p>
           <Button asChild variant="outline" size="sm" className="mt-3"><Link to="/cpd">Open CPD record</Link></Button>
         </Panel>
       </div>
-      <div className="flex"><Button asChild variant="ghost"><Link to="/practicelab"><FlaskConical /> Browse PracticeLab</Link></Button></div>
     </div>
+  );
+}
+
+function NamePrompt() {
+  const { update } = useApp();
+  const [value, setValue] = useState("");
+  const save = (e: React.FormEvent) => {
+    e.preventDefault();
+    const learnerName = value.trim();
+    if (learnerName) update((s) => ({ ...s, settings: { ...s.settings, learnerName } }));
+  };
+  return (
+    <form onSubmit={save} className="mt-2 flex flex-wrap items-center gap-2">
+      <label htmlFor="learner-name" className="text-sm text-muted-foreground">What should we call you?</label>
+      <Input id="learner-name" value={value} onChange={(e) => setValue(e.target.value)} placeholder="Your first name" className="h-8 w-40" autoComplete="given-name" maxLength={40} />
+      <Button type="submit" size="sm" variant="outline" disabled={!value.trim()}>Save</Button>
+    </form>
   );
 }

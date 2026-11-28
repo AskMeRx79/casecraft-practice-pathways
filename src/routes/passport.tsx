@@ -47,11 +47,11 @@ function Passport() {
                 <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-semibold text-navy">{c.name}</p><p className="text-xs text-muted-foreground">{c.description}</p></div><Chip>{s[c.id].evidence} evidence items</Chip></div>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
                   <div><p className="mb-1 text-xs font-semibold text-primary">Assessed competence · {s[c.id].score}%</p><Bar tone={s[c.id].score >= 80 ? "success" : "primary"} value={s[c.id].score} label={`${c.name} assessed`} /></div>
-                  <div><p className="mb-1 text-xs font-semibold text-muted-foreground">Self-rated confidence · {state.confidence[c.id]}%</p>
+                  <div><p className="mb-1 text-xs font-semibold text-muted-foreground">Self-rated confidence · {state.confidence[c.id] === undefined ? "not rated yet" : `${state.confidence[c.id]}%`}</p>
                     {editing ? <Slider value={[state.confidence[c.id]??0]} max={100} step={5} onValueChange={([v]) => update((st) => ({ ...st, confidence: { ...st.confidence, [c.id]: v } }))} aria-label={`${c.name} confidence`} /> : <Bar tone="muted" value={state.confidence[c.id]??0} label={`${c.name} confidence`} />}
                   </div>
                 </div>
-                {state.confidence[c.id] - s[c.id].score > 25 && <p className="mt-1 text-xs font-semibold text-destructive">Confidence is well ahead of assessed evidence — consider a PracticeLab case.</p>}
+                {state.confidence[c.id] !== undefined && state.confidence[c.id] - s[c.id].score > 25 && <p className="mt-1 text-xs font-semibold text-destructive">Confidence is well ahead of assessed evidence — consider a PracticeLab case.</p>}
                 {s[c.id].score < 80 && <Button asChild variant="link" size="sm" className="mt-2 px-0"><Link to="/monographs/$drugId" params={{drugId: "ramipril"}}>Review linked drug knowledge</Link></Button>}
               </CompetencyCard></li>
             ))}
