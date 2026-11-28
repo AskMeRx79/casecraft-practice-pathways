@@ -14,6 +14,7 @@ import { Route as AcademyRouteImport } from './routes/academy'
 import { Route as AdvisorRouteImport } from './routes/advisor'
 import { Route as AssessmentRouteImport } from './routes/assessment'
 import { Route as CpdRouteImport } from './routes/cpd'
+import { Route as ImportRouteImport } from './routes/import'
 import { Route as LearnRouteImport } from './routes/learn'
 import { Route as LibraryRouteImport } from './routes/library'
 import { Route as MissionsRouteImport } from './routes/missions'
@@ -55,6 +56,11 @@ const AssessmentRoute = AssessmentRouteImport.update({
 const CpdRoute = CpdRouteImport.update({
   id: '/cpd',
   path: '/cpd',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImportRoute = ImportRouteImport.update({
+  id: '/import',
+  path: '/import',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LearnRoute = LearnRouteImport.update({
@@ -151,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/advisor': typeof AdvisorRoute
   '/assessment': typeof AssessmentRoute
   '/cpd': typeof CpdRoute
+  '/import': typeof ImportRoute
   '/learn': typeof LearnRoute
   '/library': typeof LibraryRoute
   '/missions': typeof MissionsRoute
@@ -174,6 +181,7 @@ export interface FileRoutesByTo {
   '/advisor': typeof AdvisorRoute
   '/assessment': typeof AssessmentRoute
   '/cpd': typeof CpdRoute
+  '/import': typeof ImportRoute
   '/learn': typeof LearnRoute
   '/library': typeof LibraryRoute
   '/missions': typeof MissionsRoute
@@ -197,6 +205,7 @@ export interface FileRoutesById {
   '/advisor': typeof AdvisorRoute
   '/assessment': typeof AssessmentRoute
   '/cpd': typeof CpdRoute
+  '/import': typeof ImportRoute
   '/learn': typeof LearnRoute
   '/library': typeof LibraryRoute
   '/missions': typeof MissionsRoute
@@ -223,6 +232,7 @@ export interface FileRouteTypes {
     | '/advisor'
     | '/assessment'
     | '/cpd'
+    | '/import'
     | '/learn'
     | '/library'
     | '/missions'
@@ -246,6 +256,7 @@ export interface FileRouteTypes {
     | '/advisor'
     | '/assessment'
     | '/cpd'
+    | '/import'
     | '/learn'
     | '/library'
     | '/missions'
@@ -268,6 +279,7 @@ export interface FileRouteTypes {
     | '/advisor'
     | '/assessment'
     | '/cpd'
+    | '/import'
     | '/learn'
     | '/library'
     | '/missions'
@@ -293,6 +305,7 @@ export interface RootRouteChildren {
   AdvisorRoute: typeof AdvisorRoute
   AssessmentRoute: typeof AssessmentRoute
   CpdRoute: typeof CpdRoute
+  ImportRoute: typeof ImportRoute
   LearnRoute: typeof LearnRoute
   LibraryRoute: typeof LibraryRoute
   MissionsRoute: typeof MissionsRoute
@@ -339,6 +352,13 @@ declare module '@tanstack/react-router' {
       path: '/cpd'
       fullPath: '/cpd'
       preLoaderRoute: typeof CpdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/import': {
+      id: '/import'
+      path: '/import'
+      fullPath: '/import'
+      preLoaderRoute: typeof ImportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/learn': {
@@ -516,6 +536,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdvisorRoute: AdvisorRoute,
   AssessmentRoute: AssessmentRoute,
   CpdRoute: CpdRoute,
+  ImportRoute: ImportRoute,
   LearnRoute: LearnRoute,
   LibraryRoute: LibraryRoute,
   MissionsRoute: MissionsRoute,

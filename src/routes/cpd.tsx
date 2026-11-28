@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { FileCheck2, Printer, Wand2, Award } from "lucide-react";
+import { FileCheck2, Printer, Wand2, Award, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { hypertensionCase, hypertensionCases, missions } from "@/lib/data";
 import { useApp, bestAttempt } from "@/lib/store";
 import { PageHeader, Panel, Chip, SafetyNote } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { ConsultationLearningCard, CPD_QUESTIONS } from "@/components/ConsultationLearningCard";
 
 export const Route = createFileRoute("/cpd")({
   head: () => ({ meta: [
@@ -80,6 +81,56 @@ function CPD() {
           <SafetyNote />
         </div>
       </div>
+      <FromConsultations />
     </div>
+  );
+}
+
+function FromConsultations() {
+  const { state, update } = useApp();
+  const items = state.consultationLearning;
+  const edit = (id: string, k: (typeof CPD_QUESTIONS)[number][0], v: string) =>
+    update((s) => ({ ...s, consultationLearning: s.consultationLearning.map((l) => (l.id === id ? { ...l, cpd: { ...l.cpd, [k]: v } } : l)) }));
+  const remove = (id: string, title: string) => {
+    if (!window.confirm(`Delete “${title}” from your CPD record?`)) return;
+    update((s) => ({ ...s, consultationLearning: s.consultationLearning.filter((l) => l.id !== id) }), { type: "consultation_learning_deleted", detail: title });
+    toast.success("Deleted.");
+  };
+
+  return (
+    <section className="mt-8" aria-labelledby="from-consultations">
+      <h2 id="from-consultations" className="section-bar">From consultations</h2>
+      <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+        Learning sent from the Flexylen Consultation Scribe: a draft reflection, knowledge-gap prompts and an anonymised teaching case. Stored only on this device.
+      </p>
+      {items.length === 0 ? (
+        <p className="mt-4 rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+          Nothing yet. In the Consultation Scribe, generate learning after your notes and choose “Send to PracticeLab”.
+        </p>
+      ) : (
+        <div className="mt-4 space-y-4">
+          {items.map((l) => (
+            <details key={l.id} className="card-surface group p-5">
+              <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2">
+                <span className="font-display text-lg font-extrabold text-navy">{l.title}</span>
+                <span className="text-xs text-muted-foreground">Imported {new Date(l.importedAt).toLocaleDateString("en-GB", { dateStyle: "medium" })}</span>
+              </summary>
+              <div className="mt-4 grid gap-6 lg:grid-cols-2">
+                <div className="space-y-3">
+                  <h3 className="text-sm font-extrabold text-navy">Reflection (edit into your own words)</h3>
+                  {CPD_QUESTIONS.map(([k, q]) => (
+                    <label key={k} className="block text-sm font-semibold text-navy">{q}
+                      <Textarea className="mt-1" rows={3} value={l.cpd[k]} onChange={(e) => edit(l.id, k, e.target.value)} />
+                    </label>
+                  ))}
+                  <Button variant="ghost" size="sm" className="text-destructive" onClick={() => remove(l.id, l.title)}><Trash2 /> Delete</Button>
+                </div>
+                <ConsultationLearningCard learning={l} showReflection={false} />
+              </div>
+            </details>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
