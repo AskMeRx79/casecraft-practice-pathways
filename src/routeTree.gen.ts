@@ -28,10 +28,6 @@ import { Route as AcademyJournalClubRouteImport } from './routes/academy.journal
 import { Route as GemsGemIdRouteImport } from './routes/gems.$gemId'
 import { Route as MonographsIndexRouteImport } from './routes/monographs.index'
 import { Route as MonographsDrugIdRouteImport } from './routes/monographs.$drugId'
-import { Route as PilotsIndexRouteImport } from './routes/pilots.index'
-import { Route as PilotsDoseChooserRouteImport } from './routes/pilots.dose-chooser'
-import { Route as PilotsGemPlusRouteImport } from './routes/pilots.gem-plus'
-import { Route as PilotsPathwayNavigatorRouteImport } from './routes/pilots.pathway-navigator'
 import { Route as PracticelabIndexRouteImport } from './routes/practicelab.index'
 import { Route as PracticelabSpecialtyIdRouteImport } from './routes/practicelab.$specialtyId'
 import { Route as PracticelabHypertensionRouteImport } from './routes/practicelab.hypertension'
@@ -40,6 +36,7 @@ import { Route as PracticelabHypertensionIndexRouteImport } from './routes/pract
 import { Route as PracticelabHypertensionCaseIdRouteImport } from './routes/practicelab.hypertension.$caseId'
 import { Route as PracticelabLipidsIndexRouteImport } from './routes/practicelab.lipids.index'
 import { Route as PracticelabLipidsCaseIdRouteImport } from './routes/practicelab.lipids.$caseId'
+import { Route as PracticelabLipidsHelpMeDecideRouteImport } from './routes/practicelab.lipids.help-me-decide'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -136,26 +133,6 @@ const MonographsDrugIdRoute = MonographsDrugIdRouteImport.update({
   path: '/$drugId',
   getParentRoute: () => MonographsRoute,
 } as any)
-const PilotsIndexRoute = PilotsIndexRouteImport.update({
-  id: '/pilots/',
-  path: '/pilots/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PilotsDoseChooserRoute = PilotsDoseChooserRouteImport.update({
-  id: '/pilots/dose-chooser',
-  path: '/pilots/dose-chooser',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PilotsGemPlusRoute = PilotsGemPlusRouteImport.update({
-  id: '/pilots/gem-plus',
-  path: '/pilots/gem-plus',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PilotsPathwayNavigatorRoute = PilotsPathwayNavigatorRouteImport.update({
-  id: '/pilots/pathway-navigator',
-  path: '/pilots/pathway-navigator',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PracticelabIndexRoute = PracticelabIndexRouteImport.update({
   id: '/practicelab/',
   path: '/practicelab/',
@@ -198,6 +175,12 @@ const PracticelabLipidsCaseIdRoute = PracticelabLipidsCaseIdRouteImport.update({
   path: '/$caseId',
   getParentRoute: () => PracticelabLipidsRoute,
 } as any)
+const PracticelabLipidsHelpMeDecideRoute =
+  PracticelabLipidsHelpMeDecideRouteImport.update({
+    id: '/help-me-decide',
+    path: '/help-me-decide',
+    getParentRoute: () => PracticelabLipidsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -217,18 +200,15 @@ export interface FileRoutesByFullPath {
   '/academy/journal-club': typeof AcademyJournalClubRoute
   '/gems/$gemId': typeof GemsGemIdRoute
   '/monographs/$drugId': typeof MonographsDrugIdRoute
-  '/pilots/dose-chooser': typeof PilotsDoseChooserRoute
-  '/pilots/gem-plus': typeof PilotsGemPlusRoute
-  '/pilots/pathway-navigator': typeof PilotsPathwayNavigatorRoute
   '/practicelab/$specialtyId': typeof PracticelabSpecialtyIdRoute
   '/practicelab/hypertension': typeof PracticelabHypertensionRouteWithChildren
   '/practicelab/lipids': typeof PracticelabLipidsRouteWithChildren
   '/academy/': typeof AcademyIndexRoute
   '/monographs/': typeof MonographsIndexRoute
-  '/pilots/': typeof PilotsIndexRoute
   '/practicelab/': typeof PracticelabIndexRoute
   '/practicelab/hypertension/$caseId': typeof PracticelabHypertensionCaseIdRoute
   '/practicelab/lipids/$caseId': typeof PracticelabLipidsCaseIdRoute
+  '/practicelab/lipids/help-me-decide': typeof PracticelabLipidsHelpMeDecideRoute
   '/practicelab/hypertension/': typeof PracticelabHypertensionIndexRoute
   '/practicelab/lipids/': typeof PracticelabLipidsIndexRoute
 }
@@ -248,16 +228,13 @@ export interface FileRoutesByTo {
   '/academy/journal-club': typeof AcademyJournalClubRoute
   '/gems/$gemId': typeof GemsGemIdRoute
   '/monographs/$drugId': typeof MonographsDrugIdRoute
-  '/pilots/dose-chooser': typeof PilotsDoseChooserRoute
-  '/pilots/gem-plus': typeof PilotsGemPlusRoute
-  '/pilots/pathway-navigator': typeof PilotsPathwayNavigatorRoute
   '/practicelab/$specialtyId': typeof PracticelabSpecialtyIdRoute
   '/academy': typeof AcademyIndexRoute
   '/monographs': typeof MonographsIndexRoute
-  '/pilots': typeof PilotsIndexRoute
   '/practicelab': typeof PracticelabIndexRoute
   '/practicelab/hypertension/$caseId': typeof PracticelabHypertensionCaseIdRoute
   '/practicelab/lipids/$caseId': typeof PracticelabLipidsCaseIdRoute
+  '/practicelab/lipids/help-me-decide': typeof PracticelabLipidsHelpMeDecideRoute
   '/practicelab/hypertension': typeof PracticelabHypertensionIndexRoute
   '/practicelab/lipids': typeof PracticelabLipidsIndexRoute
 }
@@ -280,18 +257,15 @@ export interface FileRoutesById {
   '/academy/journal-club': typeof AcademyJournalClubRoute
   '/gems/$gemId': typeof GemsGemIdRoute
   '/monographs/$drugId': typeof MonographsDrugIdRoute
-  '/pilots/dose-chooser': typeof PilotsDoseChooserRoute
-  '/pilots/gem-plus': typeof PilotsGemPlusRoute
-  '/pilots/pathway-navigator': typeof PilotsPathwayNavigatorRoute
   '/practicelab/$specialtyId': typeof PracticelabSpecialtyIdRoute
   '/practicelab/hypertension': typeof PracticelabHypertensionRouteWithChildren
   '/practicelab/lipids': typeof PracticelabLipidsRouteWithChildren
   '/academy/': typeof AcademyIndexRoute
   '/monographs/': typeof MonographsIndexRoute
-  '/pilots/': typeof PilotsIndexRoute
   '/practicelab/': typeof PracticelabIndexRoute
   '/practicelab/hypertension/$caseId': typeof PracticelabHypertensionCaseIdRoute
   '/practicelab/lipids/$caseId': typeof PracticelabLipidsCaseIdRoute
+  '/practicelab/lipids/help-me-decide': typeof PracticelabLipidsHelpMeDecideRoute
   '/practicelab/hypertension/': typeof PracticelabHypertensionIndexRoute
   '/practicelab/lipids/': typeof PracticelabLipidsIndexRoute
 }
@@ -315,18 +289,15 @@ export interface FileRouteTypes {
     | '/academy/journal-club'
     | '/gems/$gemId'
     | '/monographs/$drugId'
-    | '/pilots/dose-chooser'
-    | '/pilots/gem-plus'
-    | '/pilots/pathway-navigator'
     | '/practicelab/$specialtyId'
     | '/practicelab/hypertension'
     | '/practicelab/lipids'
     | '/academy/'
     | '/monographs/'
-    | '/pilots/'
     | '/practicelab/'
     | '/practicelab/hypertension/$caseId'
     | '/practicelab/lipids/$caseId'
+    | '/practicelab/lipids/help-me-decide'
     | '/practicelab/hypertension/'
     | '/practicelab/lipids/'
   fileRoutesByTo: FileRoutesByTo
@@ -346,16 +317,13 @@ export interface FileRouteTypes {
     | '/academy/journal-club'
     | '/gems/$gemId'
     | '/monographs/$drugId'
-    | '/pilots/dose-chooser'
-    | '/pilots/gem-plus'
-    | '/pilots/pathway-navigator'
     | '/practicelab/$specialtyId'
     | '/academy'
     | '/monographs'
-    | '/pilots'
     | '/practicelab'
     | '/practicelab/hypertension/$caseId'
     | '/practicelab/lipids/$caseId'
+    | '/practicelab/lipids/help-me-decide'
     | '/practicelab/hypertension'
     | '/practicelab/lipids'
   id:
@@ -377,18 +345,15 @@ export interface FileRouteTypes {
     | '/academy/journal-club'
     | '/gems/$gemId'
     | '/monographs/$drugId'
-    | '/pilots/dose-chooser'
-    | '/pilots/gem-plus'
-    | '/pilots/pathway-navigator'
     | '/practicelab/$specialtyId'
     | '/practicelab/hypertension'
     | '/practicelab/lipids'
     | '/academy/'
     | '/monographs/'
-    | '/pilots/'
     | '/practicelab/'
     | '/practicelab/hypertension/$caseId'
     | '/practicelab/lipids/$caseId'
+    | '/practicelab/lipids/help-me-decide'
     | '/practicelab/hypertension/'
     | '/practicelab/lipids/'
   fileRoutesById: FileRoutesById
@@ -407,13 +372,9 @@ export interface RootRouteChildren {
   PassportRoute: typeof PassportRoute
   ProfileRoute: typeof ProfileRoute
   GemsGemIdRoute: typeof GemsGemIdRoute
-  PilotsDoseChooserRoute: typeof PilotsDoseChooserRoute
-  PilotsGemPlusRoute: typeof PilotsGemPlusRoute
-  PilotsPathwayNavigatorRoute: typeof PilotsPathwayNavigatorRoute
   PracticelabSpecialtyIdRoute: typeof PracticelabSpecialtyIdRoute
   PracticelabHypertensionRoute: typeof PracticelabHypertensionRouteWithChildren
   PracticelabLipidsRoute: typeof PracticelabLipidsRouteWithChildren
-  PilotsIndexRoute: typeof PilotsIndexRoute
   PracticelabIndexRoute: typeof PracticelabIndexRoute
 }
 
@@ -552,34 +513,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MonographsDrugIdRouteImport
       parentRoute: typeof MonographsRoute
     }
-    '/pilots/': {
-      id: '/pilots/'
-      path: '/pilots'
-      fullPath: '/pilots/'
-      preLoaderRoute: typeof PilotsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/pilots/dose-chooser': {
-      id: '/pilots/dose-chooser'
-      path: '/pilots/dose-chooser'
-      fullPath: '/pilots/dose-chooser'
-      preLoaderRoute: typeof PilotsDoseChooserRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/pilots/gem-plus': {
-      id: '/pilots/gem-plus'
-      path: '/pilots/gem-plus'
-      fullPath: '/pilots/gem-plus'
-      preLoaderRoute: typeof PilotsGemPlusRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/pilots/pathway-navigator': {
-      id: '/pilots/pathway-navigator'
-      path: '/pilots/pathway-navigator'
-      fullPath: '/pilots/pathway-navigator'
-      preLoaderRoute: typeof PilotsPathwayNavigatorRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/practicelab/': {
       id: '/practicelab/'
       path: '/practicelab'
@@ -636,6 +569,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PracticelabLipidsCaseIdRouteImport
       parentRoute: typeof PracticelabLipidsRoute
     }
+    '/practicelab/lipids/help-me-decide': {
+      id: '/practicelab/lipids/help-me-decide'
+      path: '/help-me-decide'
+      fullPath: '/practicelab/lipids/help-me-decide'
+      preLoaderRoute: typeof PracticelabLipidsHelpMeDecideRouteImport
+      parentRoute: typeof PracticelabLipidsRoute
+    }
   }
 }
 
@@ -688,11 +628,13 @@ const PracticelabHypertensionRouteWithChildren =
 
 interface PracticelabLipidsRouteChildren {
   PracticelabLipidsCaseIdRoute: typeof PracticelabLipidsCaseIdRoute
+  PracticelabLipidsHelpMeDecideRoute: typeof PracticelabLipidsHelpMeDecideRoute
   PracticelabLipidsIndexRoute: typeof PracticelabLipidsIndexRoute
 }
 
 const PracticelabLipidsRouteChildren: PracticelabLipidsRouteChildren = {
   PracticelabLipidsCaseIdRoute: PracticelabLipidsCaseIdRoute,
+  PracticelabLipidsHelpMeDecideRoute: PracticelabLipidsHelpMeDecideRoute,
   PracticelabLipidsIndexRoute: PracticelabLipidsIndexRoute,
 }
 
@@ -713,13 +655,9 @@ const rootRouteChildren: RootRouteChildren = {
   PassportRoute: PassportRoute,
   ProfileRoute: ProfileRoute,
   GemsGemIdRoute: GemsGemIdRoute,
-  PilotsDoseChooserRoute: PilotsDoseChooserRoute,
-  PilotsGemPlusRoute: PilotsGemPlusRoute,
-  PilotsPathwayNavigatorRoute: PilotsPathwayNavigatorRoute,
   PracticelabSpecialtyIdRoute: PracticelabSpecialtyIdRoute,
   PracticelabHypertensionRoute: PracticelabHypertensionRouteWithChildren,
   PracticelabLipidsRoute: PracticelabLipidsRouteWithChildren,
-  PilotsIndexRoute: PilotsIndexRoute,
   PracticelabIndexRoute: PracticelabIndexRoute,
 }
 export const routeTree = rootRouteImport

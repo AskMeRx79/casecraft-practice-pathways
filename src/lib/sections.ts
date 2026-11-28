@@ -49,8 +49,7 @@ export const sections: Section[] = [
     ],
     also: ["/import"],
   },
-  // Educator-only design pilots are reached from Profile → Educator & demo settings.
-  { id: "profile", label: "Profile", short: "Profile", to: "/profile", icon: Settings, pages: [], also: ["/pilots"] },
+  { id: "profile", label: "Profile", short: "Profile", to: "/profile", icon: Settings, pages: [], also: [] },
 ];
 
 const normalise = (path: string) => (path.length > 1 ? path.replace(/\/+$/, "") : path);

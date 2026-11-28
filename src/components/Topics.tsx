@@ -48,7 +48,7 @@ export function TopicGate({ topic, children }: { topic: TopicId; children: React
   return <>{children}</>;
 }
 
-/** The learner-facing message for content that is not released (draft topics and educator-only pilots). */
+/** The learner-facing message for content that is not released (draft topics and their pages). */
 export function NotAvailable() {
   return (
     <section>
@@ -64,6 +64,11 @@ export function CaseLink({ topic, caseId, children, className }: { topic: TopicI
   return topic === "lipids"
     ? <Link to="/practicelab/lipids/$caseId" params={{ caseId }} className={className}>{children}</Link>
     : <Link to="/practicelab/hypertension/$caseId" params={{ caseId }} className={className}>{children}</Link>;
+}
+
+/** Link to the Lipids "Help me decide" pathway navigator (draft with the Lipids topic). */
+export function HelpMeDecideLink({ children, className }: { children: ReactNode; className?: string }) {
+  return <Link to="/practicelab/lipids/help-me-decide" data-help-me-decide className={className}>{children}</Link>;
 }
 
 /** Link back to a topic's case list. */

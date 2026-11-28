@@ -6,12 +6,13 @@ import { cn } from "@/lib/utils";
 import { GlossCard } from "../GlossCard";
 import { Emphasis } from "../Emphasis";
 import { Button } from "../ui/button";
-import { BnfChip, Disclosure, ExtLink, PilotFrame, focusRing } from "./PilotKit";
+import { BnfChip, Disclosure, ExtLink, LipidFrame, focusRing } from "./LipidKit";
 
-// Pilot 2 "Pathway navigator": the whole pathway as a slim map, and one decision at a time in the
-// main card. History is a list of visited node ids, so Back, Start again and map jumps are trivial.
+// Lipids "Help me decide" (/practicelab/lipids/help-me-decide): the lipid pathway navigator. The whole
+// pathway as a slim map, and one decision at a time in the main card. History is a list of visited node
+// ids, so Back, Start again and map jumps are trivial. Gated with the Lipids topic (TopicGate).
 
-export function PathwayNavigatorPilot() {
+export function HelpMeDecide() {
   const [history, setHistory] = useState<string[]>([START]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const node = getNode(history[history.length - 1]!)!;
@@ -29,7 +30,7 @@ export function PathwayNavigatorPilot() {
   const visitedStages = new Set(history.map((id) => getNode(id)!.stage));
 
   return (
-    <PilotFrame eyebrow="Design pilot 2 · Interactive flowchart" title="Pathway navigator" intro="The lipid pathway one decision at a time. The map shows where you are; tap a step to go back to it.">
+    <LipidFrame eyebrow="Lipids · Pathway navigator" title="Help me decide" intro="The lipid pathway one decision at a time. The map shows where you are; tap a step to go back to it.">
       <div className="grid gap-4 md:grid-cols-[220px_1fr]">
         <nav aria-label="Pathway map" className="md:sticky md:top-4 md:self-start">
           <ol className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 md:grid-cols-1" data-nav-map>
@@ -79,7 +80,7 @@ export function PathwayNavigatorPilot() {
           </section>
         </div>
       </div>
-    </PilotFrame>
+    </LipidFrame>
   );
 }
 

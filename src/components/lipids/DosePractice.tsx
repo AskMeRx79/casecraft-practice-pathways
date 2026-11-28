@@ -1,27 +1,32 @@
 import { useState } from "react";
 import { CheckCircle2, RotateCcw, XCircle } from "lucide-react";
-import { doseScenarios, getLipidDrug, intensityBands, intensityChoices, scenarioDrugs, scoreDoseChoice, type DoseAnswer, type DoseScore, type LipidDrugId } from "@/lib/lipid-drugs";
+import { dosePractice, doseScenarios, getLipidDrug, intensityBands, intensityChoices, scenarioDrugs, scoreDoseChoice, type DoseAnswer, type DoseScore, type LipidDrugId } from "@/lib/lipid-drugs";
 import { cn } from "@/lib/utils";
 import { GlossCard } from "../GlossCard";
 import { Emphasis } from "../Emphasis";
 import { Button } from "../ui/button";
-import { BandDot, DrugDetail, ExtLink, IntensityGuide, PilotFrame, chipBtn, chipBtnOn, focusRing } from "./PilotKit";
+import { isDraftTopic, partIsDraft } from "@/lib/topics";
+import { DraftBadge } from "../Topics";
+import { BandDot, Disclosure, DrugDetail, ExtLink, IntensityGuide, chipBtn, chipBtnOn, focusRing } from "./LipidKit";
 
-// Pilot 1 "Statin dose chooser": the intensity guide (tap a drug for detail) and a short practice
-// exercise — intensity → drug → dose from tappable chips, instant deterministic feedback, retry.
+// Lipids "Dose practice" section on the Lipids topic page (below the case lists): the statin intensity
+// guide (collapsed; tap a drug for detail) and a short exercise — intensity → drug → dose from tappable
+// chips, instant deterministic feedback (scoreDoseChoice), retry. Nothing here is saved or scored as a case.
 
-export function DoseChooserPilot() {
+export function DosePractice() {
   const [drug, setDrug] = useState<LipidDrugId>();
   const select = (d: LipidDrugId) => setDrug((cur) => (cur === d ? undefined : d));
   return (
-    <PilotFrame eyebrow="Design pilot 1 · Choosing the dose" title="Statin dose chooser" intro="Which statin, which dose: see the intensity bands, tap a drug for detail, then practise.">
-      <section aria-labelledby="guide-title">
-        <h2 id="guide-title" className="mb-2 text-lg font-extrabold text-navy">Statin intensity guide</h2>
+    <section id="dose-practice" aria-labelledby="dose-practice-title" data-dose-practice className="mt-8 scroll-mt-4 border-t pt-6">
+      <h2 id="dose-practice-title" className="text-2xl font-bold">{dosePractice.title} · {doseScenarios.length} scenarios</h2>
+      {(isDraftTopic("lipids") || partIsDraft(dosePractice)) && <DraftBadge className="mt-1" />}
+      <p className="mt-2 max-w-3xl text-sm text-muted-foreground">Short practice between cases: choose the intensity, then the statin, then the dose. Not part of case progress.</p>
+      <Disclosure id="dose-practice-intensity" label="Statin intensity guide" openLabel="Hide statin intensity guide">
         <IntensityGuide selected={drug} onSelect={select} />
         {drug && <DrugDetail drug={drug} onClose={() => setDrug(undefined)} />}
-      </section>
+      </Disclosure>
       <Practice />
-    </PilotFrame>
+    </section>
   );
 }
 
@@ -41,9 +46,7 @@ function Practice() {
   const pick = (patch: DoseAnswer) => { setResult(undefined); setAnswer((a) => ({ ...a, ...patch })); };
   const label = (i: string) => intensityBands.find((b) => b.id === i)!.label;
   return (
-    <section aria-labelledby="practice-title" className="mt-6">
-      <h2 id="practice-title" className="text-lg font-extrabold text-navy">Practise it</h2>
-      <p className="mb-2 text-sm text-muted-foreground">Three short scenarios. Choose the intensity, then the statin, then the dose.</p>
+    <div className="mt-3">
       <div role="group" aria-label="Scenarios" className="mb-3 flex flex-wrap gap-2">
         {doseScenarios.map((x, i) => (
           <button key={x.id} type="button" aria-pressed={x.id === sid} onClick={() => { setSid(x.id); reset(); }} className={cn(chipBtn, x.id === sid && chipBtnOn)}>
@@ -83,7 +86,7 @@ function Practice() {
           {result && <Feedback r={result} />}
         </div>
       </GlossCard>
-    </section>
+    </div>
   );
 }
 

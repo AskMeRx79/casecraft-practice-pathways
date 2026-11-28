@@ -1,13 +1,15 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { AiImageLabel } from "@/components/AiImageLabel";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, ClipboardCheck, Pill, Activity, ShieldAlert, BookOpen, PenLine, LockKeyhole, Circle, CircleDashed, CircleCheck, Clock } from "lucide-react";
+import { ArrowRight, Compass, ClipboardCheck, Pill, Activity, ShieldAlert, BookOpen, PenLine, LockKeyhole, Circle, CircleDashed, CircleCheck, Clock } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { hypertensionCases, type PathwayCase } from "@/lib/data";
 import { developmentDomains, challengeStages } from "@/lib/prescribing";
 import { coreCasesFor, comparisonCasesFor, topicCases, caseCountLabel, safelyCompletedIds, unlockHint, caseStatus, caseStatusLabel, caseFilters, filterCounts, matchesFilter, nextCaseId, type CaseFilter, type CaseStatus } from "@/lib/case-list";
-import { getTopic, isDraftTopic, type TopicId } from "@/lib/topics";
-import { DraftBadge, CasesBreadcrumb, CaseLink } from "./Topics";
+import { getTopic, isDraftTopic, partVisible, type TopicId } from "@/lib/topics";
+import { dosePractice } from "@/lib/lipid-drugs";
+import { DraftBadge, CasesBreadcrumb, CaseLink, HelpMeDecideLink } from "./Topics";
+import { DosePractice } from "./lipids/DosePractice";
 import { cn } from "@/lib/utils";
 import { GlossCard } from "./GlossCard";
 import { Button } from "./ui/button";
@@ -34,6 +36,8 @@ export function Academy({ topic: topicId = "hypertension" }: { topic?: TopicId }
   const shownCore = coreCases.filter((c) => matchesFilter(statuses[c.id]!, filter));
   const shownComparisons = comparisonCases.filter((c) => matchesFilter(statuses[c.id]!, filter));
   const filterName = caseFilters.find((f) => f.id === filter)!.label;
+  // Lipids dose practice: inside the (gated) Lipids page, and additionally held back by its own release switch.
+  const showDosePractice = topicId === "lipids" && partVisible(dosePractice, state.role);
   return (
     <div>
       <CasesBreadcrumb topic={topicId} />
@@ -52,6 +56,8 @@ export function Academy({ topic: topicId = "hypertension" }: { topic?: TopicId }
             <Button asChild variant="outline" className="min-h-11 sm:min-h-9"><Link to="/academy/evidence">Curated evidence<BookOpen /></Link></Button>
           </div> : <div className="mt-4 flex flex-wrap gap-3">
             <Button asChild className="min-h-11 sm:min-h-9"><Link to="/gems/$gemId" params={{ gemId: "lipids-on-one-screen" }}>Quick Gem: Lipids on one screen<ArrowRight /></Link></Button>
+            <Button asChild variant="outline" className="min-h-11 sm:min-h-9"><HelpMeDecideLink>Help me decide<Compass /></HelpMeDecideLink></Button>
+            {showDosePractice && <Button asChild variant="outline" className="min-h-11 sm:min-h-9"><a href="#dose-practice">Dose practice<Pill /></a></Button>}
             <Button asChild variant="outline" className="min-h-11 sm:min-h-9"><Link to="/library">Go deeper links<BookOpen /></Link></Button>
           </div>}
         </div>
@@ -94,6 +100,7 @@ export function Academy({ topic: topicId = "hypertension" }: { topic?: TopicId }
           <CaseList cases={shownComparisons} empty={`No comparison cases under “${filterName}”.`} render={(c) => <CaseRow c={c} label={`Comparison ${comparisonCases.indexOf(c) + 1}`} status={statuses[c.id]!} upNext={false} completed={completed} topic={topicId} />} />
         </div>
       </section>}
+      {showDosePractice && <DosePractice />}
       {htn && <DevelopmentMap />}
       {htn && <section className="mt-7 border-y py-5">
         <h2 className="text-xl font-bold">Completed prescribing debrief — illustrative example</h2>
