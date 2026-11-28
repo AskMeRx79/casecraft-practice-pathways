@@ -25,7 +25,7 @@ export function LunchtimeQuiz() {
   };
   return <div className="mx-auto max-w-3xl">
     <div className="mb-5 flex items-center gap-3"><Pictogram icon={Coffee}/><div><h2 ref={heading} tabIndex={-1} className="text-2xl font-bold outline-none">Lunchtime learning</h2><p className="text-muted-foreground">Hypertension · {questions.length} questions · about 5 minutes · new set each day</p></div></div>
-    <div className="mb-4 flex flex-wrap gap-2"><Chip>Today’s set · changes daily</Chip><Chip tone="warn">Clinical review pending</Chip><Chip>Practice only · no assessment pass</Chip></div>
+    <div className="mb-4 flex flex-wrap gap-2"><Chip>Today’s set · changes daily</Chip><Chip>Practice only · no assessment pass</Chip></div>
     {q ? <>
       <div className="mb-4 flex items-center gap-3"><p className="shrink-0 text-sm font-semibold">Question {position + 1} of {questions.length}</p><Bar value={position / questions.length * 100} label="Lunchtime quiz progress"/></div>
       <Panel color="blue">

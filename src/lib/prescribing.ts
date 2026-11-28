@@ -12,7 +12,7 @@ export const scenarioFor=(id:string)=>[...originalPrescribingScenarios,...academ
 export function markPrescription(id:string,d:PrescriptionDraft,sought:string[],f:Formulary):PrescribingResult{
  const c=scenarioFor(id),critical:string[]=[],feedback:string[]=[],scores:Record<string,number>={};
  const drugChoice=assessDrugChoice(c,d,sought);
- if(!c)return {drugChoice,scores,critical:["No case-specific rubric configured"],feedback:[],passed:false,pct:0,sources:[],educatorStatus:"Clinical review pending"};
+ if(!c)return {drugChoice,scores,critical:["No case-specific rubric configured"],feedback:[],passed:false,pct:0,sources:[],educatorStatus:"No case-specific marking rubric is set up for this case yet."};
  const score=(domain:string,ok:boolean,message:string,hard=false)=>{scores[domain]=ok?100:0;if(!ok){feedback.push(message);if(hard)critical.push(message);}};
  score("Assessment",c.required.every(x=>sought.includes(x)),"Request all case-specific essential information.",true);
  score("Drug choice",isDrugChoiceConfirmed(drugChoice),drugChoice.why,drugChoice.status==="unsafe");

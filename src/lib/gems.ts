@@ -28,7 +28,7 @@ export const gems: Gem[] = [
     title: "Hypertension assessment",
     subtitle: "One-page crib sheet for the consultation room",
     minutes: 2,
-    reviewed: "Based on NICE NG136 (updated 2023) · clinical review pending",
+    reviewed: "Based on NICE NG136 (updated 2023)",
     boxes: [
       { title: "Ask", icon: "ask", kind: "ask", ask: [
         { heading: "Symptoms", items: ["Headache, visual change", "Chest pain, breathlessness", "Dizziness on standing"] },
@@ -63,7 +63,7 @@ export const gems: Gem[] = [
     title: "Type 2 diabetes review",
     subtitle: "One-page crib sheet for the annual review or a new diagnosis",
     minutes: 2,
-    reviewed: "Based on NICE NG28 and NG19 · clinical review pending",
+    reviewed: "Based on NICE NG28 and NG19",
     boxes: [
       { title: "Ask", icon: "ask", kind: "ask", ask: [
         { heading: "Symptoms", items: ["Thirst, passing urine often", "Tiredness, blurred vision, weight loss", "Recurrent infections or slow healing", "Hypoglycaemia episodes if on insulin/sulfonylurea"] },
