@@ -122,6 +122,7 @@ describe("Help me decide (Lipids pathway navigator)", () => {
     s.unmount();
     const p = open(HelpMeDecidePage);
     expect(await screen.findByRole("heading", { name: "This topic is not available yet" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Switch to the educator view in Profile" })).toHaveAttribute("href", expect.stringContaining("/profile"));
     expect(p.container.textContent).not.toMatch(/statin|Help me decide/i);
   });
 
