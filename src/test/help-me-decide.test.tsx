@@ -226,6 +226,44 @@ describe("hypertension tree (NICE NG136 / NG203)", () => {
   });
 });
 
+describe("hypertension: practical target organ damage checklist", () => {
+  const node = (id: string) => htnNodes.find((n) => n.id === id)!;
+  it("q-tod shows the work-up visibly: what to order and what each test looks for", () => {
+    const c = node("q-tod").checklist!;
+    expect(c.collapsed).toBe(false);
+    expect(c.source).toMatch(/NG136/);
+    const tests = c.rows.map((r) => r.test).join(" | ");
+    for (const t of ["Urine ACR", "Urine dipstick", "U&E with eGFR", "HbA1c", "Lipids", "Fundoscopy", "12-lead ECG"]) expect(tests).toContain(t);
+    for (const r of c.rows) { expect(r.test.trim()).not.toBe(""); expect(r.lookFor.trim()).not.toBe(""); }
+    const lookFor = c.rows.map((r) => r.lookFor).join(" ");
+    for (const v of ["3 mg/mmol", "below 60", "48 mmol/mol", "QRISK3", "LVH"]) expect(lookFor).toContain(v);
+  });
+  it("the same checklist is a tap away wherever target organ damage comes up", () => {
+    for (const id of ["r-abpm", "r-severe-repeat", "q-stage1-risk"]) {
+      const c = (node(id) as { checklist?: { collapsed?: boolean; rows: unknown } }).checklist!;
+      expect(c.collapsed).toBe(true);
+      expect(c.rows).toBe(node("q-tod").checklist!.rows);
+    }
+  });
+  it("renders on the page: visible on q-tod, behind a disclosure on the ABPM card", async () => {
+    asRole("learner");
+    open(page(HtnHelpRoute));
+    await screen.findByRole("heading", { name: "What is the clinic blood pressure?" });
+    fireEvent.click(screen.getByRole("button", { name: /^180\/120/ }));
+    fireEvent.click(screen.getByRole("button", { name: "None of these" }));
+    const list = document.querySelector("[data-nav-node='q-tod'] [data-nav-checklist]") as HTMLElement;
+    expect(list).toBeVisible();
+    expect(within(list).getByText(/Urine ACR/)).toBeVisible();
+    expect(within(list).getByText(/Left ventricular hypertrophy/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Start again" }));
+    fireEvent.click(screen.getByRole("button", { name: /140\/90 to 179\/119/ }));
+    const card = document.querySelector("[data-nav-node='r-abpm']") as HTMLElement;
+    expect(card.querySelector("[data-nav-checklist]")).not.toBeVisible();
+    fireEvent.click(within(card).getByRole("button", { name: /Target organ damage: what to order/ }));
+    expect(card.querySelector("[data-nav-checklist]")).toBeVisible();
+  });
+});
+
 describe("Help me decide pages", () => {
   const HtnPage = page(HtnHelpRoute);
   const LipidsPage = page(LipidsHelpRoute);
