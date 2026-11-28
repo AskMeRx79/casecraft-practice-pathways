@@ -7,13 +7,13 @@ import type { GemBox } from "@/lib/gems";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/kit";
 import { useApp } from "@/lib/store";
-import { isDraftTopic, topicVisible } from "@/lib/topics";
+import { itemIsDraft, itemVisible } from "@/lib/topics";
 import { DraftBadge } from "@/components/Topics";
 
 export const Route = createFileRoute("/gems/$gemId")({
   loader: ({ params }) => { const gem = getGem(params.gemId); if (!gem) throw notFound(); return gem; },
   // Draft-topic Gems keep a generic title so nothing about them shows outside the educator view.
-  head: ({ loaderData: data }) => { const loaderData = data?.topic && isDraftTopic(data.topic) ? undefined : data; return { meta: [
+  head: ({ loaderData: data }) => { const loaderData = data && itemIsDraft(data) ? undefined : data; return { meta: [
     { title: `${loaderData?.title ?? "Quick Gem"} – one-page Quick Gem | Flexylen` },
     { name: "description", content: `${loaderData?.subtitle ?? "Visual crib sheet"} for clinicians.` },
     { property: "og:title", content: `${loaderData?.title ?? "Quick Gem"} – Flexylen Quick Gem` },
@@ -66,9 +66,9 @@ function GemPage() {
   const g = Route.useLoaderData();
   const { state, ready } = useApp();
   // Draft-topic Gems render only in the educator view; learners see the normal not-found message.
-  if (g.topic && isDraftTopic(g.topic)) {
+  if (itemIsDraft(g)) {
     if (!ready) return <p className="p-6 text-muted-foreground">Loading…</p>;
-    if (!topicVisible(g.topic, state.role)) return <p className="p-6">Quick Gem not found. <Link to="/library" className="text-primary underline">Back to Library</Link></p>;
+    if (!itemVisible(g, state.role)) return <p className="p-6">Quick Gem not found. <Link to="/library" className="text-primary underline">Back to Library</Link></p>;
   }
   return (
     <div className="quick-gem-page mx-auto max-w-6xl">
@@ -80,7 +80,7 @@ function GemPage() {
         <p className="text-xs font-bold uppercase tracking-wider opacity-80">Quick Gem · {g.minutes}-minute read</p>
         <h1 className="text-2xl font-extrabold text-navy-foreground sm:text-3xl">{g.title}</h1>
         <p className="text-sm opacity-90">{g.subtitle}</p>
-        {g.topic && isDraftTopic(g.topic) && <DraftBadge className="mt-2" />}
+        {itemIsDraft(g) && <DraftBadge className="mt-2" />}
       </header>
       <div className="grid gap-3 md:grid-cols-2">
         {g.boxes.map((b, i) => <Box key={b.title} n={i + 1} title={b.title} icon={icons[b.icon]} alert={b.alert}><BoxBody b={b} /></Box>)}

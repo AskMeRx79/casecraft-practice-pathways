@@ -10,7 +10,7 @@ import { SourceDetail } from "@/components/EvidenceDrawer";
 import { Button } from "@/components/ui/button";
 import { OfflineDownload } from "@/components/OfflineDownload";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { isDraftTopic, topicVisible, visibleItems } from "@/lib/topics";
+import { isDraftTopic, itemIsDraft, topicVisible, visibleItems } from "@/lib/topics";
 import { lipidResources } from "@/lib/lipid-resources";
 import { DraftBadge } from "@/components/Topics";
 import { ResourceCard } from "@/components/AcademyResources";
@@ -39,7 +39,7 @@ function LibraryPage() {
           <Link key={g.id} to="/gems/$gemId" params={{ gemId: g.id }} className="rounded-xl border bg-card p-4 hover:border-primary focus-visible:ring-2 focus-visible:ring-ring">
             <p className="font-bold text-navy">{g.title}</p><p className="text-sm text-muted-foreground">{g.subtitle}</p>
             <p className="mt-2 text-xs font-semibold text-primary">{g.minutes}-min visual · printable</p>
-            {g.topic && isDraftTopic(g.topic) && <DraftBadge className="mt-2" />}
+            {itemIsDraft(g) && <DraftBadge className="mt-2" />}
           </Link>))}</div>
       </Panel>
       {topicVisible("lipids", state.role) && (

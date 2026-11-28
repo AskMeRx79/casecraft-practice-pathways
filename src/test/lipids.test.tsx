@@ -10,7 +10,7 @@ vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (options: Record<string, unknown>) => ({ options }),
 }));
 
-import { topics, topicVisible, visibleTopics, visibleItems, getTopic, DRAFT_BADGE, PENDING_REVIEW } from "@/lib/topics";
+import { topics, topicVisible, visibleTopics, visibleItems, getTopic, DRAFT_BADGE, PENDING_REVIEW, itemReleased, itemIsDraft } from "@/lib/topics";
 import { lipidCases } from "@/lib/lipid-cases";
 import { lipidRxSpecs, lipidSafetyChecks, lipidInteractions, markLipidPrescription, strengthMg } from "@/lib/lipid-prescribing";
 import { markPrescription, emptyPrescription, type PrescriptionDraft } from "@/lib/prescribing";
@@ -47,8 +47,15 @@ describe("topic registry and draft visibility", () => {
     expect(visibleTopics("supervisor").map((t) => t.id)).toEqual(["hypertension", "lipids"]);
   });
 
-  it("filters every draft item out of learner lists (gems, questions, resources)", () => {
-    expect(visibleItems(gems, "learner").some((g) => g.topic === "lipids")).toBe(false);
+  it("releases the Lipids Gem to learners while the rest of the draft topic stays hidden", () => {
+    const lipidGem = gems.find((g) => g.id === "lipids-on-one-screen")!;
+    expect(itemReleased(lipidGem)).toBe(true);
+    expect(itemIsDraft(lipidGem)).toBe(false);
+    expect(visibleItems(gems, "learner").filter((g) => g.topic === "lipids").map((g) => g.id)).toEqual(["lipids-on-one-screen"]);
+    expect(topicVisible("lipids", "learner")).toBe(false);
+  });
+
+  it("filters every unreleased draft item out of learner lists (questions, resources)", () => {
     expect(visibleItems(gems, "supervisor").some((g) => g.id === "lipids-on-one-screen")).toBe(true);
     expect(visibleItems(lipidQuestionBank, "learner")).toHaveLength(0);
     expect(visibleItems(lipidResources, "learner")).toHaveLength(0);
@@ -62,7 +69,10 @@ describe("topic registry and draft visibility", () => {
     const { container, unmount } = render(<AppProvider><Academy /><LibraryPage /><LunchtimeQuiz /></AppProvider>);
     await screen.findByRole("heading", { name: `Core pathway · ${coreCases.length} cases` });
     await waitFor(() => expect(screen.getAllByRole("radio")[0]).not.toBeDisabled());
-    expect(container.textContent).not.toMatch(/lipid/i);
+    // The released Lipids Gem may appear in the Library; nothing else from the draft topic may.
+    const rest = container.cloneNode(true) as HTMLElement;
+    rest.querySelectorAll('a[href*="gems/lipids-on-one-screen"]').forEach((a) => (a.closest("li, article, [class*='card'], div") ?? a).remove());
+    expect(rest.textContent).not.toMatch(/lipid/i);
     expect(screen.queryByRole("navigation", { name: "Case topics" })).toBeNull();
     expect(container.querySelector("[data-draft-badge]")).toBeNull();
     unmount();
@@ -149,7 +159,9 @@ describe("lipid case data integrity", () => {
   it("keeps the Gem, quick questions and Go deeper links within the topic rules", () => {
     const gem = gems.find((g) => g.id === "lipids-on-one-screen")!;
     expect(gem.topic).toBe("lipids");
-    expect(gem.governance).toMatchObject({ reviewedBy: PENDING_REVIEW, status: "draft" });
+    expect(gem.governance).toMatchObject({ status: "approved" });
+    expect(gem.governance?.reviewedBy).toMatch(/^Released by clinical lead/);
+    expect(gem.governance?.reviewedBy).not.toBe(PENDING_REVIEW);
     expect(gem.boxes.map((b) => b.title)).toEqual(["Assess", "Primary prevention", "Secondary prevention", "Check at 2–3 months", "Next steps", "Red flags"]);
     for (const b of gem.boxes) {
       expect(words([...(b.items ?? []), b.note ?? ""].join(" ")), b.title).toBeLessThanOrEqual(25);

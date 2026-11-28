@@ -1,7 +1,7 @@
 // Quick Gems: one-page visual crib sheets. Educational summary only; clinical review pending.
 // New topics are data-only additions: append a Gem with boxes and it renders in the shared A4 layout.
 import type { Governance, TopicId } from "./topics";
-import { draftGovernance } from "./topics";
+import { draftGovernance, releasedGovernance } from "./topics";
 export type GemStage = { label: string; clinic: string; home: string; tone: "ok" | "gold" | "warn" | "alert" };
 export type GemBox = {
   title: string;
@@ -109,9 +109,9 @@ export const gems: Gem[] = [
     title: "Lipids on one screen",
     subtitle: "Assess, treat, check and escalate — lipid management crib sheet",
     minutes: 2,
-    reviewed: "Based on NICE NG238, CG71 and TA385/TA694/TA733 · checked 28 Nov 2026 · draft",
+    reviewed: "Based on NICE NG238, CG71 and TA385/TA694/TA733 · checked 28 Nov 2026",
     topic: "lipids",
-    governance: draftGovernance("NICE NG238 (2023); NICE CG71; NICE TA385, TA694, TA733; NHS England AAC lipid summary"),
+    governance: releasedGovernance("NICE NG238 (2023); NICE CG71; NICE TA385, TA694, TA733; NHS England AAC lipid summary", "2026-11-28"),
     boxes: [
       { title: "Assess", icon: "ask", kind: "list", items: ["Full lipid profile with non-HDL; no fasting", "QRISK3 — not in T1DM, CKD, FH, age ≥85", "Exclude secondary causes: TSH, HbA1c, ALT, eGFR, ACR, alcohol"], source: "Based on NICE NG238 (risk assessment) · checked 28 Nov 2026" },
       { title: "Primary prevention", icon: "target", kind: "list", items: ["QRISK3 ≥10%: offer atorvastatin 20 mg", "Below 10%: lifestyle first; statin if informed preference", "Share absolute risk and decide together"], source: "Based on NICE NG238 (primary prevention) · checked 28 Nov 2026" },
