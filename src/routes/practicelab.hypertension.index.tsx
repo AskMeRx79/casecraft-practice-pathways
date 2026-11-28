@@ -1,3 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { HypertensionPathway } from "@/components/HypertensionPathway";
-export const Route=createFileRoute("/practicelab/hypertension/")({head:()=>({meta:[{title:"Hypertension pathway – Flexylen PracticeLab"},{name:"description",content:"Twenty-two fictional hypertension cases, including supply, pregnancy, frailty and simulated prescribing."},{property:"og:title",content:"Hypertension pathway – Flexylen PracticeLab"},{property:"og:description",content:"Build competence through progressively harder real-world decisions."},{property:"og:type",content:"website"},{name:"twitter:card",content:"summary_large_image"}]}),component:HypertensionPathway});
+import { createFileRoute, redirect } from "@tanstack/react-router";
+
+// The single case list lives at /practicelab; individual cases stay at /practicelab/hypertension/$caseId.
+export const Route = createFileRoute("/practicelab/hypertension/")({
+  beforeLoad: () => {
+    throw redirect({ to: "/practicelab", replace: true });
+  },
+});

@@ -46,8 +46,13 @@ export interface AppState {
   lastSynced?: string;
   caseCompletedAt?: string;
   confidence: Record<string, number>;
-  settings: { profession: string; role: string; region: string; organisation: string; advisor: string; largeText: boolean; reduceMotion: boolean; analytics: boolean };
+  settings: { learnerName: string; profession: string; role: string; region: string; organisation: string; advisor: string; largeText: boolean; reduceMotion: boolean; analytics: boolean };
+  /** One-time clean-ups already applied to this device's saved state. */
+  migrations?: string[];
 }
+
+/** Marks the one-time clean-up of demo values earlier prototype builds seeded for every learner. */
+export const SEED_CLEANUP = "clear-demo-seed-v1";
 
 const initial: AppState = {
   lunchtime: emptyLunchtimeProgress(),
@@ -56,9 +61,43 @@ const initial: AppState = {
   role: "learner", forceOffline: false, revealed: [], decisions: {}, notes: "", sourcesOpened: [], advisorUse: [],
   threads: seedThreads, attempts: [], missions: {}, reflection: { learned: "", knowledge: "", differently: "", evidence: "" },
   consultationLearning: [],
-  recall: { status: "scheduled" }, confidence: { assessment: 75, reasoning: 70, pharmacology: 80, monitoring: 60, safety: 65, documentation: 70 }, downloads: {}, events: [], lastSynced: "2026-11-14T08:02:00Z",
-  settings: { profession: "pharm", role: "PCN Clinical Pharmacist", region: "North West", organisation: "Example ICB", advisor: "coach", largeText: false, reduceMotion: false, analytics: true },
+  recall: { status: "scheduled" }, confidence: {}, downloads: {}, events: [],
+  settings: { learnerName: "", profession: "", role: "", region: "", organisation: "", advisor: "coach", largeText: false, reduceMotion: false, analytics: true },
+  migrations: [SEED_CLEANUP],
 };
+
+/** Values earlier prototype builds seeded for every new learner; they were never real data. */
+const OLD_SEED = {
+  lastSynced: "2026-11-14T08:02:00Z",
+  confidence: { assessment: 75, reasoning: 70, pharmacology: 80, monitoring: 60, safety: 65, documentation: 70 } as Record<string, number>,
+  settings: { profession: "pharm", role: "PCN Clinical Pharmacist", region: "North West", organisation: "Example ICB" },
+};
+const sameRecord = (a: Record<string, unknown> | undefined, b: Record<string, unknown>) =>
+  Boolean(a) && Object.keys(a!).length === Object.keys(b).length && Object.entries(b).every(([k, v]) => a![k] === v);
+
+/**
+ * Load saved state, clearing old demo seed values exactly once and only where they are unchanged.
+ * Real progress (cases, attempts, reflections, events, downloads) is never touched.
+ */
+export function loadSavedState(saved: Partial<AppState>): AppState {
+  const merged: AppState = { ...initial, ...saved, settings: { ...initial.settings, ...saved.settings } };
+  if (saved.migrations?.includes(SEED_CLEANUP)) return merged;
+  const next: AppState = { ...merged, migrations: [...(saved.migrations ?? []), SEED_CLEANUP] };
+  if (saved.lastSynced === OLD_SEED.lastSynced) delete next.lastSynced;
+  if (sameRecord(saved.confidence, OLD_SEED.confidence)) next.confidence = {};
+  const st = saved.settings;
+  if (st) {
+    // Profession/region are only cleared when the whole seeded profile is untouched, since a real
+    // learner may have chosen those values; role and organisation were placeholder identities.
+    const untouched = Object.entries(OLD_SEED.settings).every(([k, v]) => st[k as keyof typeof st] === v);
+    const settings = { ...next.settings };
+    if (untouched) { settings.profession = ""; settings.region = ""; }
+    if (st.role === OLD_SEED.settings.role) settings.role = "";
+    if (st.organisation === OLD_SEED.settings.organisation) settings.organisation = "";
+    next.settings = settings;
+  }
+  return next;
+}
 
 const KEY = "state-v1";
 
@@ -70,7 +109,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const online = netOnline && !state.forceOffline;
 
   useEffect(() => {
-    idbGet<AppState>(KEY).then((s) => { if (s) setState({ ...initial, ...s }); setReady(true); }).catch(() => setReady(true));
+    idbGet<AppState>(KEY).then((s) => { if (s) setState(loadSavedState(s)); setReady(true); }).catch(() => setReady(true));
     setNetOnline(navigator.onLine);
     const on = () => setNetOnline(true), off = () => setNetOnline(false);
     window.addEventListener("online", on); window.addEventListener("offline", off);

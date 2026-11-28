@@ -34,7 +34,6 @@ export const professions: Profession[] = [
   { id: "physio", name: "First Contact Physiotherapist", advisorTitle: "Consultant Physiotherapist" },
 ];
 
-export const currentUser: User = { id: "u1", name: "Amara Okafor", professionId: "pharm", role: "learner", region: "North West", organisation: "Example Primary Care Network" };
 
 export const evidenceSources: EvidenceSource[] = [
   { id: "nice-ng136", publisher: "NICE", title: "Hypertension in adults: diagnosis and management (NG136)", kind: "current", version: "Updated 26 February 2026", lastReviewed: "2026-11-14", status: "review_due", offline: true, url:"https://www.nice.org.uk/guidance/ng136/chapter/recommendations",

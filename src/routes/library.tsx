@@ -29,7 +29,7 @@ function LibraryPage() {
   return (
     <div>
       <PageHeader eyebrow="Library" title="Evidence & downloads" intro="Evidence sources and monographs · hypertension module includes all six drug references." />
-       <div className="mb-5 flex flex-wrap gap-3"><Button asChild><Link to="/academy">Hypertension Prescribing Academy</Link></Button><Button asChild variant="outline"><Link to="/academy/evidence">Curated evidence & journals</Link></Button><Button asChild variant="outline"><Link to="/academy/journal-club">Journal Club</Link></Button><Button asChild variant="outline"><Link to="/monographs"><BookOpen /> Drug Monographs</Link></Button></div>
+       <div className="mb-5 flex flex-wrap gap-3"><Button asChild><Link to="/practicelab">Hypertension Prescribing Academy</Link></Button><Button asChild variant="outline"><Link to="/academy/evidence">Curated evidence & journals</Link></Button><Button asChild variant="outline"><Link to="/academy/journal-club">Journal Club</Link></Button><Button asChild variant="outline"><Link to="/monographs"><BookOpen /> Drug Monographs</Link></Button></div>
       <Panel title="Quick Gems · one-page crib sheets" icon={GemIcon} color="blue" className="mb-5">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{gems.map((g) => (
           <Link key={g.id} to="/gems/$gemId" params={{ gemId: g.id }} className="rounded-xl border bg-card p-4 hover:border-primary focus-visible:ring-2 focus-visible:ring-ring">

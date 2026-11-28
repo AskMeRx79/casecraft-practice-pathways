@@ -71,7 +71,7 @@ function CPD() {
           <div id="certificate" className="card-surface overflow-hidden">
             <div className="navy-band p-5 text-center"><Award className="mx-auto size-8" /><p className="mt-1 font-display text-lg font-extrabold">Completion record</p><p className="text-xs text-navy-muted">Flexylen PracticeLab</p></div>
             <div className="p-5 text-center">
-              <p className="text-sm text-muted-foreground">This records that</p><p className="font-display text-xl font-extrabold text-navy">Amara Okafor</p>
+              <p className="text-sm text-muted-foreground">This records that</p>{state.settings.learnerName.trim() ? <p className="font-display text-xl font-extrabold text-navy">{state.settings.learnerName.trim()}</p> : <p className="font-display text-xl font-extrabold text-muted-foreground">[Your name] <Link to="/profile" className="block text-xs font-semibold text-primary print:hidden">Add your name in Profile</Link></p>}
               <p className="text-sm text-muted-foreground">completed</p><p className="font-semibold text-navy">{current.title}</p>
               <p className="mt-2 text-xs text-muted-foreground">{completedAt ? new Date(completedAt).toLocaleDateString("en-GB", { dateStyle: "long" }) : "Pending completion"} · {best ? `${Math.round(best.pct * 100)}%` : "—"}</p>
               <div className="mt-3">{accredited ? <Chip tone="ok">Accredited</Chip> : <Chip tone="alert">Completion record – not formal accreditation</Chip>}</div>

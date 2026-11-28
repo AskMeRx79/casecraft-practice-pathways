@@ -1,10 +1,8 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import type { ReactNode } from "react";
-import { Wifi, WifiOff, RefreshCw, FlaskConical, GraduationCap, MessagesSquare, Award, Target, Library, FileCheck2, Settings, Home, Pill } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { WifiOff, RefreshCw, FlaskConical, GraduationCap, MessagesSquare, Award, Target, Library, FileCheck2, Settings, Home, Pill } from "lucide-react";
 import { useApp } from "@/lib/store";
-import { fmtDate } from "./kit";
 import { cn } from "@/lib/utils";
-import type { RoleId } from "@/lib/data";
 import { BrandLogo } from "./BrandLogo";
 
 const nav = [
@@ -22,7 +20,13 @@ const nav = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { state, online, syncing, update } = useApp();
-  const path = useRouterState({ select: (s) => s.location.pathname });
+  const routerPath = useRouterState({ select: (s) => s.location.pathname });
+  // The static build prerenders this shell once (at "/"), and React does not patch attribute
+  // mismatches on hydration. Compute route-dependent state only after mount so the active
+  // nav item and section styling always match the real page.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
+  const path = hydrated ? routerPath : "";
   const queued = state.events.filter((e) => !e.synced).length;
 
   return (
@@ -34,32 +38,27 @@ export function AppShell({ children }: { children: ReactNode }) {
               <BrandLogo surface="dark" />
               <span className="text-xs font-semibold text-navy-muted">PracticeLab</span>
             </Link>
-            <div className="ml-auto flex flex-wrap items-center gap-2 text-xs">
-              <button
-                onClick={() => update((s) => ({ ...s, forceOffline: !s.forceOffline }))}
-                className={cn("flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold", online ? "bg-navy-foreground/10" : "bg-primary text-primary-foreground")}
-                aria-label={online ? "Online – click to simulate offline" : "Offline – click to go back online"}
-                title="Toggle simulated offline mode"
-              >
-                {online ? <Wifi className="size-3.5" /> : <WifiOff className="size-3.5" />}
-                {online ? "Online" : "Offline mode"}
-              </button>
-              <span className="hidden items-center gap-1.5 rounded-full bg-navy-foreground/10 px-3 py-1.5 sm:flex" aria-live="polite">
-                <RefreshCw className={cn("size-3.5", syncing && "animate-spin")} />
-                {syncing ? "Syncing…" : queued ? `${queued} queued` : `Last synced ${fmtDate(state.lastSynced)}`}
-              </span>
-              <label className="flex items-center gap-1.5 rounded-full bg-navy-foreground/10 px-2 py-1">
-                <span className="sr-only sm:not-sr-only text-navy-muted">View as</span>
-                <select
-                  value={state.role}
-                  onChange={(e) => update((s) => ({ ...s, role: e.target.value as RoleId }))}
-                  className="rounded-full bg-transparent px-1 py-0.5 font-semibold text-navy-foreground outline-none [&>option]:text-foreground"
+            <div className="ml-auto flex flex-wrap items-center gap-2 text-xs" aria-live="polite">
+              {!online && (
+                <button
+                  onClick={() => update((s) => ({ ...s, forceOffline: false }))}
+                  className="flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 font-semibold text-primary-foreground"
+                  title={state.forceOffline ? "Simulated offline – click to go back online" : "You are offline"}
                 >
-                  <option value="learner">Learner</option>
-                  <option value="advisor">Advisor</option>
-                  <option value="supervisor">Supervisor</option>
-                </select>
-              </label>
+                  <WifiOff className="size-3.5" />
+                  Offline{queued ? ` · ${queued} queued` : ""}
+                </button>
+              )}
+              {online && syncing && (
+                <span className="flex items-center gap-1.5 rounded-full bg-navy-foreground/10 px-3 py-1.5">
+                  <RefreshCw className="size-3.5 animate-spin" /> Syncing…
+                </span>
+              )}
+              {state.role !== "learner" && (
+                <Link to="/profile" hash="educator-settings" className="rounded-full bg-navy-foreground/10 px-3 py-1.5 font-semibold">
+                  Viewing as {state.role === "advisor" ? "Advisor" : "Supervisor"}
+                </Link>
+              )}
             </div>
           </div>
           <nav className="-mx-1 mt-3 flex gap-1 overflow-x-auto pb-1" aria-label="Primary">
