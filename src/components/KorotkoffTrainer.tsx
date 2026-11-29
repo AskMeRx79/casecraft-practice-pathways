@@ -10,6 +10,8 @@ import { Emphasis } from "./Emphasis";
 import { GlossCard } from "./GlossCard";
 import { DraftBadge } from "./Topics";
 import { Button } from "./ui/button";
+import { ListenButton } from "./ListenButton";
+import { narrationText } from "@/lib/voice";
 
 /** Visible to learners once released; always in the educator view (with the draft badge while draft). */
 export const korotkoffVisible = (role: Parameters<typeof isEducatorView>[0], release = KOROTKOFF_RELEASE) => release.status === "approved" || isEducatorView(role);
@@ -136,6 +138,7 @@ export function KorotkoffTrainer() {
 
       <h4 className="mt-4 font-semibold text-primary">What to do</h4>
       <ol className="ml-5 mt-1 list-decimal space-y-1 text-base">{korotkoffSteps.map((s) => <li key={s}><Emphasis text={s} /></li>)}</ol>
+      <ListenButton clipId="technique:korotkoff" text={narrationText("Manual BP: hear the Korotkoff sounds", korotkoffSteps.map((s) => s.replaceAll("**", "")))} label="Listen to the steps" />
 
       <h4 className="mt-5 font-semibold text-primary">Now practise</h4>
       <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"><Headphones className="size-4" aria-hidden />Use headphones and turn the volume up.</p>

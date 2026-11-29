@@ -2,7 +2,9 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import { AppProvider, loadSavedState, SEED_CLEANUP } from "@/lib/store";
 import { DRAFT_BADGE } from "@/lib/topics";
-import { AI_VOICE_LABEL, VOICE_RELEASE, clipUrl, narrationText, voiceClips, voiceGovernance } from "@/lib/voice";
+import { AI_VOICE_LABEL, VOICE_RELEASE, clipUrl, monographNarration, narrationText, toSpoken, voiceClips, voiceGovernance } from "@/lib/voice";
+import { drugMonographs, hypertensionCases } from "@/lib/data";
+import { korotkoffSteps } from "@/lib/korotkoff";
 import { lipidCases } from "@/lib/lipid-cases";
 import { clinicalTechniques } from "@/lib/clinical-techniques";
 import { ListenButton } from "@/components/ListenButton";
@@ -15,16 +17,23 @@ beforeEach(() => { h.saved = undefined; });
 describe("voice clips stay in step with the on-screen text", () => {
   it("every patient clip matches its case's current opening line (regenerate the clip if the text changes)", () => {
     const patients = voiceClips.filter((c) => c.kind === "patient");
-    expect(patients).toHaveLength(6);
+    expect(patients).toHaveLength(10);
     for (const c of patients) {
-      const kase = lipidCases.find((k) => `case:${k.id}` === c.id);
+      const kase = [...lipidCases, ...hypertensionCases].find((k) => `case:${k.id}` === c.id);
       expect(kase, c.id).toBeDefined();
       expect(c.matches, c.id).toBe(kase!.opening);
     }
   });
-  it("the Seated BP narration matches the card's current title and steps", () => {
-    const t = clinicalTechniques.find((x) => x.id === "seated")!;
-    expect(voiceClips.find((c) => c.id === "technique:seated")!.matches).toBe(narrationText(t.title, t.steps));
+  it("every examination card, the Korotkoff steps and every monograph has a narration that matches the current text", () => {
+    for (const t of clinicalTechniques) expect(voiceClips.find((c) => c.id === `technique:${t.id}`)?.matches, t.id).toBe(narrationText(t.title, t.steps));
+    expect(voiceClips.find((c) => c.id === "technique:korotkoff")?.matches).toBe(narrationText("Manual BP: hear the Korotkoff sounds", korotkoffSteps.map((s) => s.replaceAll("**", ""))));
+    for (const d of drugMonographs) expect(voiceClips.find((c) => c.id === `monograph:${d.id}`)?.matches, d.id).toBe(monographNarration(d));
+    expect(voiceClips).toHaveLength(10 + clinicalTechniques.length + 1 + drugMonographs.length);
+  });
+  it("spoken scripts say symbols and codes in words", () => {
+    expect(toSpoken("Severe BP ≥180/120 mmHg | see NG136")).toBe("Severe BP at least 180 over 120 millimetres of mercury. see N G 1 3 6");
+    expect(toSpoken("Measure both arms; repeat a >15 mmHg difference.")).toBe("Measure both arms; if they differ by more than 15 millimetres of mercury, repeat.");
+    expect(toSpoken("if potassium ≤4.5")).toBe("if potassium 4.5 or below");
   });
   it("every clip is bundled, records its voice and model, and the pilot is draft", () => {
     for (const c of voiceClips) { expect(clipUrl(c), c.file).toBeTruthy(); expect(c.voice).not.toBe(""); expect(c.model).toBe("eleven_v4"); }
