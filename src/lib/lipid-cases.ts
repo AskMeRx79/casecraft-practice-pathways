@@ -308,5 +308,91 @@ export const lipidCases: PathwayCase[] = [
 
 for (const c of lipidCases) c.steps = [{ id: "gather", title: "Gather information" }, ...c.decisions.map((d, i) => ({ id: d.id, title: i === 0 ? "Interpret findings" : "Agree a plan", decisionId: d.id })), { id: "debrief", title: "Debrief" }];
 
+
+/**
+ * Patient dialogue (DRAFT, pending clinical review): the learner's question and the patient's answer in
+ * their own words for the Ask, history and lifestyle requests. The clinical note (`finding`) still shows
+ * underneath, so no information is lost. The Lipids topic itself is draft, so learners do not see this yet.
+ */
+export const lipidDialogue: Record<string, Record<string, [string, string]>> = {
+ "lipids-cholesterol-high": {
+  "concerns": [
+   "What’s worrying you about the result?",
+   "My brother’s just started a statin, so it’s been on my mind. I don’t get any chest pain or breathlessness, and my legs are fine when I walk. I’d rather not take tablets if I can avoid it."
+  ],
+  "family": [
+   "Does anyone in the family have heart problems or high cholesterol?",
+   "My brother’s 58 and he’s on a statin for his blood pressure and cholesterol. Nobody’s had a heart attack or a stroke young, not before sixty anyway. I’ve never heard of anything running in the family."
+  ],
+  "lifestyle": [
+   "Can we talk about smoking, alcohol, food and exercise?",
+   "I smoke about ten a day, and I’d honestly like to stop. I probably drink around eighteen units a week. I walk for twenty minutes, twice a week, and we have takeaways about three nights a week."
+  ]
+ },
+ "lipids-starting-statin": {
+  "preferences": [
+   "What matters most to you in deciding?",
+   "I want to know what it actually does for me, in numbers. One tablet a day is fine. But I’ve read online about muscle aches, and that worries me."
+  ],
+  "muscle": [
+   "Any muscle aches, weakness or cramps at the moment?",
+   "No, nothing like that. And I’ve never taken a statin before."
+  ],
+  "lifestyle": [
+   "How have the lifestyle changes gone?",
+   "I’m walking half an hour, five days a week. I stopped smoking five years ago, and I’ve switched to more of a Mediterranean diet."
+  ]
+ },
+ "lipids-statin-intolerance": {
+  "symptoms": [
+   "Tell me about the muscle symptoms on atorvastatin.",
+   "About three weeks into the atorvastatin, both my thighs and calves started aching. They didn’t feel weak, and my urine was a normal colour. It all settled within a couple of weeks of stopping."
+  ],
+  "context": [
+   "Was anything else changing around that time?",
+   "I’d just started a new exercise class that month, actually. And I’ve been tired and a bit low lately. I hardly get outside in the winter."
+  ],
+  "beliefs": [
+   "What do you think about statins now?",
+   "I’ve read that statins damage your muscles, so I expect the aches. But I’d try again if I knew I could stop safely."
+  ]
+ },
+ "lipids-familial-hypercholesterolaemia": {
+  "family": [
+   "Tell me about your family’s health.",
+   "My dad had a heart attack when he was 48. His sister has what she calls high cholesterol. My brother’s 35, and I’ve got two children, aged nine and twelve."
+  ],
+  "lifestyle": [
+   "How about smoking, exercise and diet?",
+   "I’ve never smoked. I cycle to work, and I think I eat pretty healthily already."
+  ]
+ },
+ "lipids-hiv-interactions": {
+  "concerns": [
+   "How do you feel about adding a statin?",
+   "I’m not keen on more tablets, to be honest. But I want to stay well, so I’d take one if the benefit is real."
+  ],
+  "lifestyle": [
+   "Tell me about your lifestyle.",
+   "I walk every day. I have about eight units a week, and I want to stay off the cigarettes."
+  ]
+ },
+ "lipids-ezetimibe-bempedoic": {
+  "adherence": [
+   "How are you taking the rosuvastatin?",
+   "Every Monday and Thursday, like I was told. I stick to the heart-healthy diet as well."
+  ],
+  "gout": [
+   "Any gout, or problems with your tendons?",
+   "I had one attack of gout, about five years ago. I don’t think anyone’s checked my urate since. My tendons have been fine."
+  ],
+  "lifestyle": [
+   "How have things been since the heart attack?",
+   "I haven’t smoked since the heart attack. I finished cardiac rehab, and I walk most days."
+  ]
+ }
+};
+for (const c of lipidCases) for (const a of c.actions) { const d = lipidDialogue[c.id]?.[a.id]; if (d) a.transcript = [{ who: "learner", text: d[0] }, { who: "patient", text: d[1] }]; }
+
 export const getLipidCase = (id: string) => lipidCases.find((c) => c.id === id);
 export const isLipidCase = (id: string) => lipidCases.some((c) => c.id === id);

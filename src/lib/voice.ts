@@ -6,6 +6,7 @@
 // origin comes from the history). Not a copy of any real patient or clinician.
 import { releaseGovernance, type Governance, type ReleaseSwitch } from "./topics";
 import { generatedClips } from "./voice-clips-generated";
+import { dialogueClips } from "./voice-clips-dialogue";
 
 /**
  * RELEASE SWITCH for all voice clips. While `{ status: "draft" }` learners never hear them and the educator
@@ -47,6 +48,7 @@ export const voiceClips: VoiceClip[] = [
     spoken: "Seated blood pressure: set up a reliable reading. One. Explain the check and allow quiet rest, commonly about five minutes. Two. Use a validated device and a manufacturer-sized cuff on the bare upper arm. Three. Support the back and arm at heart level, feet flat and legs uncrossed. Four. Avoid talking. Repeat and record the readings using the NICE N G one three six clinic sequence.",
   },
   ...generatedClips,
+  ...dialogueClips,
 ];
 
 /** The text a narration clip must match: the card title and its steps. */
