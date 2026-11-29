@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { ListenButton } from "./ListenButton";
+import { monographNarration } from "@/lib/voice";
 import { AiImageLabel } from "@/components/AiImageLabel";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Pill, ShieldAlert, CheckCircle2, BookOpen } from "lucide-react";
@@ -21,6 +23,7 @@ export function MonographView({ drug }: { drug: DrugMonograph }) {
   <header className="monograph-ribbon card-surface p-5">
    <div className="flex flex-wrap items-start justify-between gap-3"><div className="flex items-center gap-3"><Pictogram icon={Pill}/><div><p className="text-xs font-bold uppercase text-education">Drug of the day · MISTIME</p><h1 className="text-3xl font-extrabold">{drug.name}</h1><p className="text-primary-foreground">{drug.drugClass}</p></div></div><OfflineDownload id={`drug-${drug.id}`}/></div>
    <div className="mt-3 flex flex-wrap gap-1.5"><Chip tone="primary">{drug.drugClass}</Chip>{drug.areas.map(a=><Chip key={a}>{a}</Chip>)}<StatusChip status={drug.status}/></div>
+   <ListenButton clipId={`monograph:${drug.id}`} text={monographNarration(drug)} label="Listen to the Quick View"/>
    {drug.id==="ramipril"&&<p className="mt-3 text-sm font-semibold text-education">Used in Case 4: When the Numbers Don’t Fit</p>}
   </header>
   <div className="flex gap-1 rounded-full bg-muted p-1 w-fit" role="group" aria-label="Reference depth"><Button size="sm" variant={!deep?"default":"ghost"} aria-pressed={!deep} onClick={()=>setDeep(false)}>Quick View</Button><Button size="sm" variant={deep?"default":"ghost"} aria-pressed={deep} onClick={()=>setDeep(true)}>Deep Dive</Button></div>

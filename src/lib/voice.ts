@@ -5,6 +5,7 @@
 // Voices are ElevenLabs library voices chosen by the patient's age and sex only (never ethnicity; family
 // origin comes from the history). Not a copy of any real patient or clinician.
 import { releaseGovernance, type Governance, type ReleaseSwitch } from "./topics";
+import { generatedClips } from "./voice-clips-generated";
 
 /**
  * RELEASE SWITCH for all voice clips. While `{ status: "draft" }` learners never hear them and the educator
@@ -45,8 +46,33 @@ export const voiceClips: VoiceClip[] = [
     matches: "Seated BP: set up a reliable reading | Explain the check and allow quiet rest, commonly about 5 minutes. | Use a validated device and manufacturer-sized cuff on the bare upper arm. | Support back and arm at heart level, feet flat and legs uncrossed. | Avoid talking; repeat and record readings using NG136 clinic sequence.",
     spoken: "Seated blood pressure: set up a reliable reading. One. Explain the check and allow quiet rest, commonly about five minutes. Two. Use a validated device and a manufacturer-sized cuff on the bare upper arm. Three. Support the back and arm at heart level, feet flat and legs uncrossed. Four. Avoid talking. Repeat and record the readings using the NICE N G one three six clinic sequence.",
   },
+  ...generatedClips,
 ];
 
 /** The text a narration clip must match: the card title and its steps. */
 export const narrationText = (title: string, steps: string[]) => [title, ...steps].join(" | ");
+
+/** What a monograph narration reads: the Quick View (name, class, mechanism, each section's key point, safety essentials). */
+export function monographNarration(d: { name: string; drugClass: string; mechanism: string; sections: { key: string; title: string; points: string[] }[] }) {
+  const safety = d.sections.find((s) => s.key === "safety");
+  return [
+    `${d.name}. ${d.drugClass}.`, d.mechanism,
+    ...d.sections.filter((s) => s.key !== "mechanism" && s.key !== "safety").map((s) => `${s.title}: ${s.points[0]}`),
+    ...(safety ? [`Safety essentials: ${safety.points.join(" ")}`] : []),
+  ].join(" | ");
+}
+
+/** Make on-screen text easier to say: symbols, BP fractions and guideline codes. Used only for `spoken`. */
+export function toSpoken(text: string) {
+  return text
+    .replaceAll(" | ", ". ").replaceAll("..", ".")
+    .replaceAll("/hour", " per hour").replaceAll("morning/evening", "morning and evening").replaceAll(" = ", " means ")
+    .replace(/\bphase I\b/g, "phase one").replace(/\bphase V\b/g, "phase five")
+    .replace(/repeat a >(\d+) mmHg difference/g, "if they differ by more than $1 mmHg, repeat")
+    .replace(/(\d+)\/(\d+)(?= ?mmHg|\b)/g, "$1 over $2")
+    .replace(/≤ ?(\d+(?:\.\d+)?)/g, "$1 or below").replaceAll("≥", "at least ").replaceAll(" / ", " and ").replaceAll("<", "below ").replaceAll(">", "more than ")
+    .replaceAll("mmHg", "millimetres of mercury").replaceAll("mmol/L", "millimoles per litre").replaceAll("mg/mmol", "milligrams per millimole")
+    .replace(/\bNG(\d)(\d)(\d)\b/g, "N G $1 $2 $3").replace(/\bTA(\d+)\b/g, "T A $1")
+    .replaceAll("e.g.", "for example").replaceAll("i.e.", "that is").replaceAll("~", "about ").replaceAll("–", " to ").replaceAll("/", " or ");
+}
 export const getClip = (id: string) => voiceClips.find((c) => c.id === id);

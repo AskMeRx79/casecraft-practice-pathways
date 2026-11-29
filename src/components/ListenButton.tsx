@@ -42,8 +42,8 @@ export function ListenButton({ clipId, text, label = "Listen" }: { clipId: strin
       <Button type="button" size="sm" variant="outline" aria-pressed={playing} onClick={toggle}>
         {playing ? <Pause aria-hidden /> : <Volume2 aria-hidden />}{playing ? "Pause" : label}
       </Button>
-      <Button type="button" size="sm" variant="ghost" aria-label={`Playback speed ${SPEEDS[speed]}×`} onClick={nextSpeed}>{SPEEDS[speed]}×</Button>
-      <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold" title={`Voice: ${clip.voice}`}>{AI_VOICE_LABEL}</span>
+      <Button type="button" size="sm" variant="outline" className="bg-card text-navy" aria-label={`Playback speed ${SPEEDS[speed]}×`} onClick={nextSpeed}>{SPEEDS[speed]}×</Button>
+      <span className="rounded-full bg-card px-2 py-0.5 text-xs font-semibold text-navy" title={`Voice: ${clip.voice}`}>{AI_VOICE_LABEL}</span>
       {draft && <DraftBadge />}
     </div>
   );
