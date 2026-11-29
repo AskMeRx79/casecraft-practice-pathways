@@ -4,6 +4,8 @@ import { AppProvider, loadSavedState, SEED_CLEANUP } from "@/lib/store";
 import { DRAFT_BADGE } from "@/lib/topics";
 import { AI_VOICE_LABEL, VOICE_RELEASE, clipUrl, monographNarration, narrationText, toSpoken, voiceClips, voiceGovernance } from "@/lib/voice";
 import { drugMonographs, hypertensionCases } from "@/lib/data";
+import { draftOpenings } from "@/lib/academy-cases";
+import { lipidDialogue } from "@/lib/lipid-cases";
 import { korotkoffSteps } from "@/lib/korotkoff";
 import { lipidCases } from "@/lib/lipid-cases";
 import { clinicalTechniques } from "@/lib/clinical-techniques";
@@ -15,20 +17,32 @@ const asRole = (role: "learner" | "supervisor") => { h.saved = loadSavedState({ 
 beforeEach(() => { h.saved = undefined; });
 
 describe("voice clips stay in step with the on-screen text", () => {
-  it("every patient clip matches its case's current opening line (regenerate the clip if the text changes)", () => {
-    const patients = voiceClips.filter((c) => c.kind === "patient");
-    expect(patients).toHaveLength(10);
-    for (const c of patients) {
+  it("every opening clip matches its case's current opening line (released or draft); regenerate if the text changes", () => {
+    const openings = voiceClips.filter((c) => c.id.startsWith("case:"));
+    expect(openings).toHaveLength(28);
+    for (const c of openings) {
       const kase = [...lipidCases, ...hypertensionCases].find((k) => `case:${k.id}` === c.id);
       expect(kase, c.id).toBeDefined();
-      expect(c.matches, c.id).toBe(kase!.opening);
+      expect(c.matches, c.id).toBe(kase!.draftOpening ?? kase!.opening);
     }
+    expect(Object.keys(draftOpenings)).toHaveLength(18);
+  });
+  it("every Lipids patient answer has a clip that matches the dialogue, and the dialogue is attached to its action", () => {
+    let n = 0;
+    for (const [caseId, acts] of Object.entries(lipidDialogue)) for (const [actionId, [, answer]] of Object.entries(acts)) {
+      n++;
+      expect(voiceClips.find((c) => c.id === `dialogue:${caseId}:${actionId}`)?.matches, `${caseId}:${actionId}`).toBe(answer);
+      const a = lipidCases.find((k) => k.id === caseId)!.actions.find((x) => x.id === actionId)!;
+      expect(a.transcript?.map((t) => t.who)).toEqual(["learner", "patient"]);
+      expect(a.finding.length).toBeGreaterThan(10);
+    }
+    expect(n).toBe(16);
   });
   it("every examination card, the Korotkoff steps and every monograph has a narration that matches the current text", () => {
     for (const t of clinicalTechniques) expect(voiceClips.find((c) => c.id === `technique:${t.id}`)?.matches, t.id).toBe(narrationText(t.title, t.steps));
     expect(voiceClips.find((c) => c.id === "technique:korotkoff")?.matches).toBe(narrationText("Manual BP: hear the Korotkoff sounds", korotkoffSteps.map((s) => s.replaceAll("**", ""))));
     for (const d of drugMonographs) expect(voiceClips.find((c) => c.id === `monograph:${d.id}`)?.matches, d.id).toBe(monographNarration(d));
-    expect(voiceClips).toHaveLength(10 + clinicalTechniques.length + 1 + drugMonographs.length);
+    expect(voiceClips).toHaveLength(28 + 16 + clinicalTechniques.length + 1 + drugMonographs.length);
   });
   it("spoken scripts say symbols and codes in words", () => {
     expect(toSpoken("Severe BP ≥180/120 mmHg | see NG136")).toBe("Severe BP at least 180 over 120 millimetres of mercury. see N G 1 3 6");
@@ -62,5 +76,20 @@ describe("Listen button", () => {
     asRole("supervisor");
     const r = await show(c.matches + " Edited.");
     expect(r.container.querySelector("[data-listen]")).toBeNull();
+  });
+});
+
+describe("Patient dialogue", () => {
+  it("shows the learner's question, the patient's answer with a Listen button (educator view) and the clinical note", async () => {
+    asRole("supervisor");
+    const { PatientDialogue } = await import("@/components/PatientDialogue");
+    const kase = lipidCases.find((k) => k.id === "lipids-statin-intolerance")!;
+    const a = kase.actions.find((x) => x.id === "symptoms")!;
+    render(<AppProvider><PatientDialogue caseId={kase.id} action={a} /></AppProvider>);
+    expect(await screen.findByText(/Tell me about the muscle symptoms/)).toBeVisible();
+    expect(screen.getByText(/both my thighs and calves started aching/)).toBeVisible();
+    expect(screen.getByText(/Clinical note:/)).toBeVisible();
+    expect(screen.getByText(a.finding)).toBeVisible();
+    expect(await screen.findByRole("button", { name: "Hear the answer" })).toBeVisible();
   });
 });

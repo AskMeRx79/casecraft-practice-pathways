@@ -222,7 +222,7 @@ export function scoreAttempt(answers: number[]) {
 
 
 export type Complexity = "Foundation" | "Intermediate" | "Advanced" | "Complex";
-export interface PathwayCase extends ClinicalCase { complexity: Complexity; outcomes: string[]; learning: string; opening: string; drugs: string[]; homeLog?: { day: string; am: string; pm: string }[]; /** Topic the case belongs to; hypertension when absent. */ topic?: TopicId; governance?: Governance }
+export interface PathwayCase extends ClinicalCase { complexity: Complexity; outcomes: string[]; learning: string; opening: string; /** New opening line pending clinical review: shown (with the draft badge) only in the educator view. */ draftOpening?: string; drugs: string[]; homeLog?: { day: string; am: string; pm: string }[]; /** Topic the case belongs to; hypertension when absent. */ topic?: TopicId; governance?: Governance }
 const action = (id: string, category: ActionCategory, label: string, finding: string, key = false, alert = false): CaseAction => ({ id, category, label, finding, key, ...(alert ? { flag: "alert" as const } : {}) });
 const option = (id: string, text: string, quality: DecisionOption["quality"], feedback: string, consequence: string): DecisionOption => ({ id, text, quality, feedback, consequence });
 const decision = (id: string, prompt: string, requires: string[], options: DecisionOption[], evidence = ["nice-ng136"]): Decision => ({ id, prompt, context: "Commit to your reasoning before seeing the consequence.", requires, options, evidence });

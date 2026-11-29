@@ -27,6 +27,27 @@ export const originalPrescribingScenarios:AcademyScenario[]=[
  s({id:'complex',title:'When the Numbers Don’t Fit',age:69,bp:'166/92',medicines:'Ramipril, amlodipine, indapamide',findings:'Nonadherence, ibuprofen, eGFR 38 and potassium 5.2.',plan:'Correct contributors and refer/monitor with early U&Es; avoid immediate spironolactone.',unsafe:'Add spironolactone with potassium 5.2',safePlans:['refer','monitor','stop/change'],safeDrugs:['none'],required:['adherence','otc','meds','home','standing','bloods','secondary','symptoms','lifestyle'],sources:['ng136','ace-monitor','resistant'],monitorDays:7,referral:'specialist',counselling:['NSAID','adherence']})
 ];
 academyScenarios.push(...contrastScenarios);
+/** Draft opening lines (pending clinical review): each patient's own first words. Educator view only until released. */
+export const draftOpenings:Record<string,string>={
+ "first-prescription": "The home monitor confirmed it’s high. I’ve never taken regular tablets. What are my options?",
+ "young-adult": "I’m only 32. Isn’t that young to be on blood pressure tablets?",
+ "step-two": "I take my ramipril every day, but the readings are still up. What happens now?",
+ "ace-renal": "The surgery said my kidney test has changed since the new blood pressure tablet. Should I stop it?",
+ "severe-bp": "The nurse said my reading was very high, but I feel absolutely fine.",
+ "pregnancy-planning": "We’re hoping to try for a baby. Is my blood pressure tablet safe?",
+ "frailty": "I’ve had two falls this month. My daughter thinks it’s my tablets.",
+ "resistant-ckd": "I take all three tablets, every single day. Why is it still so high?",
+ "amlodipine-oedema": "My ankles have swollen since the dose went up. Honestly, I don’t always take it now.",
+ "albuminuric-ckd": "My urine test showed protein. Does that change my blood pressure treatment?",
+ "supply-shortage": "The pharmacy can’t get my usual water tablet, and I’ve only got three left.",
+ "pregnancy-26": "I’m 26 weeks pregnant. I’ve had a bad headache since yesterday and I keep seeing flashing lights.",
+ "carehome-dysphagia": "Since the stroke I struggle to swallow tablets. Can the staff crush them for me?",
+ "context-black-48": "My blood pressure was high at my health check. What does that mean for me?",
+ "context-south-asian-48": "My readings have been high. I’d like to know which tablet would suit me best.",
+ "context-black-diabetes": "I already take metformin for my diabetes. Now they say my blood pressure is high too.",
+ "context-age-58": "I’ve just turned 58 and my blood pressure is up. Does my age change which tablet I’d get?",
+ "context-albuminuria": "They found protein in my urine, and my blood pressure is high. Are the two linked?"
+};
 function caseFinding(x:AcademyScenario,part:string){
  const sentences=x.findings.split(/(?<=\.)\s+/);
  const filters:Record<string,RegExp>={examination:/standing|repeat|fundoscop|retinal|falls|BP|aspiration/i,home:/ABPM|HBPM|repeat|clinic|BP|target-organ/i,bloods:/eGFR|creatinine|K |Na |ACR|platelet|ALT|PCR|protein/i,pregnancy:/pregnan|26 weeks|conception|maternal|fetal|obstetric|asthma/i,history:/diabetes|CKD|stroke|capacity|risk|specialist|secondary/i};
@@ -38,6 +59,7 @@ export function buildAcademyCases():PathwayCase[]{return academyScenarios.map((x
  patient:{name:`Fictional patient ${i+5}`,age:x.age,sex:'Adult',summary:x.history},
  initialFacts:[{label:'Referral BP',value:x.bp},{label:'Recorded medicines',value:x.medicines}],
  opening:'I would like to understand what is safest for me before we change anything.',
+ ...(draftOpenings[x.id]?{draftOpening:draftOpenings[x.id]}:{}),
  outcomes:['Assess BP, symptoms and patient-specific risks','Choose a safe shared treatment or referral plan','Document monitoring, counselling and evidence'],
  learning:x.plan,drugs:x.drugs,competencies:['assessment','reasoning','pharmacology','monitoring','safety','documentation',...(x.id==='supply-shortage'?['formulary-supply']:[]),...(x.id==='carehome-dysphagia'?['administration-frailty']:[])],steps:[],
  actions:[a('symptoms','Ask','Ask symptoms, red flags and concerns',x.id==='pregnancy-26'?'Headache, flashing lights, epigastric pain and reduced fetal movements.':x.id==='severe-bp'?'No chest pain, confusion, acute breathlessness or visual loss in this variant. New red flags would change triage.':x.risks.includes('Falls')||x.id==='carehome-dysphagia'?'Dizziness on standing and falls; assess injuries and support.':x.id==='ace-renal'?'Vomiting and poor intake for two days; no chest pain or acute neurological symptoms.':x.id==='amlodipine-oedema'?'Bilateral ankle swelling after dose increase; no unilateral pain or breathlessness.':'No acute chest pain, confusion or breathlessness in this variant. Ask concerns, adverse effects and postural symptoms.'),
