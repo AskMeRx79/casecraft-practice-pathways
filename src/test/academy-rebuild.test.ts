@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { hypertensionCases } from "@/lib/data";
+import { buildAcademyCases, rebuiltDraftCases } from "@/lib/academy-cases";
+import { HTN_REBUILD_RELEASE, rebuilds } from "@/lib/academy-rebuild";
+
+const words = (t: string) => t.trim().split(/\s+/).length;
+const rebuilt = buildAcademyCases(true);
+
+describe("rebuilt hypertension cases 5–22 (draft)", () => {
+  it("covers exactly cases 5–22 and stays draft: learners keep the earlier single-decision cases", () => {
+    expect(HTN_REBUILD_RELEASE.status).toBe("draft");
+    expect(Object.keys(rebuilds).sort()).toEqual(hypertensionCases.slice(4).map((c) => c.id).sort());
+    for (const c of hypertensionCases.slice(4)) expect(c.decisions, c.id).toHaveLength(1);
+    expect(Object.keys(rebuiltDraftCases)).toHaveLength(18);
+  });
+  it("gives each case an accurate summary, a sex, and three decisions with one best answer and sourced, explanatory feedback", () => {
+    for (const c of rebuilt) {
+      expect(c.patient.summary, c.id).not.toMatch(/No additional known disease|ask the person about their history/);
+      expect(["Female", "Male"], c.id).toContain(c.patient.sex);
+      expect(c.decisions.map((d) => d.id), c.id).toEqual([`${c.id}-assess`, `${c.id}-plan`, `${c.id}-follow`]);
+      for (const d of c.decisions) {
+        expect(d.options.filter((o) => o.quality === "best"), `${c.id}/${d.id}`).toHaveLength(1);
+        expect(d.options.length, `${c.id}/${d.id}`).toBe(3);
+        for (const id of d.requires) expect(c.actions.some((a) => a.id === id), `${c.id}/${d.id} requires ${id}`).toBe(true);
+        for (const o of d.options) expect(o.feedback, `${c.id}/${d.id}/${o.id}`).not.toBe(o.text);
+      }
+      for (const d of [c.decisions[0]!, c.decisions[2]!]) for (const o of d.options) {
+        expect(o.source, `${c.id}/${d.id}/${o.id}`).toBeTruthy();
+        expect(words(o.feedback), `${c.id}/${d.id}/${o.id}`).toBeLessThanOrEqual(50);
+      }
+    }
+  });
+  it("puts findings and dialogue on real requests, and drops the pregnancy question where it does not apply", () => {
+    for (const c of rebuilt) {
+      const r = rebuilds[c.id]!;
+      for (const id of [...Object.keys(r.find), ...Object.keys(r.say)]) expect(c.actions.some((a) => a.id === id), `${c.id} has no request "${id}"`).toBe(true);
+      for (const [id, [, answer]] of Object.entries(r.say)) expect(c.actions.find((a) => a.id === id)!.transcript?.[1]?.text).toBe(answer);
+      const preg = c.actions.find((a) => a.id === "pregnancy")!;
+      if (r.sex === "Male" || c.patient.age >= 55) { expect(preg.label, c.id).toBe("Confirm pregnancy is not relevant"); expect(preg.finding).toBe("Not applicable for this patient."); }
+      expect(c.actions.find((a) => a.id === "examination")!.finding, c.id).not.toMatch(/^(Confirmed daytime ABPM|ABPM|HBPM|Valid HBPM|eGFR)/);
+      expect(c.actions.every((a) => !/Please explain what that means for my options/.test(a.finding)), c.id).toBe(true);
+    }
+  });
+});
