@@ -1,4 +1,4 @@
-// Rebuilt content for hypertension cases 5–22 (DRAFT — pending clinical review, 2026-11-29).
+// Rebuilt content for hypertension cases 5–22 (released by the clinical lead 2026-11-29).
 // Each case gets: an accurate patient summary and sex, findings that match the request, the patient's own
 // words for key questions, and three decisions (interpret → plan → follow-up) with feedback that explains
 // why and names its source. Summarised in our own words from NICE NG136, NG203, NG133, NG148, the BNF and SPS.
@@ -10,7 +10,7 @@ import type { ReleaseSwitch } from "./topics";
  * rebuilt version (with the draft badge) and learners keep the earlier cases. After clinical review, set
  * `{ status: "approved", on: "YYYY-MM-DD" }`.
  */
-export const HTN_REBUILD_RELEASE = { status: "draft" } as ReleaseSwitch;
+export const HTN_REBUILD_RELEASE = { status: "approved", on: "2026-11-29" } as ReleaseSwitch;
 
 /** [text, quality, feedback (why), source] */
 export type RO = [string, "best" | "acceptable" | "unsafe", string, string];
