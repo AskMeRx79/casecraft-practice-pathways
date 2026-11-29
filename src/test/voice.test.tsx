@@ -4,7 +4,7 @@ import { AppProvider, loadSavedState, SEED_CLEANUP } from "@/lib/store";
 import { DRAFT_BADGE } from "@/lib/topics";
 import { AI_VOICE_LABEL, VOICE_RELEASE, clipUrl, monographNarration, narrationText, toSpoken, voiceClips, voiceGovernance } from "@/lib/voice";
 import { drugMonographs, hypertensionCases } from "@/lib/data";
-import { draftOpenings } from "@/lib/academy-cases";
+import { draftOpenings, openingFor, OPENINGS_RELEASE } from "@/lib/academy-cases";
 import { lipidDialogue } from "@/lib/lipid-cases";
 import { korotkoffSteps } from "@/lib/korotkoff";
 import { lipidCases } from "@/lib/lipid-cases";
@@ -26,6 +26,11 @@ describe("voice clips stay in step with the on-screen text", () => {
       expect(c.matches, c.id).toBe(kase!.draftOpening ?? kase!.opening);
     }
     expect(Object.keys(draftOpenings)).toHaveLength(18);
+    expect(OPENINGS_RELEASE).toEqual({ status: "approved", on: "2026-11-29" });
+    for (const k of hypertensionCases.slice(4)) { expect(k.opening, k.id).toBe(draftOpenings[k.id]); expect(k.draftOpening).toBeUndefined(); }
+    expect(new Set(hypertensionCases.map((k) => k.opening)).size).toBe(22);
+    const gated = openingFor("frailty", { status: "draft" });
+    expect(gated.opening).toMatch(/safest for me/); expect(gated.draftOpening).toBe(draftOpenings["frailty"]);
   });
   it("every Lipids patient answer has a clip that matches the dialogue, and the dialogue is attached to its action", () => {
     let n = 0;
