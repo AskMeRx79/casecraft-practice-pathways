@@ -346,7 +346,7 @@ export const lipidDialogue: Record<string, Record<string, [string, string]>> = {
  "lipids-statin-intolerance": {
   "symptoms": [
    "Tell me about the muscle symptoms on atorvastatin.",
-   "About three weeks into the atorvastatin, both my thighs and calves started aching. They didn’t feel weak, and my water was a normal colour. It all settled within a couple of weeks of stopping."
+   "About three weeks into the atorvastatin, both my thighs and calves started aching. They didn’t feel weak, and my urine was a normal colour. It all settled within a couple of weeks of stopping."
   ],
   "context": [
    "Was anything else changing around that time?",
