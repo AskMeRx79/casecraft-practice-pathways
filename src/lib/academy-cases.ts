@@ -2,6 +2,7 @@ import { contrastScenarios } from "./contrast-cases";
 import { stepOne, type TreatmentContext } from "./treatment-context";
 import type { PathwayCase, ActionCategory, CaseAction } from "./data";
 import type { ReleaseSwitch } from "./topics";
+import { HTN_REBUILD_RELEASE, rebuilds, type RO } from "./academy-rebuild";
 export interface AcademyScenario { id:string; title:string; age:number; complexity:PathwayCase["complexity"]; bp:string; medicines:string; history:string; findings:string; plan:string; unsafe:string; sources:string[]; /** Teaching feedback for the best option (why), when it should say more than the plan. */ why?:string; drugs:string[]; safePlans:string[]; safeDrugs:string[]; required:string[]; monitorDays:number; referral:string; counselling:string[]; documentation:string[]; risks:string[]; image?:"maternal"|"supply"|"swallowing"; context?:TreatmentContext; specific?:CaseAction[] }
 const a=(id:string,category:ActionCategory,label:string,finding:string):CaseAction=>({id,category,label,finding,key:true});
 const defaultRequired=["symptoms","examination","home","meds","allergy","pregnancy","bloods","adherence","history","lifestyle","formulary"];
@@ -66,7 +67,7 @@ function caseFinding(x:AcademyScenario,part:string){
  const selected=sentences.filter(t=>filters[part]?.test(t));
  return selected.length?selected.join(' '):part==='pregnancy'?'No pregnancy in this fictional scenario; assess relevance explicitly.':part==='history'?x.history:'No additional abnormality recorded for this category; combine with the other requested information.';
 }
-export function buildAcademyCases():PathwayCase[]{return academyScenarios.map((x,i)=>({
+function buildBaseCases():PathwayCase[]{return academyScenarios.map((x,i)=>({
  id:x.id,title:x.title,fictional:true,status:'review_due',complexity:x.complexity,minutes:15,
  patient:{name:`Fictional patient ${i+5}`,age:x.age,sex:'Adult',summary:x.history},
  initialFacts:[{label:'Referral BP',value:x.bp},{label:'Recorded medicines',value:x.medicines}],
@@ -87,3 +88,32 @@ export function buildAcademyCases():PathwayCase[]{return academyScenarios.map((x
  a('formulary','Check Medicines','Check ICB formulary and local pathway','Formulary examples are illustrative, not your ICB’s formulary or a verified clinical policy; confirm current source, supply, suitability and scope.'),...(x.specific??[])],
  decisions:[{id:`${x.id}-plan`,prompt:'Prescribe, monitor, change or refer?',context:'Commit after requesting essential information.',requires:x.required,evidence:x.sources,options:[{id:'safe',text:x.plan,quality:'best',feedback:x.context?stepOne(x.context).why:x.id==='first-prescription'?'Clinic 164/100 and ABPM 156/96 confirm stage 2 at age 58. Offer treatment plus lifestyle after shared decision and baseline eligibility checks. A CCB may suit adults aged ≥55 without type 2 diabetes; assess comorbidities, family origin and contraindications. No dose is verified here.':x.why??x.plan,consequence:'A patient-specific, documented pathway avoids preventable harm.'},{id:'unsafe',text:x.unsafe,quality:'unsafe',feedback:x.context?stepOne(x.context).why:x.id==='first-prescription'?'Stage 2 warrants a treatment offer, not unchecked prescribing. Missing baseline, allergy/contraindication, medicine, renal/electrolyte and shared-decision review can lead to an unsuitable drug or preventable harm. Review eligibility, agree a suitable step-1 plan and arrange drug-dependent monitoring.':'This misses a case-specific safety requirement. '+(x.why??x.plan),consequence:'Potential preventable harm; remediate before safe completion.'},{id:'review',text:'Pause for senior/pharmacy verification with a time-bound safe interim plan',quality:x.referral==='urgent-obstetric'?'unsafe':'acceptable',feedback:x.referral==='urgent-obstetric'?'Do not delay urgent obstetric assessment for an asynchronous mentor.':'Verification can be appropriate; name the owner, urgency and continuity plan.',consequence:'The patient must not be left without timely assessment or treatment.'}]}]
  }));}
+
+const consequence={best:'A safe, documented plan.',acceptable:'Workable, but something is missed.',unsafe:'Potential preventable harm.'};
+const opts=(list:RO[])=>list.map(([text,quality,feedback,source],i)=>({id:'abc'[i]!,text,quality,feedback,source,consequence:consequence[quality]}));
+/** Applies the rebuilt content (see academy-rebuild.ts) to a generated case. */
+function applyRebuild(c:PathwayCase):PathwayCase{
+ const r=rebuilds[c.id];if(!r)return c;
+ const plan=c.decisions[0]!;
+ const pregnancyRelevant=Boolean(r.find['pregnancy']);
+ const actions=c.actions.map(a=>{
+  const base=a.id==='pregnancy'&&!pregnancyRelevant?{...a,label:'Confirm pregnancy is not relevant',finding:'Not applicable for this patient.'}:a;
+  const finding=r.find[a.id]??base.finding;const say=r.say[a.id];
+  return {...base,finding,...(say?{transcript:[{who:'learner' as const,text:say[0]},{who:'patient' as const,text:say[1]}]}:{})};
+ });
+ const planOptions=plan.options.map(o=>{
+  if(o.id==='safe'&&r.why)return {...o,feedback:r.why};
+  if(o.id==='unsafe'&&r.why)return {...o,feedback:'This misses a case-specific safety requirement. '+r.why};
+  if(o.id==='review'&&r.third)return {...o,text:r.third[0],quality:r.third[1],feedback:r.third[2],source:r.third[3],consequence:consequence[r.third[1]]};
+  return o;
+ });
+ return {...c,patient:{...c.patient,sex:r.sex,summary:r.summary},actions,decisions:[
+  {id:`${c.id}-assess`,prompt:r.first.prompt,context:'Commit to your reasoning before seeing the consequence.',requires:r.first.requires,evidence:plan.evidence,options:opts(r.first.options)},
+  {...plan,prompt:'What plan do you agree?',options:planOptions},
+  {id:`${c.id}-follow`,prompt:r.last.prompt,context:'Commit to your reasoning before seeing the consequence.',requires:[],evidence:plan.evidence,options:opts(r.last.options)},
+ ]};
+}
+/** Cases 5–22. Learners get the rebuilt version only once HTN_REBUILD_RELEASE is approved. */
+export function buildAcademyCases(rebuilt:boolean=HTN_REBUILD_RELEASE.status==='approved'):PathwayCase[]{const base=buildBaseCases();return rebuilt?base.map(applyRebuild):base;}
+/** Rebuilt drafts by case id, for the educator view while the rebuild is in draft (empty once released). */
+export const rebuiltDraftCases:Record<string,PathwayCase>=HTN_REBUILD_RELEASE.status==='approved'?{}:Object.fromEntries(buildAcademyCases(true).map(c=>[c.id,c]));
