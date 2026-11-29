@@ -6,12 +6,13 @@ import { HTN_REBUILD_RELEASE, rebuilds } from "@/lib/academy-rebuild";
 const words = (t: string) => t.trim().split(/\s+/).length;
 const rebuilt = buildAcademyCases(true);
 
-describe("rebuilt hypertension cases 5–22 (draft)", () => {
-  it("covers exactly cases 5–22 and stays draft: learners keep the earlier single-decision cases", () => {
-    expect(HTN_REBUILD_RELEASE.status).toBe("draft");
+describe("rebuilt hypertension cases 5–22 (released)", () => {
+  it("covers exactly cases 5–22 and is released: learners get the three-decision cases; the draft gate still works", () => {
+    expect(HTN_REBUILD_RELEASE).toEqual({ status: "approved", on: "2026-11-29" });
     expect(Object.keys(rebuilds).sort()).toEqual(hypertensionCases.slice(4).map((c) => c.id).sort());
-    for (const c of hypertensionCases.slice(4)) expect(c.decisions, c.id).toHaveLength(1);
-    expect(Object.keys(rebuiltDraftCases)).toHaveLength(18);
+    for (const c of hypertensionCases.slice(4)) { expect(c.decisions, c.id).toHaveLength(3); expect(c.patient.sex, c.id).not.toBe("Adult"); }
+    expect(Object.keys(rebuiltDraftCases)).toHaveLength(0);
+    for (const c of buildAcademyCases(false)) expect(c.decisions, c.id).toHaveLength(1);
   });
   it("gives each case an accurate summary, a sex, and three decisions with one best answer and sourced, explanatory feedback", () => {
     for (const c of rebuilt) {
