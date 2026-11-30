@@ -17,12 +17,12 @@ const modes: { id: CaseMode; title: string; text: string; Icon: typeof Compass }
  * Mode cards until a mode is chosen, then one compact line. The mode can be changed only until the learner
  * opens or picks anything (locked), so an Assessment score is never assisted by Coached feedback.
  */
-export function ModeChooser({ mode, chosen, locked, onChange, onReopen }: { mode: CaseMode; chosen: boolean; locked: boolean; onChange: (m: CaseMode) => void; onReopen: () => void }) {
+export function ModeChooser({ mode, chosen, locked, onChange, onReopen, onRestart }: { mode: CaseMode; chosen: boolean; locked: boolean; onChange: (m: CaseMode) => void; onReopen: () => void; onRestart: () => void }) {
   if (chosen || locked) return (
     <p className="flex flex-wrap items-center gap-2 text-xs" data-case-mode={mode} data-mode-locked={locked ? "yes" : "no"}>
       <span className="rounded-full bg-navy px-2.5 py-0.5 font-semibold text-primary-foreground">{mode === "assessment" ? "Assessment mode" : "Coached mode"}</span>
       <span className="text-muted-foreground">{mode === "assessment" ? "No prompts. Your first answer is scored; feedback comes in the debrief." : "Feedback at every step."}</span>
-      {locked ? <span className="text-muted-foreground">Replay the case to change mode.</span> : <button type="button" className="font-semibold text-primary underline" onClick={onReopen}>Change</button>}
+      {locked ? <span className="text-muted-foreground">To change mode, <button type="button" className="font-semibold text-primary underline" onClick={() => { if (window.confirm("Start this case again? Your answers so far in this attempt will be cleared.")) onRestart(); }}>start again</button>.</span> : <button type="button" className="font-semibold text-primary underline" onClick={onReopen}>Change</button>}
       <DraftBadge />
     </p>
   );
