@@ -1,7 +1,7 @@
 // Guided / Assessment pilot on hypertension case 4 (DRAFT — pending clinical review).
-// Guided keeps the "request this first" prompts. Assessment lets the learner decide what to open, then
-// judges two things separately: was the decision defensible, and were the essential findings reviewed?
-// Opening a finding shows it was reviewed on screen; the unscored reflection shows how it was used.
+// Coached gives an immediate response to every question. Assessment gives no prompts and no feedback until
+// the debrief, then scores two things separately on the FIRST answer: was the decision defensible, and was
+// the evidence reviewed and used (essential findings opened, and the finding the learner cites supports it)?
 import type { Decision, PathwayCase } from "./data";
 import type { CaseProgress } from "./store";
 import type { ReleaseSwitch } from "./topics";
@@ -16,6 +16,8 @@ export interface AssessmentPilot {
   /** Findings that must be reviewed for each decision, with why each mattered. */
   essential: Record<string, EssentialFinding[]>;
   reflectionPrompt: string;
+  /** What each decision is called in results, e.g. "Classification" or "Action". */
+  nouns: Record<string, string>;
   explainPrompt: string;
   modelExplanation: string;
 }
@@ -25,11 +27,11 @@ const opt = (id: string, text: string, quality: "best" | "acceptable" | "unsafe"
 
 const complex: AssessmentPilot = {
   decisions: [
-    { id: "c4-evidence", prompt: "What does the evidence so far support?", context: "Decide what the findings show before deciding what to do.", requires: ["adherence", "otc", "home"], evidence: ["nice-ng136"], options: [
-      opt("a", "Not yet resistant hypertension: other explanations have not been excluded", "best", "Resistant hypertension needs BP above target on optimal tolerated doses with adherence confirmed. She misses about three doses a week, takes regular ibuprofen and her home diary is incomplete, so resistance is not established.", src.step4, "You look for the reversible causes first."),
-      opt("b", "Resistant hypertension: three medicines at full dose have failed", "unsafe", "Three medicines are prescribed, but she is not taking them all, and an NSAID is raising her BP. Labelling this resistant leads straight to a fourth drug she may not need.", src.step4, "The wrong label drives hazardous escalation."),
-      opt("c", "White-coat effect: clinic readings overstate her blood pressure", "acceptable", "Her readings are unreliable, but home values reach 174/98, so this is not simply a clinic effect. It also leaves the missed doses and the NSAID unexplained.", "NICE NG136 · measuring blood pressure", "Part of the picture is missed."),
-      opt("d", "Secondary hypertension: sleep apnoea or kidney disease is the cause", "acceptable", "Snoring and falling kidney function deserve attention, but missed doses and an NSAID are simpler explanations to deal with before attributing her BP to a secondary cause.", src.step4, "A likelier cause is left in place."),
+    { id: "c4-evidence", prompt: "Which classification is best supported at this point?", context: "Decide what the findings show before deciding what to do.", requires: ["adherence", "otc", "home"], evidence: ["nice-ng136"], options: [
+      opt("a", "Resistant hypertension remains unconfirmed", "best", "Resistant hypertension needs BP above target on optimal tolerated doses with adherence confirmed. She misses about three doses a week, takes regular ibuprofen and her home diary is incomplete, so resistance is not established.", src.step4, "You look for the reversible causes first."),
+      opt("b", "Resistant hypertension is confirmed", "unsafe", "Three medicines are prescribed, but she is not taking them all, and an NSAID is raising her BP. Labelling this resistant leads straight to a fourth drug she may not need.", src.step4, "The wrong label drives hazardous escalation."),
+      opt("c", "White-coat hypertension is the best explanation", "acceptable", "Her readings are unreliable, but home values reach 174/98, so this is not simply a clinic effect. It also leaves the missed doses and the NSAID unexplained.", "NICE NG136 · measuring blood pressure", "Part of the picture is missed."),
+      opt("d", "Secondary hypertension is the best explanation", "acceptable", "Snoring and falling kidney function deserve attention, but missed doses and an NSAID are simpler explanations to deal with before attributing her BP to a secondary cause.", src.step4, "A likelier cause is left in place."),
     ] },
     { id: "c4-action", prompt: "What do you do next?", context: "Choose the action that follows from your assessment.", requires: ["bloods", "otc", "adherence"], evidence: ["nice-ng136"], options: [
       opt("a", "Stop the ibuprofen, address the side effects behind missed doses and repeat U&Es this week", "best", "Each step removes a reversible cause. eGFR has fallen from 49 to 38 with potassium 5.2 on an NSAID, ACE inhibitor and diuretic, so kidney function needs rechecking within days. Then arrange structured home readings.", src.aki, "BP is reassessed on a safer regimen she can take."),
@@ -50,7 +52,8 @@ const complex: AssessmentPilot = {
       { id: "adherence", why: "Ankle swelling and nocturia are why she misses doses. The plan only works if it deals with them." },
     ],
   },
-  reflectionPrompt: "Which finding most influenced your decision, and what are you still unsure about?",
+  reflectionPrompt: "Which finding most influenced your decision, and why?",
+  nouns: { "c4-evidence": "Classification", "c4-action": "Action" },
   explainPrompt: "She asks again: “I’m taking all these tablets. Why is my blood pressure still high?” What do you tell her?",
   modelExplanation: "Your tablets can only work on the days you take them, and the swollen ankles and night-time trips to the toilet have understandably made that hard. The ibuprofen for your knee also pushes blood pressure up and is putting a strain on your kidneys. So before adding another tablet, I’d like to change the ibuprofen for something safer, sort out those side effects, repeat your kidney blood test this week and get a week of proper home readings. Then we’ll know what your blood pressure really is and what you actually need.",
 };
@@ -112,31 +115,64 @@ export const assessmentPilotFor = (caseId: string, educatorView: boolean): Asses
 /** The case as the pilot presents it: two single-purpose decisions; the history is shown once (in the summary). */
 export const pilotCase = (c: PathwayCase, pilot: AssessmentPilot): PathwayCase => ({ ...c, decisions: pilot.decisions, initialFacts: c.initialFacts.filter((f) => f.label !== "History") });
 
+/** Cited-finding value when the learner says no finding influenced the decision. */
+export const NO_FINDING = "none";
 export type DecisionOutcome = "correct-complete" | "correct-incomplete" | "not-correct";
-export interface DecisionReview { decisionId: string; mode: CaseMode; outcome: DecisionOutcome; label: string; missed: EssentialFinding[]; reviewed: EssentialFinding[] }
+export type EvidenceUse = "used" | "insufficient" | "not-relevant" | "reviewed";
+export interface DecisionReview {
+  decisionId: string; mode: CaseMode; outcome: DecisionOutcome; label: string; missed: EssentialFinding[]; reviewed: EssentialFinding[];
+  /** Scored separately: was the decision right, and was the evidence reviewed and used? */
+  decisionCorrect: boolean; decisionLabel: string; evidence: EvidenceUse; evidenceLabel: string;
+  /** The finding the learner said most influenced them (assessment only). */
+  cited?: string;
+  /** The answer that was scored. */
+  optionId?: string;
+  /** How many answers were committed for this decision in this attempt; assessment scores the first. */
+  attempts: number;
+}
 export const outcomeLabel: Record<DecisionOutcome, string> = {
   "correct-complete": "Decision correct · assessment complete",
   "correct-incomplete": "Decision correct · assessment incomplete",
   "not-correct": "Decision needs another look",
 };
+export const evidenceLabels: Record<EvidenceUse, string> = {
+  used: "Evidence reviewed and used",
+  reviewed: "Essential findings reviewed",
+  insufficient: "Insufficient evidence reviewed",
+  "not-relevant": "Evidence reviewed, but not linked to the decision",
+};
 /**
- * The pass rule for one decision: a defensible (best) answer AND every essential finding opened before
- * committing. A correct answer with a skipped finding is "Decision correct · assessment incomplete".
+ * The pass rule for one decision. Two things are scored separately:
+ *  - the decision: was the chosen answer the defensible one?
+ *  - the evidence: were all essential findings opened before committing and, in Assessment mode, was the
+ *    finding the learner cited one that supports the decision (any essential finding is defensible)?
+ * A correct answer with missing or unused evidence is "Decision correct · assessment incomplete".
  */
-export function reviewDecision(pilot: AssessmentPilot, decisionId: string, optionId: string | undefined, sought: string[], mode: CaseMode): DecisionReview {
+export function reviewDecision(pilot: AssessmentPilot, decisionId: string, optionId: string | undefined, sought: string[], mode: CaseMode, cited?: string, attempts = 1): DecisionReview {
   const d = pilot.decisions.find((x) => x.id === decisionId);
   const essential = pilot.essential[decisionId] ?? [];
   const missed = essential.filter((e) => !sought.includes(e.id));
   const reviewed = essential.filter((e) => sought.includes(e.id));
-  const correct = d?.options.find((o) => o.id === optionId)?.quality === "best";
-  const outcome: DecisionOutcome = !correct ? "not-correct" : missed.length ? "correct-incomplete" : "correct-complete";
-  return { decisionId, mode, outcome, label: outcomeLabel[outcome], missed, reviewed };
+  const decisionCorrect = d?.options.find((o) => o.id === optionId)?.quality === "best";
+  const citedRelevant = Boolean(cited && cited !== NO_FINDING && sought.includes(cited) && essential.some((e) => e.id === cited));
+  const evidence: EvidenceUse = missed.length ? "insufficient" : mode === "assessment" ? (citedRelevant ? "used" : "not-relevant") : "reviewed";
+  const evidenceOk = evidence === "used" || evidence === "reviewed";
+  const outcome: DecisionOutcome = !decisionCorrect ? "not-correct" : evidenceOk ? "correct-complete" : "correct-incomplete";
+  const noun = pilot.nouns[decisionId] ?? "Decision";
+  return { decisionId, mode, outcome, label: outcomeLabel[outcome], missed, reviewed, decisionCorrect, decisionLabel: `${noun} ${decisionCorrect ? "correct" : "not supported by the findings"}`, evidence, evidenceLabel: evidenceLabels[evidence], cited, optionId, attempts };
 }
-/** Latest committed record per decision, reviewed against the pass rule. */
+/**
+ * Each decision reviewed against the pass rule. Assessment scores the FIRST answer committed in this attempt
+ * (later answers come after the feedback has been seen); Coached uses the latest.
+ */
 export function reviewCase(pilot: AssessmentPilot, progress: CaseProgress): DecisionReview[] {
   return pilot.decisions.flatMap((d) => {
-    const record = [...progress.decisionRecords].reverse().find((r) => r.decisionId === d.id && progress.decisions[d.id] === r.optionId);
-    return record ? [reviewDecision(pilot, d.id, record.optionId, record.sought, record.mode ?? "guided")] : [];
+    const records = progress.decisionRecords.filter((r) => r.decisionId === d.id);
+    if (!records.length || !progress.decisions[d.id]) return [];
+    const scored = (records[0]!.mode ?? "guided") === "assessment" ? records[0]! : records.at(-1)!;
+    return [reviewDecision(pilot, d.id, scored.optionId, scored.sought, scored.mode ?? "guided", scored.cited, records.length)];
   });
 }
+/** The mode can be chosen only before the learner has opened or picked anything in this attempt. */
+export const modeLocked = (progress: CaseProgress) => progress.revealed.length > 0 || (progress.coachPicks?.length ?? 0) > 0 || progress.decisionRecords.length > 0;
 export const assessmentPassed = (reviews: DecisionReview[], pilot: AssessmentPilot) => reviews.length === pilot.decisions.length && reviews.every((r) => r.outcome === "correct-complete");
