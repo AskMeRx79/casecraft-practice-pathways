@@ -12,16 +12,16 @@ import { ListenButton, type PatientVoice } from "./ListenButton";
  * Anything said to the patient is answered in her own words (and voice), whether or not it was a helpful
  * question, so the sound never gives the answer away. Checks and results stay as on-screen findings.
  */
-export function CoachedConsultation({ c, stages, picks, onPick, voice }: { c: PathwayCase; stages: CoachStage[]; picks: string[]; onPick: (item: CoachItem) => void; voice?: PatientVoice }) {
+export function CoachedConsultation({ c, stages, picks, onPick, voice, single }: { c: PathwayCase; stages: CoachStage[]; picks: string[]; onPick: (item: CoachItem) => void; voice?: PatientVoice; /** One stage on its own screen: the caller shows progress and the way on. */ single?: boolean }) {
   const [hint, setHint] = useState<string | null>(null);
   const states = stages.map((s) => stageState(s, picks));
   const currentIndex = states.findIndex((s) => !s.complete);
   const allDone = currentIndex === -1;
   return (
     <div className="mt-4 space-y-3" data-coached>
-      <ol className="flex flex-wrap gap-2 text-xs" aria-label="Consultation stages">
+      {!single && <ol className="flex flex-wrap gap-2 text-xs" aria-label="Consultation stages">
         {stages.map((s, i) => <li key={s.id} aria-current={i === currentIndex ? "step" : undefined} className={cn("rounded-full border px-3 py-1 font-semibold", states[i]!.complete ? "border-success bg-success-soft text-success-strong" : i === currentIndex ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground")}>{states[i]!.complete ? "✓ " : ""}{s.title}</li>)}
-      </ol>
+      </ol>}
       {stages.map((stage, i) => {
         const st = states[i]!;
         const locked = !allDone && i > currentIndex;
@@ -48,7 +48,7 @@ export function CoachedConsultation({ c, stages, picks, onPick, voice }: { c: Pa
               })}
             </div>
             {active && st.unhelpful >= 2 && hint !== stage.id && <Button className="mt-3" size="sm" variant="ghost" onClick={() => setHint(stage.id)}><Lightbulb aria-hidden />Show me the key question</Button>}
-            {st.complete && <p className="mt-3 text-sm font-semibold text-success-strong" data-stage-done>Stage complete{st.unhelpful ? `, with ${st.unhelpful} unhelpful ${st.unhelpful === 1 ? "pick" : "picks"}` : ""}.{i === stages.length - 1 ? " Now answer the question below." : " The next stage is open."}</p>}
+            {st.complete && <p className="mt-3 text-sm font-semibold text-success-strong" data-stage-done>Stage complete{st.unhelpful ? `, with ${st.unhelpful} unhelpful ${st.unhelpful === 1 ? "pick" : "picks"}` : ""}.{single ? "" : i === stages.length - 1 ? " Now answer the question below." : " The next stage is open."}</p>}
           </section>);
       })}
     </div>
