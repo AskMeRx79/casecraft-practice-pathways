@@ -10,7 +10,8 @@ import type { ConsultationLearning } from './consultation-learning';
 export interface SyncEvent { id: string; type: string; at: string; detail: string; synced: boolean }
 export interface Attempt { answers: number[]; pct: number; passed: boolean; at: string }
 export interface MissionState { status: "pending" | "applied" | "not_yet" | "na"; reflection?: string; impact?: string; at?: string }
-export interface CaseProgress { revealed: string[]; decisions: Record<string, string>; decisionRecords: { decisionId: string; optionId: string; sought: string[]; at: string }[]; notes: string; completedAt?: string }
+/** `mode` and `reflection` are recorded per attempt by the Guided/Assessment pilot (src/lib/assessment-pilot.ts); the reflection is never scored. */
+export interface CaseProgress { revealed: string[]; decisions: Record<string, string>; decisionRecords: { decisionId: string; optionId: string; sought: string[]; at: string; mode?: "guided" | "assessment"; reflection?: string }[]; notes: string; completedAt?: string; mode?: "guided" | "assessment"; explanation?: string }
 export const emptyCaseProgress = (): CaseProgress => ({ revealed: [], decisions: {}, decisionRecords: [], notes: "" });
 export function retryCaseDecision(p: CaseProgress, decisionId: string): CaseProgress {
   const decisions = { ...p.decisions }; delete decisions[decisionId];
