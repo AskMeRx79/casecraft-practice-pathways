@@ -241,8 +241,15 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     fireEvent.click(screen.getByRole("button", { name: "Explore missed doses without judgement" }));
     expect(screen.queryByRole("button", { name: "Change" })).toBeNull();
     expect(r.container.querySelector("[data-mode-locked]")!.getAttribute("data-mode-locked")).toBe("yes");
-    expect(screen.getByText("Replay the case to change mode.")).toBeVisible();
     expect(r.container.querySelector("[data-mode-chooser]")).toBeNull();
+    // Starting again mid-case asks first, then clears the attempt and offers the modes again
+    const ask = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    fireEvent.click(screen.getByRole("button", { name: "start again" }));
+    expect(r.container.querySelector("[data-mode-chooser]")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "start again" }));
+    expect(ask).toHaveBeenCalledTimes(2);
+    expect(r.container.querySelector("[data-mode-chooser]")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Call the patient in" })).toBeVisible();
   });
   it("RELEASE TEST in the app: right classification, nothing opened, then completed properly on a replay", async () => {
     const r = await start();
