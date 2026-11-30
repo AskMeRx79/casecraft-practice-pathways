@@ -59,6 +59,42 @@ const complex: AssessmentPilot = {
 };
 
 export const assessmentPilots: Record<string, AssessmentPilot> = { complex };
+// ---- The patient record shown before the consultation (DRAFT — pending clinical review) ----
+export interface PatientRecord {
+  problems: string[];
+  medicines: { name: string; directions: string }[];
+  /** What the repeat list cannot tell you. */
+  medicinesNote: string;
+  results: { when: string; text: string }[];
+  letters: { from: string; summary: string }[];
+}
+/**
+ * The record holds only what a GP system would show before she walks in. It deliberately leaves out what
+ * has to be asked or checked today: what she actually takes, what she buys herself, and today's bloods.
+ */
+export const patientRecords: Record<string, PatientRecord> = {
+  complex: {
+    problems: ["Hypertension", "Type 2 diabetes", "CKD stage 3", "Previous heart attack"],
+    medicines: [
+      { name: "Ramipril 10 mg capsules", directions: "One daily" },
+      { name: "Amlodipine 10 mg tablets", directions: "One daily" },
+      { name: "Indapamide 2.5 mg tablets", directions: "One each morning" },
+      { name: "Bisoprolol 2.5 mg tablets", directions: "One daily" },
+      { name: "Atorvastatin 80 mg tablets", directions: "One daily" },
+      { name: "Aspirin 75 mg dispersible tablets", directions: "One daily" },
+      { name: "Metformin 500 mg tablets", directions: "One twice daily" },
+    ],
+    medicinesNote: "This is what is prescribed. It does not show what she takes or anything she buys herself.",
+    results: [
+      { when: "Three months ago", text: "eGFR 49 mL/min/1.73 m²" },
+      { when: "Since then", text: "No blood tests on record" },
+    ],
+    letters: [
+      { from: "Cardiology · after her heart attack", summary: "Continue bisoprolol, atorvastatin 80 mg and aspirin 75 mg long term. Blood pressure to be managed in primary care." },
+    ],
+  },
+};
+
 // ---- Coached mode (replaces Guided in the pilot): a question bank per stage, with an immediate response ----
 export type CoachKind = "key" | "useful" | "distractor";
 /** One thing the learner can ask or check. Key and useful items open a real finding; distractors only respond. */

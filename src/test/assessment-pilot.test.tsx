@@ -137,20 +137,35 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     await screen.findByRole("heading", { name: /not open yet|When the Numbers/ });
     expect(r.container.querySelector("[data-mode-chooser]")).toBeNull();
   });
-  it("coached is the default: staged question bank, immediate response, next stage opens when the key question is found", async () => {
+  it("coached is a clinic visit, one screen at a time: record, patient arrives, one stage per screen, then the decision", async () => {
     const r = await start();
     expect(screen.getByRole("radio", { name: /^Coached/ })).toHaveAttribute("aria-checked", "true");
+    const step = () => r.container.querySelector("[data-coached-block]")!.getAttribute("data-coach-step");
     const stage = (id: string) => r.container.querySelector(`[data-coach-stage='${id}']`) as HTMLElement;
-    // She waits to be called in; nothing can be asked before that
+    // 1. The record: what is prescribed, the last result and the letter. Nothing can be asked yet
+    expect(step()).toBe("record");
+    expect(r.container.querySelector("[data-coach-progress]")!.textContent).toBe("Step 1 of 6 · Record");
+    const record = r.container.querySelector("[data-patient-record]") as HTMLElement;
+    expect(within(record).getByText("Ramipril 10 mg capsules")).toBeVisible();
+    expect(record.textContent).not.toMatch(/ibuprofen/i);
+    fireEvent.click(within(record).getByRole("tab", { name: "Results" }));
+    expect(within(record).getByText(/eGFR 49/)).toBeVisible();
+    expect(record.textContent).not.toMatch(/eGFR 38|5\.2/);
+    fireEvent.click(within(record).getByRole("tab", { name: "Letters" }));
+    expect(within(record).getByText(/Cardiology/)).toBeVisible();
     expect(r.container.querySelector("[data-coached]")).toBeNull();
-    expect(within(r.container.querySelector("[data-waiting-room]") as HTMLElement).getByText(/is in the waiting room/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Commit decision" })).toBeNull();
+    // 2. She comes in and speaks, on her own screen
     fireEvent.click(screen.getByRole("button", { name: "Call the patient in" }));
+    expect(step()).toBe("arrive");
     expect(played.at(-1)).toMatch(/htn-complex/);
     expect(screen.getByText(`“${complex.opening}”`)).toBeVisible();
-    expect(stage("ask").getAttribute("data-stage-state")).toBe("active");
-    expect(stage("medicines").getAttribute("data-stage-state")).toBe("locked");
-    expect(r.container.querySelector("[data-coach-stage='results']")).toBeNull(); // belongs to decision 2
-    expect(screen.queryByRole("tab", { name: "Observations" })).toBeNull();
+    expect(r.container.querySelector("[data-patient-record]")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Start the consultation/ }));
+    // 3. One stage per screen
+    expect(step()).toBe("ask");
+    expect(r.container.querySelector("[data-coach-stage='medicines']")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Next:/ })).toBeNull();
     // An unhelpful question gets an immediate response and does not move you on
     fireEvent.click(screen.getByRole("button", { name: "Does high blood pressure run in your family?" }));
     expect(within(stage("ask")).getByText("Not helpful here")).toBeVisible();
@@ -158,39 +173,49 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     expect(within(stage("ask")).getByText("“My mum had it, yes. Most of my family do.”")).toBeVisible();
     expect(played.at(-1)).toMatch(/htn-complex-coach-ask-family/);
     expect(within(stage("ask")).getByText(/does not explain why her blood pressure is high on three medicines/)).toBeVisible();
-    expect(stage("medicines").getAttribute("data-stage-state")).toBe("locked");
-    expect(screen.getByRole("button", { name: "Commit decision" })).toBeDisabled();
+    expect(screen.getByText("Find the key question to move on.")).toBeVisible();
     // A second unhelpful pick offers a hint
     expect(screen.queryByRole("button", { name: /Show me the key question/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "How long have you had high blood pressure?" }));
     expect(screen.getByRole("button", { name: /Show me the key question/ })).toBeVisible();
-    // The key question answers, explains and opens the next stage
+    // The key question answers, explains and offers the next screen
     fireEvent.click(screen.getByRole("button", { name: "How often do you manage to take each tablet?" }));
     expect(within(stage("ask")).getByText("Key question")).toBeVisible();
     expect(r.container.querySelector("[data-patient-reply='ask:adherence']")!.textContent).toMatch(/I skip the amlodipine when my ankles swell up/);
     expect(played.at(-1)).toMatch(/htn-complex-coach-ask-adherence/);
+    expect(within(stage("ask")).getByText(/Stage complete, with 2 unhelpful picks\./)).toBeVisible();
     // Muting stops her voice; the words stay on screen
     fireEvent.click(screen.getByRole("button", { name: "Patient voice on" }));
     const before = played.length;
-    expect(within(stage("ask")).getByText(/Skips amlodipine because of ankle swelling/)).toBeVisible();
-    expect(within(stage("ask")).getByText(/Stage complete, with 2 unhelpful picks\./)).toBeVisible();
-    expect(stage("medicines").getAttribute("data-stage-state")).toBe("active");
+    fireEvent.click(screen.getByRole("button", { name: /Next: Check her medicines/ }));
+    expect(step()).toBe("medicines");
+    expect(r.container.querySelector("[data-coach-stage='ask']")).toBeNull();
+    // The record can be reopened at any point
+    fireEvent.click(screen.getByRole("button", { name: "Patient record" }));
+    expect(r.container.querySelector("[data-patient-record]")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Hide record" }));
     fireEvent.click(screen.getByRole("button", { name: "Do you take anything you buy yourself, such as painkillers?" }));
     expect(played).toHaveLength(before);
     expect(r.container.querySelector("[data-patient-reply='med:otc']")!.textContent).toMatch(/Only ibuprofen, for my knee/);
+    fireEvent.click(screen.getByRole("button", { name: /Next: Check her readings/ }));
     fireEvent.click(screen.getByRole("button", { name: "Look at her home BP diary and how she measures" }));
     // A check is not something she says: no patient reply
     expect(r.container.querySelector("[data-patient-reply='obs:home']")).toBeNull();
-    expect(within(stage("readings")).getByText(/Now answer the question below\./)).toBeVisible();
+    // 4. The decision on its own screen
+    fireEvent.click(screen.getByRole("button", { name: /Go to the decision/ }));
+    expect(step()).toBe("decide");
+    expect(r.container.querySelector("[data-coached]")).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: "Resistant hypertension remains unconfirmed" }));
     expect(screen.getByRole("button", { name: "Commit decision" })).toBeEnabled();
     expect(r.container.querySelector("[data-justification]")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Commit decision" }));
     expect((r.container.querySelector("[data-assessment-verdict]") as HTMLElement).getAttribute("data-assessment-verdict")).toBe("correct-complete");
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    // Decision 2 has its own stage before the question
-    expect(stage("results").getAttribute("data-stage-state")).toBe("active");
+    // Decision 2: she is already in the room, so it goes straight to its stage
+    expect(step()).toBe("results");
+    expect(r.container.querySelector("[data-coach-progress]")!.textContent).toBe("Step 1 of 2 · Check results and causes");
     fireEvent.click(screen.getByRole("button", { name: "Check kidney function, potassium and sodium" }));
+    fireEvent.click(screen.getByRole("button", { name: /Go to the decision/ }));
     fireEvent.click(screen.getByRole("radio", { name: /^Stop the ibuprofen/ }));
     fireEvent.click(screen.getByRole("button", { name: "Commit decision" }));
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
