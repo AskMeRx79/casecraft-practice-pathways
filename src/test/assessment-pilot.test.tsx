@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { AppProvider, loadSavedState, SEED_CLEANUP } from "@/lib/store";
 import { hypertensionCases } from "@/lib/data";
-import { ASSESSMENT_PILOT_RELEASE, assessmentPassed, assessmentPilotFor, assessmentPilots, outcomeLabel, pilotCase, reviewDecision } from "@/lib/assessment-pilot";
+import { ASSESSMENT_PILOT_RELEASE, assessmentPassed, assessmentPilotFor, assessmentPilots, coachStages, coachSummary, outcomeLabel, pilotCase, reviewDecision, stageState } from "@/lib/assessment-pilot";
 import { CaseRunner } from "@/components/CaseRunner";
 
 const h = vi.hoisted(() => ({ saved: undefined as unknown }));
@@ -15,6 +15,24 @@ const pilot = assessmentPilots["complex"]!;
 const words = (t: string) => t.trim().split(/\s+/).length;
 
 describe("Guided / Assessment pilot on case 4: content and pass rule", () => {
+  it("every coached stage has exactly one key question, distractors, and real findings behind its useful items", () => {
+    const c = pilotCase(complex, pilot);
+    const stages = coachStages["complex"]!;
+    expect(stages.map((s) => s.id)).toEqual(["ask", "medicines", "readings", "results"]);
+    for (const st of stages) {
+      expect(st.bank.filter((i) => i.kind === "key"), st.id).toHaveLength(1);
+      expect(st.bank.filter((i) => i.kind === "distractor").length, st.id).toBeGreaterThanOrEqual(2);
+      expect(st.bank[0]!.kind, `${st.id}: the key question must not be listed first`).not.toBe("key");
+      for (const i of st.bank) {
+        expect(i.response.length).toBeGreaterThan(20);
+        if (i.kind === "distractor") expect(i.actionId).toBeUndefined(); else expect(c.actions.some((a) => a.id === i.actionId), i.id).toBe(true);
+      }
+    }
+    // The key questions are exactly the essential findings the decisions depend on
+    for (const d of pilot.decisions) for (const e of pilot.essential[d.id]!) expect(stages.flatMap((s) => s.bank).some((i) => i.kind === "key" && i.actionId === e.id), e.id).toBe(true);
+    expect(stageState(stages[0]!, ["ask:family", "ask:adherence"])).toMatchObject({ complete: true, unhelpful: 1 });
+    expect(coachSummary("complex", ["ask:family", "ask:adherence"])).toEqual({ picks: 2, unhelpful: 1, keys: 4, keysFound: 1 });
+  });
   it("is a draft pilot on case 4 only; learners keep the current case", () => {
     expect(ASSESSMENT_PILOT_RELEASE.status).toBe("draft");
     expect(Object.keys(assessmentPilots)).toEqual(["complex"]);
@@ -66,32 +84,53 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     await screen.findByRole("heading", { name: /not open yet|When the Numbers/ });
     expect(r.container.querySelector("[data-mode-chooser]")).toBeNull();
   });
-  it("the two modes look different: guided shows a checklist that opens findings; assessment shows a no-prompts banner", async () => {
+  it("coached is the default: staged question bank, immediate response, next stage opens when the key question is found", async () => {
     const r = await start();
-    expect(screen.getByRole("radio", { name: /^Guided/ })).toHaveAttribute("aria-checked", "true");
-    const guide = r.container.querySelector("[data-guide-panel]") as HTMLElement;
-    expect(within(guide).getByText("Guided: open these before you decide")).toBeVisible();
-    expect(guide.querySelectorAll("[data-guide-item='todo']")).toHaveLength(3);
-    expect(within(guide).getByText(/3 still to open/)).toBeVisible();
-    expect(r.container.querySelectorAll("[data-suggested]")).toHaveLength(1); // one essential request is on the Ask tab
-    expect(r.container.querySelector("[data-assessment-banner]")).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Working notes" })).toBeNull();
-    // Guided: the checklist opens the finding for you, and the answer stays locked until all are open
-    fireEvent.click(within(guide).getAllByRole("button", { name: "Open" })[1]!);
-    expect(guide.querySelectorAll("[data-guide-item='opened']")).toHaveLength(1);
-    expect(screen.getByRole("tab", { name: "Medicines" })).toHaveAttribute("aria-selected", "true");
-    fireEvent.click(screen.getByRole("radio", { name: /^Not yet resistant hypertension/ }));
+    expect(screen.getByRole("radio", { name: /^Coached/ })).toHaveAttribute("aria-checked", "true");
+    const stage = (id: string) => r.container.querySelector(`[data-coach-stage='${id}']`) as HTMLElement;
+    expect(stage("ask").getAttribute("data-stage-state")).toBe("active");
+    expect(stage("medicines").getAttribute("data-stage-state")).toBe("locked");
+    expect(r.container.querySelector("[data-coach-stage='results']")).toBeNull(); // belongs to decision 2
+    expect(screen.queryByRole("tab", { name: "Observations" })).toBeNull();
+    // An unhelpful question gets an immediate response and does not move you on
+    fireEvent.click(screen.getByRole("button", { name: "Does high blood pressure run in your family?" }));
+    expect(within(stage("ask")).getByText("Not helpful here")).toBeVisible();
+    expect(within(stage("ask")).getByText(/does not explain why her blood pressure is high on three medicines/)).toBeVisible();
+    expect(stage("medicines").getAttribute("data-stage-state")).toBe("locked");
     expect(screen.getByRole("button", { name: "Commit decision" })).toBeDisabled();
-    expect(screen.getByText("Open the guided items first.")).toBeVisible();
-    for (const b of within(guide).getAllByRole("button", { name: "Open" })) fireEvent.click(b);
-    expect(within(guide).getByText("All opened. Now answer the question.")).toBeVisible();
+    // A second unhelpful pick offers a hint
+    expect(screen.queryByRole("button", { name: /Show me the key question/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "How long have you had high blood pressure?" }));
+    expect(screen.getByRole("button", { name: /Show me the key question/ })).toBeVisible();
+    // The key question answers, explains and opens the next stage
+    fireEvent.click(screen.getByRole("button", { name: "How often do you manage to take each tablet?" }));
+    expect(within(stage("ask")).getByText("Key question")).toBeVisible();
+    expect(within(stage("ask")).getByText(/Skips amlodipine because of ankle swelling/)).toBeVisible();
+    expect(within(stage("ask")).getByText(/Stage complete, with 2 unhelpful picks\./)).toBeVisible();
+    expect(stage("medicines").getAttribute("data-stage-state")).toBe("active");
+    fireEvent.click(screen.getByRole("button", { name: "Do you take anything you buy yourself, such as painkillers?" }));
+    fireEvent.click(screen.getByRole("button", { name: "Look at her home BP diary and how she measures" }));
+    expect(within(stage("readings")).getByText(/Now answer the question below\./)).toBeVisible();
+    fireEvent.click(screen.getByRole("radio", { name: /^Not yet resistant hypertension/ }));
     expect(screen.getByRole("button", { name: "Commit decision" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Commit decision" }));
+    expect((r.container.querySelector("[data-assessment-verdict]") as HTMLElement).getAttribute("data-assessment-verdict")).toBe("correct-complete");
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    // Decision 2 has its own stage before the question
+    expect(stage("results").getAttribute("data-stage-state")).toBe("active");
+    fireEvent.click(screen.getByRole("button", { name: "Check kidney function, potassium and sodium" }));
+    fireEvent.click(screen.getByRole("radio", { name: /^Stop the ibuprofen/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Commit decision" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    const debrief = screen.getByRole("region", { name: "Assessment debrief" });
+    expect(within(debrief).getByText("Coached mode (with feedback at each step)")).toBeVisible();
+    expect(debrief.querySelector("[data-coach-summary]")!.textContent).toBe("You found 4 of 4 key questions in 6 picks, 2 of them unhelpful.");
   });
   it("assessment removes the checklist and the suggestions, and never locks the answer", async () => {
     const r = await start();
     fireEvent.click(screen.getByRole("radio", { name: /^Assessment/ }));
-    expect(r.container.querySelector("[data-guide-panel]")).toBeNull();
-    expect(r.container.querySelector("[data-suggested]")).toBeNull();
+    expect(r.container.querySelector("[data-coached]")).toBeNull();
+    expect(screen.getByRole("tab", { name: "Observations" })).toBeVisible();
     expect(within(r.container.querySelector("[data-assessment-banner]") as HTMLElement).getByText("Assessment: no prompts")).toBeVisible();
     expect(screen.queryByText(/Before committing, request:/)).toBeNull();
     expect(screen.getByText("Choose an answer to commit your decision.")).toBeVisible();

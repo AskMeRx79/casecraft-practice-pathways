@@ -56,6 +56,56 @@ const complex: AssessmentPilot = {
 };
 
 export const assessmentPilots: Record<string, AssessmentPilot> = { complex };
+// ---- Coached mode (replaces Guided in the pilot): a question bank per stage, with an immediate response ----
+export type CoachKind = "key" | "useful" | "distractor";
+/** One thing the learner can ask or check. Key and useful items open a real finding; distractors only respond. */
+export interface CoachItem { id: string; label: string; kind: CoachKind; actionId?: string; response: string }
+export interface CoachStage { id: string; decisionId: string; title: string; intro: string; bank: CoachItem[] }
+const item = (id: string, kind: CoachKind, label: string, response: string, actionId?: string): CoachItem => ({ id, kind, label, response, ...(actionId ? { actionId } : {}) });
+
+export const coachStages: Record<string, CoachStage[]> = {
+  complex: [
+    { id: "ask", decisionId: "c4-evidence", title: "Ask the patient", intro: "She tells you she takes a lot of tablets. What do you ask?", bank: [
+      item("ask:family", "distractor", "Does high blood pressure run in your family?", "Reasonable at diagnosis, but it does not explain why her blood pressure is high on three medicines today."),
+      item("ask:adherence", "key", "How often do you manage to take each tablet?", "This is the key question. She misses about three doses a week because of side effects, so you cannot call this resistant until she is taking them.", "adherence"),
+      item("ask:duration", "distractor", "How long have you had high blood pressure?", "Background only. It will not tell you why treatment is failing now."),
+      item("ask:symptoms", "useful", "Any dizziness, chest pain, breathlessness or severe headache?", "A good safety check. No urgent symptoms, but she is sometimes dizzy on standing: remember that before adding treatment.", "symptoms"),
+      item("ask:fourth", "distractor", "Would you be willing to take a fourth tablet?", "Too soon. You do not yet know why the first three are not working."),
+    ] },
+    { id: "medicines", decisionId: "c4-evidence", title: "Check her medicines", intro: "You have her repeat list in front of you. What else do you check?", bank: [
+      item("med:repeat", "distractor", "Check when her repeat prescription is next due", "Administrative. It does not show what she actually takes."),
+      item("med:reconcile", "useful", "Go through each prescribed medicine, dose and timing", "Useful. She takes indapamide at bedtime, which explains the night-time trips to the toilet.", "meds"),
+      item("med:otc", "key", "Do you take anything you buy yourself, such as painkillers?", "This is the key question. Regular ibuprofen raises blood pressure and blunts her medicines, and it only comes to light if you ask.", "otc"),
+      item("med:brand", "distractor", "Ask whether she would prefer a different brand", "Brand is not the problem. Find out what she is taking and what might interfere."),
+    ] },
+    { id: "readings", decisionId: "c4-evidence", title: "Check her readings", intro: "Clinic BP is 166/92. What do you look at?", bank: [
+      item("obs:repeat", "distractor", "Repeat the clinic reading until it comes down", "Repeating until you get a lower number is not a valid measurement and says nothing about her usual blood pressure."),
+      item("obs:home", "key", "Look at her home BP diary and how she measures", "This is the key check. Her home readings range from 126/76 to 174/98 with gaps, so her true blood pressure is not yet known.", "home"),
+      item("obs:standing", "useful", "Measure her blood pressure standing", "Useful. It falls to 148/84 with mild dizziness, so take care before adding treatment.", "standing"),
+      item("obs:legs", "distractor", "Measure blood pressure in both legs", "Not indicated here. It will not explain poor control on treatment."),
+    ] },
+    { id: "results", decisionId: "c4-action", title: "Check results and causes", intro: "Before you act, what do you need to see?", bank: [
+      item("res:cxr", "distractor", "Request a chest X-ray", "No symptom or sign calls for it, and it will not guide your next step."),
+      item("res:secondary", "useful", "Ask about snoring, daytime sleepiness and other secondary causes", "Useful. Snoring and sleepiness suggest sleep apnoea, worth pursuing once the reversible causes are dealt with.", "secondary"),
+      item("res:bloods", "key", "Check kidney function, potassium and sodium", "This is the key check. eGFR has fallen from 49 to 38 with potassium 5.2, which rules out spironolactone and needs an early repeat.", "bloods"),
+      item("res:lipids", "distractor", "Check her cholesterol today", "Worth knowing for her overall risk, but she already takes a high-dose statin and it will not change today's plan."),
+      item("res:lifestyle", "useful", "Ask about salt, alcohol and what matters to her", "Useful. High-salt convenience meals add to the problem, and she wants fewer side effects.", "lifestyle"),
+    ] },
+  ],
+};
+/** Picks so far against a stage: which items are answered, whether the key ones are found, and the unhelpful count. */
+export function stageState(stage: CoachStage, picks: string[]) {
+  const picked = stage.bank.filter((i) => picks.includes(i.id));
+  const keys = stage.bank.filter((i) => i.kind === "key");
+  return { picked, complete: keys.every((k) => picks.includes(k.id)), unhelpful: picked.filter((i) => i.kind === "distractor").length };
+}
+/** Summary for the debrief: how many picks it took to find every key question. */
+export function coachSummary(caseId: string, picks: string[]) {
+  const all = (coachStages[caseId] ?? []).flatMap((s) => s.bank);
+  const made = all.filter((i) => picks.includes(i.id));
+  return { picks: made.length, unhelpful: made.filter((i) => i.kind === "distractor").length, keys: all.filter((i) => i.kind === "key").length, keysFound: made.filter((i) => i.kind === "key").length };
+}
+
 export const assessmentPilotFor = (caseId: string, educatorView: boolean): AssessmentPilot | undefined =>
   ASSESSMENT_PILOT_RELEASE.status === "approved" || educatorView ? assessmentPilots[caseId] : undefined;
 
