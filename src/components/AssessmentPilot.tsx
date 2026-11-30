@@ -1,7 +1,7 @@
 import { CheckCircle2, ClipboardCheck, Compass, XCircle } from "lucide-react";
 import type { PathwayCase } from "@/lib/data";
 import type { CaseProgress } from "@/lib/store";
-import { assessmentPassed, reviewCase, type AssessmentPilot, type CaseMode, type DecisionReview } from "@/lib/assessment-pilot";
+import { assessmentPassed, coachSummary, reviewCase, type AssessmentPilot, type CaseMode, type DecisionReview } from "@/lib/assessment-pilot";
 import { cn } from "@/lib/utils";
 import { GlossCard } from "./GlossCard";
 import { DraftBadge } from "./Topics";
@@ -9,13 +9,13 @@ import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
 
 const modes: { id: CaseMode; title: string; text: string; Icon: typeof Compass }[] = [
-  { id: "guided", title: "Guided", text: "Prompts tell you which information to open before each decision. Best for a first attempt.", Icon: Compass },
+  { id: "guided", title: "Coached", text: "Pick what to ask, stage by stage, and get an immediate response. Each stage opens when you find the key question. Best for a first attempt.", Icon: Compass },
   { id: "assessment", title: "Assessment", text: "No prompts. You decide what to ask. You are judged on your decision and on reviewing the essential findings.", Icon: ClipboardCheck },
 ];
 
 /** Shown before the first decision of an attempt. The mode is recorded with every decision. */
 export function ModeChooser({ mode, onChange, locked }: { mode: CaseMode; onChange: (m: CaseMode) => void; locked: boolean }) {
-  if (locked) return <p className="mt-2 inline-flex flex-wrap items-center gap-2 text-xs" data-case-mode={mode}><span className="rounded-full bg-navy px-2.5 py-0.5 font-semibold text-primary-foreground">{mode === "assessment" ? "Assessment mode" : "Guided mode"}</span><DraftBadge /></p>;
+  if (locked) return <p className="mt-2 inline-flex flex-wrap items-center gap-2 text-xs" data-case-mode={mode}><span className="rounded-full bg-navy px-2.5 py-0.5 font-semibold text-primary-foreground">{mode === "assessment" ? "Assessment mode" : "Coached mode"}</span><DraftBadge /></p>;
   return (
     <fieldset className="mt-3 rounded-xl border bg-card p-3" data-mode-chooser>
       <legend className="flex flex-wrap items-center gap-2 px-1 text-sm font-bold">How do you want to do this case?<DraftBadge /></legend>
@@ -51,7 +51,7 @@ export function AssessmentVerdict({ c, review }: { c: PathwayCase; review: Decis
       <p className="font-extrabold text-navy">{review.label}</p>
       {review.outcome === "correct-incomplete" && <p className="mt-1 text-sm">Your answer was right, but you committed without opening {review.missed.length === 1 ? "an essential finding" : "essential findings"}. A safe decision rests on this information, so the assessment is not complete yet.</p>}
       {review.missed.length > 0 && <ul className="mt-2 space-y-2 text-sm">{review.missed.map((m) => <li key={m.id}><span className="font-semibold">Not opened: {label(m.id)}.</span> {m.why}</li>)}</ul>}
-      {review.mode === "guided" && <p className="mt-2 text-xs text-muted-foreground">Completed in Guided mode, with prompts.</p>}
+      {review.mode === "guided" && <p className="mt-2 text-xs text-muted-foreground">Completed in Coached mode, with feedback at each step.</p>}
     </div>
   );
 }
@@ -63,11 +63,13 @@ export function AssessmentDebrief({ c, pilot, progress, onExplain, onReview }: {
   const label = (id: string) => c.actions.find((a) => a.id === id)?.label ?? id;
   const mode = reviews.some((r) => r.mode === "guided") ? "guided" : "assessment";
   const explanation = progress.explanation ?? "";
+  const coach = coachSummary(c.id, progress.coachPicks ?? []);
   return (
     <section className="space-y-5" aria-label="Assessment debrief" data-assessment-debrief={passed ? "complete" : "incomplete"}>
       <div>
-        <div className="flex flex-wrap items-center gap-2"><span className={cn("rounded-full px-3 py-1 text-sm font-bold", passed ? "bg-success-soft text-success-strong" : "bg-warning-soft text-navy")}>{passed ? "Assessment complete" : reviews.every((r) => r.outcome !== "not-correct") ? "Decisions correct · assessment incomplete" : "Assessment incomplete"}</span><span className="rounded-full bg-navy px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">{mode === "assessment" ? "Assessment mode" : "Guided mode (with prompts)"}</span><DraftBadge /></div>
+        <div className="flex flex-wrap items-center gap-2"><span className={cn("rounded-full px-3 py-1 text-sm font-bold", passed ? "bg-success-soft text-success-strong" : "bg-warning-soft text-navy")}>{passed ? "Assessment complete" : reviews.every((r) => r.outcome !== "not-correct") ? "Decisions correct · assessment incomplete" : "Assessment incomplete"}</span><span className="rounded-full bg-navy px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">{mode === "assessment" ? "Assessment mode" : "Coached mode (with feedback at each step)"}</span><DraftBadge /></div>
         <h2 className="mt-3 text-2xl font-extrabold">Debrief</h2>
+        {mode === "guided" && coach.picks > 0 && <p className="mt-1 text-sm" data-coach-summary>You found {coach.keysFound} of {coach.keys} key questions in {coach.picks} picks{coach.unhelpful ? `, ${coach.unhelpful} of them unhelpful` : ", none of them unhelpful"}.</p>}
       </div>
 
       <GlossCard>
@@ -104,5 +106,15 @@ export function AssessmentDebrief({ c, pilot, progress, onExplain, onReview }: {
         <details className="mt-3" data-model-explanation><summary className="cursor-pointer font-semibold text-primary">Compare with a model explanation</summary><p className="mt-2 text-sm leading-relaxed">“{pilot.modelExplanation}”</p></details>
       </GlossCard>
     </section>
+  );
+}
+
+/** Assessment mode: says plainly that there are no prompts and what is judged. */
+export function AssessmentBanner() {
+  return (
+    <div className="mt-3 rounded-xl border-l-4 border-navy bg-muted p-4" data-assessment-banner>
+      <p className="flex items-center gap-2 font-bold text-navy"><ClipboardCheck className="size-4" aria-hidden />Assessment: no prompts</p>
+      <p className="mt-1 text-sm">Decide for yourself what to ask, examine and check. You can answer at any time. You are judged on your decision and on whether you opened the findings a safe decision depends on.</p>
+    </div>
   );
 }

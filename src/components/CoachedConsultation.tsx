@@ -1,0 +1,52 @@
+import { useState } from "react";
+import { CheckCircle2, Lightbulb, Lock, MinusCircle } from "lucide-react";
+import type { PathwayCase } from "@/lib/data";
+import { stageState, type CoachItem, type CoachStage } from "@/lib/assessment-pilot";
+import { cn } from "@/lib/utils";
+import { Button } from "./ui/button";
+
+/**
+ * Coached mode: the consultation as stages. Each stage offers a bank of things to ask or check; every pick
+ * gets an immediate response. A stage is complete when its key question is found, and the next one opens.
+ */
+export function CoachedConsultation({ c, stages, picks, onPick }: { c: PathwayCase; stages: CoachStage[]; picks: string[]; onPick: (item: CoachItem) => void }) {
+  const [hint, setHint] = useState<string | null>(null);
+  const states = stages.map((s) => stageState(s, picks));
+  const currentIndex = states.findIndex((s) => !s.complete);
+  const allDone = currentIndex === -1;
+  return (
+    <div className="mt-4 space-y-3" data-coached>
+      <ol className="flex flex-wrap gap-2 text-xs" aria-label="Consultation stages">
+        {stages.map((s, i) => <li key={s.id} aria-current={i === currentIndex ? "step" : undefined} className={cn("rounded-full border px-3 py-1 font-semibold", states[i]!.complete ? "border-success bg-success-soft text-success-strong" : i === currentIndex ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground")}>{states[i]!.complete ? "✓ " : ""}{s.title}</li>)}
+      </ol>
+      {stages.map((stage, i) => {
+        const st = states[i]!;
+        const locked = !allDone && i > currentIndex;
+        const active = i === currentIndex;
+        if (locked) return <div key={stage.id} className="flex items-center gap-2 rounded-xl border border-dashed p-3 text-sm text-muted-foreground" data-coach-stage={stage.id} data-stage-state="locked"><Lock className="size-4" aria-hidden />{stage.title}: opens when you finish the stage above</div>;
+        return (
+          <section key={stage.id} className={cn("rounded-xl border bg-card p-4", active && "border-primary ring-1 ring-primary/30")} aria-label={stage.title} data-coach-stage={stage.id} data-stage-state={st.complete ? "complete" : "active"}>
+            <h3 className="flex items-center gap-2 text-lg font-bold">{st.complete && <CheckCircle2 className="size-5 text-success-strong" aria-hidden />}{stage.title}</h3>
+            <p className="mt-1 text-sm text-muted-foreground">{stage.intro}</p>
+            <div className="mt-3 grid gap-2">
+              {stage.bank.map((item) => {
+                const done = picks.includes(item.id);
+                const finding = item.actionId ? c.actions.find((a) => a.id === item.actionId)?.finding : undefined;
+                return (
+                  <div key={item.id} data-coach-item={item.id} data-item-kind={done ? item.kind : undefined}>
+                    <Button variant="outline" disabled={done} onClick={() => onPick(item)} className={cn("h-auto w-full justify-start whitespace-normal rounded-lg border-border/70 p-3 text-left font-medium shadow-none", hint === stage.id && item.kind === "key" && !done && "border-primary ring-2 ring-primary/50")}>{item.label}</Button>
+                    {done && <div aria-live="polite" className={cn("mt-1 rounded-lg border-l-4 p-3 text-sm", item.kind === "key" ? "border-success bg-success-soft" : item.kind === "useful" ? "border-primary bg-primary-soft" : "border-warning bg-warning-soft")}>
+                      <p className="flex items-center gap-2 font-bold text-navy">{item.kind === "distractor" ? <MinusCircle className="size-4" aria-hidden /> : <CheckCircle2 className="size-4" aria-hidden />}{item.kind === "key" ? "Key question" : item.kind === "useful" ? "Useful" : "Not helpful here"}</p>
+                      {finding && <p className="mt-1"><span className="font-semibold">You find: </span>{finding}</p>}
+                      <p className="mt-1">{item.response}</p>
+                    </div>}
+                  </div>);
+              })}
+            </div>
+            {active && st.unhelpful >= 2 && hint !== stage.id && <Button className="mt-3" size="sm" variant="ghost" onClick={() => setHint(stage.id)}><Lightbulb aria-hidden />Show me the key question</Button>}
+            {st.complete && <p className="mt-3 text-sm font-semibold text-success-strong" data-stage-done>Stage complete{st.unhelpful ? `, with ${st.unhelpful} unhelpful ${st.unhelpful === 1 ? "pick" : "picks"}` : ""}.{i === stages.length - 1 ? " Now answer the question below." : " The next stage is open."}</p>}
+          </section>);
+      })}
+    </div>
+  );
+}
