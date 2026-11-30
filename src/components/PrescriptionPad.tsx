@@ -15,6 +15,7 @@ import { Textarea } from "./ui/textarea";
 import { PrescribingDebrief } from "./PrescribingDebrief";
 import { lipidRxFor, lipidDrugs, lipidSafetyChecks, lipidCheckLabels, lipidReferrals } from "@/lib/lipid-prescribing";
 import { DraftBadge } from "./Topics";
+import { PrescriptionSteps } from "./PrescriptionSteps";
 const selectClass="mt-1 w-full rounded-lg border bg-card p-2 text-sm";
 /** Learner-facing reminder wherever formulary, supply or ICB-preference examples appear. Never implies live verification. */
 export function FormularyContext(){return <p className="mb-4 border-y py-2 text-xs text-muted-foreground">Formulary examples are illustrative — not your ICB's formulary.</p>;}
@@ -24,6 +25,7 @@ function Field({label,value,onChange}:{label:string;value:string;onChange:(v:str
 export function PrescriptionPad({c}:{c:PathwayCase}){
  const {state,update}=useApp();const lipid=lipidRxFor(c.id);const spec=scenarioFor(c.id)??lipid;const d=state.prescriptionDrafts[c.id]??emptyPrescription();const f=getFormulary(state.formularyId);const [showFeedback,setShowFeedback]=useState(true);const draftRef=useRef<HTMLElement>(null);const attempts=state.prescribingAttempts.filter(a=>a.caseId===c.id);const last=attempts.at(-1);const needsException=!lipid&&(coachIntervention(d.drug,f)||["supply-shortage","carehome-dysphagia"].includes(c.id)||(c.id.includes("pregnancy")&&d.drug!=="none"));
  if(!spec)return null;
+ if(!lipid)return <PrescriptionSteps c={c}/>;
  const save=(next:PrescriptionDraft)=>update(s=>({...s,prescriptionDrafts:{...s.prescriptionDrafts,[c.id]:next}}));
  const set=<K extends keyof PrescriptionDraft>(k:K,v:PrescriptionDraft[K])=>save({...d,[k]:v});
  const submit=()=>{const sought=state.cases[c.id]?.revealed??[];const result=markPrescription(c.id,d,sought,f);update(s=>({...s,prescribingAttempts:[...s.prescribingAttempts,{caseId:c.id,at:new Date().toISOString(),draft:structuredClone(d),sought:[...sought],result}]}),{type:"prescribing_attempt",detail:`${c.title}: ${result.passed?'safe training completion':'remediation required'}`});setShowFeedback(true);};

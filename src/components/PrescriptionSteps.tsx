@@ -1,0 +1,173 @@
+import { useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { ArrowLeft, ArrowRight, ShieldCheck } from "lucide-react";
+import { type PathwayCase } from "@/lib/data";
+import { useApp } from "@/lib/store";
+import { emptyPrescription, markPrescription, safetyChecksFor, type PrescriptionDraft } from "@/lib/prescribing";
+import { pregnancyRelevantFor } from "@/lib/academy-rebuild";
+import { getFormulary, coachIntervention, exceptionReasons } from "@/lib/formulary";
+import { cn } from "@/lib/utils";
+import { DecisionCard } from "./GlossCard";
+import { Button } from "./ui/button";
+import { Textarea } from "./ui/textarea";
+import { PrescribingDebrief } from "./PrescribingDebrief";
+
+// Simplified hypertension prescription pad: four short steps, choices instead of free text. The choices write
+// the same PrescriptionDraft fields the deterministic marking reads (src/lib/prescribing.ts), so the safety
+// rules are unchanged. No exact dose is entered or approved: the learner commits to checking the BNF/SPC.
+
+const selectClass = "mt-1 w-full rounded-lg border bg-card p-2 text-sm";
+export const padSteps = ["Plan", "Safety checks", "Follow-up", "Counsel and record"] as const;
+const VERIFY = "verify in the BNF/SPC";
+const SEP = "; ";
+
+const planLabels: Record<string, string> = { initiate: "Start a medicine", titrate: "Change the dose", "stop/change": "Stop or switch a medicine", monitor: "No new medicine: monitor", refer: "Refer" };
+const drugs = ["none", "ramipril", "losartan", "amlodipine", "nifedipine", "indapamide", "spironolactone", "doxazosin", "bisoprolol", "labetalol", "methyldopa"];
+const checkLabels: Record<string, string> = { allergy: "Allergies", contraindications: "Contraindications", kidney: "Kidney function (eGFR)", potassium: "Potassium", sodium: "Sodium", pregnancy: "Pregnancy", interactions: "Interactions, including over-the-counter medicines", standing: "Standing BP and falls risk", scope: "Within my scope of practice", formulary: "Local formulary" };
+const referralLabels: Record<string, string> = { planned: "Planned review in the practice", specialist: "Specialist referral", "within-7-days": "Review within 7 days", "same-day-specialist": "Same-day specialist assessment", "same-day-supply": "Same-day supply check with the pharmacy", "urgent-obstetric": "Urgent obstetric assessment", "prescriber-SALT": "Prescriber and speech and language therapy review" };
+const reviewDays = [[1, "Today or tomorrow"], [3, "Within 3 days"], [7, "Within 1 week"], [14, "In 2 weeks"], [28, "In 4 weeks"], [90, "In 3 months"]] as const;
+export const monitorOptions = ["BP", "Renal function (U&Es)", "Potassium", "Sodium", "Standing BP", "Symptoms and side effects"];
+const owners = ["GP practice review with a named clinician", "Practice pharmacist clinic", "Community pharmacy BP check, reported to the practice", "Specialist team, with the practice informed"];
+const baseTargets = ["Clinic below 140/90", "Home average below 135/85", "Clinic below 130/80 (CKD with ACR 70 or more)", "Clinic below 150/90 (aged 80 and over)", "Guided by standing BP (postural hypotension or frailty)"];
+const baseCounselling = ["Take it every day (adherence)", "Dizziness on standing", "Ankle swelling", "Avoid NSAIDs such as ibuprofen", "Dehydration and sick-day guidance", "Blood test monitoring", "Falls and getting up slowly", "Headache or visual symptoms", "When to seek urgent help", "Chest pain or confusion: call 999"];
+const baseRecord = ["BP readings and target", "Shared decision and preferences", "Self-reported family origin", "Safety checks completed", "Monitoring and follow-up plan"];
+
+export const targetOptions = (caseId: string) => pregnancyRelevantFor(caseId) && caseId.includes("pregnancy") ? [...baseTargets, "Below 135/85 (hypertension in pregnancy)"] : baseTargets;
+export const counsellingOptions = (caseId: string) => [...baseCounselling, ...(caseId.includes("pregnancy") ? ["Pregnancy plans and specialist review"] : []), ...(caseId === "supply-shortage" ? ["Supply: what to do before doses run out"] : []), ...(caseId === "carehome-dysphagia" ? ["Swallowing and how medicines are given"] : [])];
+export const recordOptions = (caseId: string) => [...baseRecord, ...(caseId === "supply-shortage" ? ["Product and supply position"] : []), ...(caseId === "pregnancy-26" ? ["Obstetric contact at 26 weeks"] : []), ...(caseId === "carehome-dysphagia" ? ["MAR and SALT plan"] : [])];
+
+const picked = (text: string) => text.split(SEP).filter(Boolean);
+const toggle = (text: string, option: string) => { const now = picked(text); return (now.includes(option) ? now.filter((x) => x !== option) : [...now, option]).join(SEP); };
+
+function Chips({ legend, options, value, onChange }: { legend: string; options: string[]; value: string; onChange: (v: string) => void }) {
+  const now = picked(value);
+  return (
+    <fieldset className="mt-4">
+      <legend className="text-sm font-semibold">{legend}</legend>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {options.map((o) => <button key={o} type="button" role="checkbox" aria-checked={now.includes(o)} onClick={() => onChange(toggle(value, o))} className={cn("min-h-10 rounded-full border px-3 py-1.5 text-left text-sm", now.includes(o) ? "border-primary bg-primary text-primary-foreground" : "bg-card")}>{o}</button>)}
+      </div>
+    </fieldset>
+  );
+}
+function Select({ label, value, onChange, options, placeholder = "Choose" }: { label: string; value: string; onChange: (v: string) => void; options: (string | [string, string])[]; placeholder?: string }) {
+  return <label className="mt-3 block text-sm font-semibold">{label}<select aria-label={label} className={selectClass} value={value} onChange={(e) => onChange(e.target.value)}><option value="">{placeholder}</option>{options.map((o) => { const [v, l] = typeof o === "string" ? [o, o] : o; return <option key={v} value={v}>{l}</option>; })}</select></label>;
+}
+
+export function PrescriptionSteps({ c }: { c: PathwayCase }) {
+  const { state, update } = useApp();
+  const d = state.prescriptionDrafts[c.id] ?? emptyPrescription();
+  const f = getFormulary(state.formularyId);
+  const [step, setStep] = useState(0);
+  const [showFeedback, setShowFeedback] = useState(true);
+  const topRef = useRef<HTMLElement>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+  const attempts = state.prescribingAttempts.filter((a) => a.caseId === c.id);
+  const last = attempts.at(-1);
+  const preg = pregnancyRelevantFor(c.id);
+  const rx = d.drug !== "none";
+  const needsException = coachIntervention(d.drug, f) || ["supply-shortage", "carehome-dysphagia"].includes(c.id) || (c.id.includes("pregnancy") && rx);
+
+  const save = (next: PrescriptionDraft) => update((s) => ({ ...s, prescriptionDrafts: { ...s.prescriptionDrafts, [c.id]: next } }));
+  const set = <K extends keyof PrescriptionDraft>(k: K, v: PrescriptionDraft[K]) => save({ ...d, [k]: v });
+  const setVerify = (on: boolean) => save({ ...d, doseVerified: on, dose: on ? VERIFY : "", strength: on ? VERIFY : "", frequency: on ? VERIFY : "", route: "oral" });
+  const exc = d.exception;
+  const setExc = (patch: Partial<typeof exc>) => set("exception", { ...exc, ...patch });
+  const go = (n: number) => { setStep(n); topRef.current?.scrollIntoView?.({ block: "start", behavior: "instant" }); topRef.current?.focus(); };
+  const submit = () => {
+    const draft: PrescriptionDraft = { ...d, indication: d.indication || `Hypertension: ${c.title}`, route: "oral" };
+    const sought = state.cases[c.id]?.revealed ?? [];
+    const result = markPrescription(c.id, draft, sought, f);
+    update((s) => ({ ...s, prescriptionDrafts: { ...s.prescriptionDrafts, [c.id]: draft }, prescribingAttempts: [...s.prescribingAttempts, { caseId: c.id, at: new Date().toISOString(), draft: structuredClone(draft), sought: [...sought], result }] }), { type: "prescribing_attempt", detail: `${c.title}: ${result.passed ? "safe training completion" : "remediation required"}` });
+    setShowFeedback(true);
+    setTimeout(() => { resultRef.current?.scrollIntoView?.({ block: "start", behavior: "instant" }); resultRef.current?.focus(); }, 0);
+  };
+
+  const done = [Boolean(d.plan) && d.clinicalReason.trim().length >= 20 && (!rx || d.doseVerified), safetyChecksFor(c.id).every((x) => d.checks.includes(x)), d.monitorDays > 0 && Boolean(d.monitoring && d.followup && d.target && d.referral), d.shared && Boolean(d.counselling && d.documentation)];
+
+  return (
+    <section ref={topRef} tabIndex={-1} className="space-y-5" aria-label="Simulated prescription pad" data-pad-step={step}>
+      <div className="border-y-2 border-destructive py-3 text-center font-extrabold text-destructive">TRAINING SIMULATION — NOT A VALID PRESCRIPTION</div>
+      <div>
+        <h2 className="text-2xl font-bold">Your prescribing plan</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{c.patient.name} · {c.patient.age} · {c.title}. Four short steps; you can go back at any time.</p>
+      </div>
+      <ol className="flex flex-wrap gap-2 text-xs" aria-label="Prescribing steps">
+        {padSteps.map((label, i) => <li key={label}><button type="button" aria-current={i === step ? "step" : undefined} onClick={() => go(i)} className={cn("rounded-full border px-3 py-1 font-semibold", i === step ? "border-primary bg-primary text-primary-foreground" : done[i] ? "border-success bg-success-soft text-success-strong" : "text-muted-foreground")}>{done[i] && i !== step ? "✓ " : ""}{i + 1}. {label}</button></li>)}
+      </ol>
+
+      <DecisionCard>
+        {step === 0 && <div>
+          <h3 className="text-lg font-bold">1. What is your plan?</h3>
+          {c.id === "severe-bp" && <Select label="Encounter variant" value={d.variant ?? "base"} onChange={(v) => set("variant", v || "base")} options={[["base", "No same-day red flags or target organ damage"], ["red-flags", "New chest pain and confusion: same-day red flags"]]} />}
+          {c.id === "pregnancy-26" && <Select label="Encounter variant" value={d.variant ?? "base"} onChange={(v) => set("variant", v || "base")} options={[["base", "New hypertension at 26 weeks"], ["chronic-ace", "Chronic hypertension: ramipril still prescribed"]]} />}
+          <Select label="Action" value={d.plan} onChange={(v) => set("plan", v)} options={Object.entries(planLabels)} />
+          <label className="mt-3 block text-sm font-semibold">Medicine<select aria-label="Medicine" className={selectClass} value={d.drug} onChange={(e) => set("drug", e.target.value)}>{drugs.filter((x) => preg || !["labetalol", "methyldopa"].includes(x)).map((x) => <option key={x} value={x}>{x === "none" ? "No new medicine" : x}</option>)}</select></label>
+          {rx && <>
+            <div className="grid gap-x-3 sm:grid-cols-2">
+              <Select label="Formulation" value={d.formulation} onChange={(v) => set("formulation", v)} options={["tablet", "capsule", "modified-release tablet", "oral liquid"]} />
+              <Select label="Supply" value={d.quantity} onChange={(v) => set("quantity", v)} options={["28 days", "56 days"]} />
+            </div>
+            <label className="mt-3 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={d.doseVerified} onChange={(e) => setVerify(e.target.checked)} />I will check the strength, dose and frequency in the current BNF/SPC for this patient before prescribing. (No dose is entered or approved here.)</label>
+          </>}
+          <label className="mt-3 block text-sm font-semibold">Your reason, in a sentence<Textarea aria-label="Your reason" className="mt-1 font-normal" rows={2} value={d.clinicalReason} onChange={(e) => set("clinicalReason", e.target.value)} placeholder="Why this plan suits this patient" /></label>
+        </div>}
+
+        {step === 1 && <div>
+          <h3 className="flex items-center gap-2 text-lg font-bold"><ShieldCheck className="text-primary" aria-hidden />2. What have you checked?</h3>
+          <p className="mt-1 text-sm text-muted-foreground">Tick only what you have looked at in this case.</p>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {safetyChecksFor(c.id).map((x) => <label key={x} className="flex items-center gap-2 rounded-lg border bg-card p-2 text-sm"><input type="checkbox" checked={d.checks.includes(x)} onChange={(e) => set("checks", e.target.checked ? [...d.checks, x] : d.checks.filter((v) => v !== x))} />{checkLabels[x] ?? x}</label>)}
+          </div>
+          {c.id === "supply-shortage" && <Select label="Supply decision" value={d.supplyAction} onChange={(v) => set("supplyAction", v)} options={[["unavailable-preferred", "Repeat the unavailable product"], ["suitable-alternative", "Suitable licensed alternative after checking"], ["verify-escalate", "Check stock and escalate, with a plan to avoid missed doses"], ["unassessed-substitute", "Any substitute, without checking"]]} />}
+          {c.id.includes("pregnancy") && <Select label="Pregnancy pathway" value={d.pregnancyAction} onChange={(v) => set("pregnancyAction", v)} options={[["urgent-obstetric", "Urgent obstetric assessment of mother and baby"], ["preconception-review", "Specialist pre-conception review of treatment"], ["continue-ace", "Continue the ACE inhibitor or ARB as usual"], ["routine", "Routine adult review"]]} />}
+          {c.id === "carehome-dysphagia" && <>
+            <Select label="Administration decision" value={d.administration} onChange={(v) => set("administration", v)} options={[["SALT-prescriber-plan", "Plan agreed with SALT and the prescriber (formulation or stopping)"], ["crush-MR", "Crush the modified-release tablet"], ["thin-liquid", "Thin oral liquid, without assessment"]]} />
+            <Select label="Consent and capacity" value={d.consent} onChange={(v) => set("consent", v)} options={[["consensual-documented", "Capacity assessed; agreed plan recorded"], ["covert", "Mix into food without telling her"]]} />
+          </>}
+          {needsException && <div className="mt-5 rounded-xl border bg-card p-3" data-exception>
+            <h4 className="font-bold">Why depart from the usual formulary choice?</h4>
+            <p className="mt-1 text-xs text-muted-foreground">Your choice: {d.drug === "none" ? "no new medicine" : d.drug}. A reasoned exception earns full credit.</p>
+            <Select label="Reason" value={exc.reason} onChange={(v) => setExc({ reason: v })} options={exceptionReasons} />
+            <label className="mt-3 block text-sm font-semibold">Explain briefly<Textarea aria-label="Exception explanation" className="mt-1 font-normal" rows={2} value={exc.justification} onChange={(e) => setExc({ justification: e.target.value })} /></label>
+            {([["riskBenefit", "Risks and benefits weighed for this patient"], ["discussion", "Discussed and agreed with the patient"], ["monitoring", "Monitoring arranged for the alternative"], ["documentation", "Reason recorded in the notes"], ["availability", "Availability confirmed with the pharmacy"]] as const).map(([k, label]) =>
+              <label key={k} className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(exc[k])} onChange={(e) => setExc({ [k]: e.target.checked ? label : "" })} />{label}</label>)}
+          </div>}
+        </div>}
+
+        {step === 2 && <div>
+          <h3 className="text-lg font-bold">3. Monitoring and follow-up</h3>
+          <Select label="First review" value={d.monitorDays ? String(d.monitorDays) : ""} onChange={(v) => set("monitorDays", Number(v))} options={reviewDays.map(([n, l]) => [String(n), l] as [string, string])} />
+          <Chips legend="What will you check at review?" options={monitorOptions} value={d.monitoring} onChange={(v) => set("monitoring", v)} />
+          <Select label="Who follows up?" value={d.followup} onChange={(v) => set("followup", v)} options={owners} />
+          <Select label="BP target" value={d.target} onChange={(v) => set("target", v)} options={targetOptions(c.id)} />
+          <Select label="Referral" value={d.referral} onChange={(v) => set("referral", v)} options={Object.entries(referralLabels).filter(([k]) => preg || k !== "urgent-obstetric")} />
+          {(c.id === "pregnancy-26" || c.id === "severe-bp") && <Select label="How urgent?" value={d.urgency ?? ""} onChange={(v) => set("urgency", v)} options={[["immediate", "Immediate contact and same-day assessment"], ["within-seven-days", "Prompt assessment and review within 7 days"], ["routine", "Routine review"]]} />}
+        </div>}
+
+        {step === 3 && <div>
+          <h3 className="text-lg font-bold">4. Counsel and record</h3>
+          <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={d.shared} onChange={(e) => set("shared", e.target.checked)} />Shared decision: options, benefits, harms and the patient's preferences discussed</label>
+          <Chips legend="What will you tell the patient?" options={counsellingOptions(c.id)} value={d.counselling} onChange={(v) => set("counselling", v)} />
+          <Chips legend="What will you record?" options={recordOptions(c.id)} value={d.documentation} onChange={(v) => set("documentation", v)} />
+          <div className="mt-5 rounded-xl border bg-card p-3 text-sm" data-pad-summary>
+            <p className="font-bold text-navy">Your plan</p>
+            <p className="mt-1">{planLabels[d.plan] ?? "No action chosen"} · {rx ? `${d.drug} (${d.formulation || "formulation not chosen"}, ${d.quantity || "supply not chosen"})` : "no new medicine"}</p>
+            <p>Review: {reviewDays.find(([n]) => n === d.monitorDays)?.[1] ?? "not set"} · {d.target || "no target chosen"} · {referralLabels[d.referral] ?? "no referral choice"}</p>
+          </div>
+        </div>}
+
+        <div className="mt-5 flex flex-wrap justify-between gap-2">
+          <Button variant="outline" disabled={step === 0} onClick={() => go(step - 1)}><ArrowLeft aria-hidden />Back</Button>
+          {step < padSteps.length - 1 ? <Button onClick={() => go(step + 1)}>Next: {padSteps[step + 1]}<ArrowRight aria-hidden /></Button> : <Button onClick={submit}>Submit plan<ShieldCheck aria-hidden /></Button>}
+        </div>
+      </DecisionCard>
+
+      {last && showFeedback && <div ref={resultRef} tabIndex={-1} className="scroll-mt-4 space-y-4" data-pad-result>
+        <PrescribingDebrief attempt={last} number={attempts.length} onRetry={() => { setShowFeedback(false); go(0); }} />
+        <Button asChild><Link to="/passport">Continue to Skills Passport</Link></Button>
+        <details><summary className="cursor-pointer text-sm font-bold">Attempt history ({attempts.length})</summary>{attempts.map((a, i) => <p className="mt-2 text-xs" key={`${a.at}-${i}`}>{i + 1} · {a.at} · {a.result.passed ? "safe" : "not passed"} · {a.draft.plan} / {a.draft.drug} · {a.result.critical.length} critical omissions</p>)}</details>
+      </div>}
+    </section>
+  );
+}
