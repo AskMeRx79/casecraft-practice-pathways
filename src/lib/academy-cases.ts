@@ -2,7 +2,7 @@ import { contrastScenarios } from "./contrast-cases";
 import { stepOne, type TreatmentContext } from "./treatment-context";
 import type { PathwayCase, ActionCategory, CaseAction } from "./data";
 import type { ReleaseSwitch } from "./topics";
-import { HTN_REBUILD_RELEASE, rebuilds, type RO } from "./academy-rebuild";
+import { HTN_REBUILD_RELEASE, pregnancyRelevantFor, rebuilds, type RO } from "./academy-rebuild";
 export interface AcademyScenario { id:string; title:string; age:number; complexity:PathwayCase["complexity"]; bp:string; medicines:string; history:string; findings:string; plan:string; unsafe:string; sources:string[]; /** Teaching feedback for the best option (why), when it should say more than the plan. */ why?:string; drugs:string[]; safePlans:string[]; safeDrugs:string[]; required:string[]; monitorDays:number; referral:string; counselling:string[]; documentation:string[]; risks:string[]; image?:"maternal"|"supply"|"swallowing"; context?:TreatmentContext; specific?:CaseAction[] }
 const a=(id:string,category:ActionCategory,label:string,finding:string):CaseAction=>({id,category,label,finding,key:true});
 const defaultRequired=["symptoms","examination","home","meds","allergy","pregnancy","bloods","adherence","history","lifestyle","formulary"];
@@ -95,9 +95,9 @@ const opts=(list:RO[])=>list.map(([text,quality,feedback,source],i)=>({id:'abc'[
 function applyRebuild(c:PathwayCase):PathwayCase{
  const r=rebuilds[c.id];if(!r)return c;
  const plan=c.decisions[0]!;
- const pregnancyRelevant=Boolean(r.find['pregnancy']);
- const actions=c.actions.map(a=>{
-  const base=a.id==='pregnancy'&&!pregnancyRelevant?{...a,label:'Confirm pregnancy is not relevant',finding:'Not applicable for this patient.'}:a;
+ const pregnancyRelevant=pregnancyRelevantFor(c.id);
+ const actions=c.actions.filter(a=>a.id!=='pregnancy'||pregnancyRelevant).map(a=>{
+  const base=a;
   const finding=r.find[a.id]??base.finding;const say=r.say[a.id];
   return {...base,finding,...(say?{transcript:[{who:'learner' as const,text:say[0]},{who:'patient' as const,text:say[1]}]}:{})};
  });
@@ -109,10 +109,13 @@ function applyRebuild(c:PathwayCase):PathwayCase{
  });
  return {...c,patient:{...c.patient,sex:r.sex,summary:r.summary},actions,decisions:[
   {id:`${c.id}-assess`,prompt:r.first.prompt,context:'Commit to your reasoning before seeing the consequence.',requires:r.first.requires,evidence:plan.evidence,options:opts(r.first.options)},
-  {...plan,prompt:'What plan do you agree?',options:planOptions},
+  {...plan,prompt:'What plan do you agree?',requires:plan.requires.filter(id=>id!=='pregnancy'||pregnancyRelevant),options:planOptions},
   {id:`${c.id}-follow`,prompt:r.last.prompt,context:'Commit to your reasoning before seeing the consequence.',requires:[],evidence:plan.evidence,options:opts(r.last.options)},
  ]};
 }
+// With the rebuild released, the pregnancy request is no longer essential information where it does not apply
+// (this also feeds prescription marking and the drug-choice check, which read `required`).
+if(HTN_REBUILD_RELEASE.status==='approved')for(const x of academyScenarios)if(!pregnancyRelevantFor(x.id))x.required=x.required.filter(id=>id!=='pregnancy');
 /** Cases 5–22. Learners get the rebuilt version only once HTN_REBUILD_RELEASE is approved. */
 export function buildAcademyCases(rebuilt:boolean=HTN_REBUILD_RELEASE.status==='approved'):PathwayCase[]{const base=buildBaseCases();return rebuilt?base.map(applyRebuild):base;}
 /** Rebuilt drafts by case id, for the educator view while the rebuild is in draft (empty once released). */

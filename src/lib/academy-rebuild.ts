@@ -354,6 +354,7 @@ export const rebuilds: Record<string, Rebuild> = {
       examination: "BP 164/112, repeat 162/110. Urine dipstick protein 2+. Epigastric tenderness, brisk reflexes, swollen face and hands.",
       home: "Booking BP was 112/70.",
       history: "First pregnancy. No previous hypertension, kidney disease or diabetes.",
+      pregnancy: "26 weeks pregnant. Baby's movements reduced today. Obstetric team not yet contacted.",
     },
     say: {
       symptoms: ["Tell me about the headache and your vision.", "It's across the front and it won't shift with paracetamol. I keep seeing flashing lights, and there's a pain up under my ribs."],
@@ -502,3 +503,9 @@ export const rebuilds: Record<string, Rebuild> = {
     ] },
   },
 };
+
+/**
+ * Whether pregnancy is a relevant question for this fictional patient: women under 55 in cases 1–22.
+ * Used to hide the pregnancy request, safety check, medicines and referral where they do not apply.
+ */
+export const pregnancyRelevantFor = (caseId: string): boolean => caseId === "foundation" || Boolean(rebuilds[caseId]?.find["pregnancy"]);
