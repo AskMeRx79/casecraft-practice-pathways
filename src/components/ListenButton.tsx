@@ -48,3 +48,29 @@ export function ListenButton({ clipId, text, label = "Listen" }: { clipId: strin
     </div>
   );
 }
+
+const SOUND_KEY = "practicelab-patient-voice";
+/**
+ * The patient's voice in a consultation: plays a clip in response to something the learner just did (a tap,
+ * so browsers allow the sound). One clip at a time. Silent unless the clip exists, still matches the on-screen
+ * text, the viewer may hear voices (released, or educator view) and the learner has not muted it.
+ */
+export function usePatientVoice() {
+  const app = useOptionalApp();
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const [sound, setSound] = useState(() => { try { return localStorage.getItem(SOUND_KEY) !== "off"; } catch { return true; } });
+  useEffect(() => () => { audio.current?.pause(); }, []);
+  const allowed = Boolean(app) && (VOICE_RELEASE.status !== "draft" || isEducatorView(app!.state.role));
+  const urlFor = (clipId: string, text: string) => { const clip = getClip(clipId); return allowed && clip && clip.matches === text ? clipUrl(clip) : undefined; };
+  const stop = () => { audio.current?.pause(); audio.current = null; };
+  const play = (clipId: string, text: string) => {
+    stop();
+    const url = urlFor(clipId, text);
+    if (!url || !sound) return false;
+    try { const a = new Audio(url); audio.current = a; void a.play()?.catch(() => undefined); } catch { return false; }
+    return true;
+  };
+  const toggle = () => { const next = !sound; if (!next) stop(); setSound(next); try { localStorage.setItem(SOUND_KEY, next ? "on" : "off"); } catch { /* private mode */ } };
+  return { allowed, sound, toggle, play, stop, has: (clipId: string, text: string) => Boolean(urlFor(clipId, text)) };
+}
+export type PatientVoice = ReturnType<typeof usePatientVoice>;

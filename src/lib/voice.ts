@@ -7,6 +7,7 @@
 import { releaseGovernance, type Governance, type ReleaseSwitch } from "./topics";
 import { generatedClips } from "./voice-clips-generated";
 import { dialogueClips } from "./voice-clips-dialogue";
+import { coachClips } from "./voice-clips-coach";
 
 /**
  * RELEASE SWITCH for all voice clips. While `{ status: "draft" }` learners never hear them and the educator
@@ -49,6 +50,7 @@ export const voiceClips: VoiceClip[] = [
   },
   ...generatedClips,
   ...dialogueClips,
+  ...coachClips,
 ];
 
 /** The text a narration clip must match: the card title and its steps. */

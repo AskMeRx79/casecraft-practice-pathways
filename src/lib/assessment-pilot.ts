@@ -62,10 +62,23 @@ export const assessmentPilots: Record<string, AssessmentPilot> = { complex };
 // ---- Coached mode (replaces Guided in the pilot): a question bank per stage, with an immediate response ----
 export type CoachKind = "key" | "useful" | "distractor";
 /** One thing the learner can ask or check. Key and useful items open a real finding; distractors only respond. */
-export interface CoachItem { id: string; label: string; kind: CoachKind; actionId?: string; response: string }
+export interface CoachItem { id: string; label: string; kind: CoachKind; actionId?: string; response: string; /** What the patient says in reply (DRAFT). Only for things said to her; checks and results have none. */ say?: string }
 export interface CoachStage { id: string; decisionId: string; title: string; intro: string; bank: CoachItem[] }
-const item = (id: string, kind: CoachKind, label: string, response: string, actionId?: string): CoachItem => ({ id, kind, label, response, ...(actionId ? { actionId } : {}) });
+const item = (id: string, kind: CoachKind, label: string, response: string, actionId?: string): CoachItem => ({ id, kind, label, response, ...(actionId ? { actionId } : {}), ...(coachReplies[id] ? { say: coachReplies[id] } : {}) });
 
+/** The patient's spoken replies in case 4 (DRAFT — pending clinical review). Every question put to her gets one, helpful or not, so the voice never gives the answer away. */
+export const coachReplies: Record<string, string> = {
+  "ask:family": "My mum had it, yes. Most of my family do.",
+  "ask:adherence": "Honestly? I skip the amlodipine when my ankles swell up. And the water tablet has me up all night, so I leave that one too. Probably three doses a week.",
+  "ask:duration": "Oh, years now. Since well before my heart attack.",
+  "ask:symptoms": "I get a bit dizzy when I stand up sometimes. No chest pain, no bad headaches, and my breathing and eyesight are fine.",
+  "ask:fourth": "Another one? I’d rather not, if I’m honest. I struggle with the ones I’ve got.",
+  "med:otc": "Only ibuprofen, for my knee. The 400 milligram ones, three times a day, most days. About six weeks now.",
+  "med:brand": "I don’t mind which brand it is. They all look the same to me.",
+  "med:reconcile": "The ramipril and amlodipine I take in the morning, with my heart tablets and the metformin. The indapamide I often take at bedtime.",
+  "res:secondary": "I’m told I snore something terrible. And I do nod off in the afternoons.",
+  "res:lifestyle": "I live on ready meals, really. My knee stops me doing much. What I want most is fewer side effects."
+};
 export const coachStages: Record<string, CoachStage[]> = {
   complex: [
     { id: "ask", decisionId: "c4-evidence", title: "Ask the patient", intro: "She tells you she takes a lot of tablets. What do you ask?", bank: [
