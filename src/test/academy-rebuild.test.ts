@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { hypertensionCases } from "@/lib/data";
 import { buildAcademyCases, rebuiltDraftCases } from "@/lib/academy-cases";
-import { HTN_REBUILD_RELEASE, rebuilds } from "@/lib/academy-rebuild";
+import { HTN_REBUILD_RELEASE, pregnancyRelevantFor, rebuilds } from "@/lib/academy-rebuild";
+import { safetyChecksFor, scenarioFor } from "@/lib/prescribing";
 
 const words = (t: string) => t.trim().split(/\s+/).length;
 const rebuilt = buildAcademyCases(true);
@@ -36,10 +37,17 @@ describe("rebuilt hypertension cases 5–22 (released)", () => {
       const r = rebuilds[c.id]!;
       for (const id of [...Object.keys(r.find), ...Object.keys(r.say)]) expect(c.actions.some((a) => a.id === id), `${c.id} has no request "${id}"`).toBe(true);
       for (const [id, [, answer]] of Object.entries(r.say)) expect(c.actions.find((a) => a.id === id)!.transcript?.[1]?.text).toBe(answer);
-      const preg = c.actions.find((a) => a.id === "pregnancy")!;
-      if (r.sex === "Male" || c.patient.age >= 55) { expect(preg.label, c.id).toBe("Confirm pregnancy is not relevant"); expect(preg.finding).toBe("Not applicable for this patient."); }
+      const preg = c.actions.find((a) => a.id === "pregnancy");
+      const plan = c.decisions[1]!;
+      if (r.sex === "Male" || c.patient.age >= 55) { expect(preg, c.id).toBeUndefined(); expect(plan.requires, c.id).not.toContain("pregnancy"); expect(pregnancyRelevantFor(c.id), c.id).toBe(false); expect(safetyChecksFor(c.id)).not.toContain("pregnancy"); expect(scenarioFor(c.id)!.required).not.toContain("pregnancy"); }
+      else { expect(preg, c.id).toBeDefined(); expect(preg!.label).toBe("Check pregnancy potential and relevant pathway"); expect(preg!.finding).not.toMatch(/Not applicable/); expect(safetyChecksFor(c.id)).toContain("pregnancy"); }
       expect(c.actions.find((a) => a.id === "examination")!.finding, c.id).not.toMatch(/^(Confirmed daytime ABPM|ABPM|HBPM|Valid HBPM|eGFR)/);
       expect(c.actions.every((a) => !/Please explain what that means for my options/.test(a.finding)), c.id).toBe(true);
     }
+  });
+  it("asks about pregnancy only for women under 55: cases 1, 10, 16 and 18", () => {
+    expect(hypertensionCases.filter((c) => pregnancyRelevantFor(c.id)).map((c) => c.id)).toEqual(["foundation", "pregnancy-planning", "pregnancy-26", "context-black-48"]);
+    expect(hypertensionCases.slice(0, 4).map((c) => c.patient.sex)).toEqual(["Female", "Male", "Female", "Female"]);
+    expect(hypertensionCases.find((c) => c.id === "pregnancy-26")!.actions.find((a) => a.id === "pregnancy")!.finding).toMatch(/26 weeks pregnant/);
   });
 });

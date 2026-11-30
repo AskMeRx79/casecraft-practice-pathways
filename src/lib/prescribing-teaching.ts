@@ -1,5 +1,5 @@
 import { stepOne } from "./treatment-context";
-import { scenarioFor, safetyChecks, type PrescribingAttempt } from "./prescribing";
+import { scenarioFor, safetyChecksFor, type PrescribingAttempt } from "./prescribing";
 import { lipidRxFor } from "./lipid-prescribing";
 
 export interface DraftCorrection { domain: string; fields: string[]; entered: string; change: string; why: string; critical: boolean; ruleMessage: string }
@@ -7,7 +7,7 @@ export function prescribingCorrections(attempt: PrescribingAttempt): DraftCorrec
   const d = attempt.draft, spec = scenarioFor(attempt.caseId);
   if (!spec && lipidRxFor(attempt.caseId)) return lipidCorrections(attempt);
   if (!spec) return [];
-  const missingChecks = safetyChecks.filter(x => !d.checks.includes(x));
+  const missingChecks = safetyChecksFor(attempt.caseId).filter(x => !d.checks.includes(x));
   const missingInfo = spec.required.filter(x => !attempt.sought.includes(x));
   const contains = (value: string, terms: string[]) => terms.every(t => value.toLowerCase().includes(t.toLowerCase()));
   const rx = d.drug !== "none";

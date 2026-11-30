@@ -1,4 +1,5 @@
 import { stepOne } from "./treatment-context";
+import { pregnancyRelevantFor } from "./academy-rebuild";
 import { assessDrugChoice, isDrugChoiceConfirmed, type DrugChoice } from "./drug-choice";
 import { academyScenarios, originalPrescribingScenarios } from "./academy-cases";
 import { lipidRxFor, markLipidPrescription } from "./lipid-prescribing";
@@ -8,6 +9,8 @@ export const emptyPrescription=():PrescriptionDraft=>({plan:"",indication:"",dru
 export interface PrescribingResult { drugChoice?:DrugChoice; scores:Record<string,number>; critical:string[]; feedback:string[]; passed:boolean; pct:number; sources:string[]; educatorStatus:string }
 export interface PrescribingAttempt { caseId:string; at:string; draft:PrescriptionDraft; sought:string[]; result:PrescribingResult }
 export const safetyChecks=["allergy","contraindications","kidney","potassium","sodium","pregnancy","interactions","standing","scope","formulary"];
+/** Safety checks for a case: the pregnancy check appears only where pregnancy is relevant to the patient. */
+export const safetyChecksFor=(caseId:string)=>pregnancyRelevantFor(caseId)?safetyChecks:safetyChecks.filter(x=>x!=='pregnancy');
 const has=(text:string,terms:string[])=>terms.every(t=>text.toLowerCase().includes(t.toLowerCase()));
 export const scenarioFor=(id:string)=>[...originalPrescribingScenarios,...academyScenarios].find(c=>c.id===id);
 export function markPrescription(id:string,d:PrescriptionDraft,sought:string[],f:Formulary):PrescribingResult{
@@ -25,7 +28,7 @@ export function markPrescription(id:string,d:PrescriptionDraft,sought:string[],f
  }
  const rx=d.drug!=="none";
  score("Dose / formulation",!rx||(has(d.dose,["verify"])&&has(d.strength,["verify"])&&d.formulation.length>2&&has(d.frequency,["verify"])&&d.doseVerified&&d.route==="oral"&&d.quantity.length>0),"Record formulation, quantity and source-conditional dose/strength/frequency using ‘verify’; confirm SmPC/BNF and educator verification. No exact dose is auto-approved.",rx);
- score("Safety checks",safetyChecks.every(x=>d.checks.includes(x)),"Complete allergy, contraindication, kidney, K, Na, pregnancy, interactions, standing BP, scope and formulary checks.",true);
+ score("Safety checks",safetyChecksFor(id).every(x=>d.checks.includes(x)),`Complete every safety check: ${safetyChecksFor(id).join(", ")}.`,true);
  score("Monitoring",d.monitorDays>0&&d.monitorDays<=c.monitorDays&&has(d.monitoring,rx&&d.drug!=="amlodipine"?["BP","renal","potassium"]:["BP"])&&d.followup.length>=12,"Provide case-specific BP/labs, named follow-up and timing (within "+c.monitorDays+" days for this scenario).",true);
  const targetOK=id==="pregnancy-26"||id==="pregnancy-planning"?has(d.target,["135/85"]):id==="albuminuric-ckd"||c.context?.albuminuria?has(d.target,["130/80"]):id==="carehome-dysphagia"||id==="frailty"||id==="advanced"?has(d.target,["standing"]):has(d.target,["140/90"])||has(d.target,["135/85"]);
  score("Counselling",d.shared&&targetOK&&has(d.counselling,c.counselling),"Include shared decision, an appropriate case-specific BP target and counselling: "+c.counselling.join(", "));
