@@ -41,7 +41,7 @@ describe("Guided / Assessment pilot on case 4: content and pass rule", () => {
       const essential = pilot.essential[d.id]!;
       expect(essential.length).toBeGreaterThanOrEqual(2);
       for (const e of essential) { expect(c.actions.some((a) => a.id === e.id), e.id).toBe(true); expect(e.why.length).toBeGreaterThan(30); }
-      expect(d.requires.sort()).toEqual(essential.map((e) => e.id).sort());
+      expect([...d.requires].sort()).toEqual(essential.map((e) => e.id).sort());
     }
     expect(c.initialFacts.some((f) => f.label === "History")).toBe(false);
   });
@@ -66,15 +66,39 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     await screen.findByRole("heading", { name: /not open yet|When the Numbers/ });
     expect(r.container.querySelector("[data-mode-chooser]")).toBeNull();
   });
-  it("guided is the default and keeps the prompts; assessment removes them", async () => {
-    await start();
+  it("the two modes look different: guided shows a checklist that opens findings; assessment shows a no-prompts banner", async () => {
+    const r = await start();
     expect(screen.getByRole("radio", { name: /^Guided/ })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByText(/Before committing, request:/)).toBeVisible();
+    const guide = r.container.querySelector("[data-guide-panel]") as HTMLElement;
+    expect(within(guide).getByText("Guided: open these before you decide")).toBeVisible();
+    expect(guide.querySelectorAll("[data-guide-item='todo']")).toHaveLength(3);
+    expect(within(guide).getByText(/3 still to open/)).toBeVisible();
+    expect(r.container.querySelectorAll("[data-suggested]")).toHaveLength(1); // one essential request is on the Ask tab
+    expect(r.container.querySelector("[data-assessment-banner]")).toBeNull();
     expect(screen.queryByRole("heading", { name: "Working notes" })).toBeNull();
+    // Guided: the checklist opens the finding for you, and the answer stays locked until all are open
+    fireEvent.click(within(guide).getAllByRole("button", { name: "Open" })[1]!);
+    expect(guide.querySelectorAll("[data-guide-item='opened']")).toHaveLength(1);
+    expect(screen.getByRole("tab", { name: "Medicines" })).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(screen.getByRole("radio", { name: /^Not yet resistant hypertension/ }));
+    expect(screen.getByRole("button", { name: "Commit decision" })).toBeDisabled();
+    expect(screen.getByText("Open the guided items first.")).toBeVisible();
+    for (const b of within(guide).getAllByRole("button", { name: "Open" })) fireEvent.click(b);
+    expect(within(guide).getByText("All opened. Now answer the question.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Commit decision" })).toBeEnabled();
+  });
+  it("assessment removes the checklist and the suggestions, and never locks the answer", async () => {
+    const r = await start();
     fireEvent.click(screen.getByRole("radio", { name: /^Assessment/ }));
+    expect(r.container.querySelector("[data-guide-panel]")).toBeNull();
+    expect(r.container.querySelector("[data-suggested]")).toBeNull();
+    expect(within(r.container.querySelector("[data-assessment-banner]") as HTMLElement).getByText("Assessment: no prompts")).toBeVisible();
     expect(screen.queryByText(/Before committing, request:/)).toBeNull();
     expect(screen.getByText("Choose an answer to commit your decision.")).toBeVisible();
     expect(screen.queryByLabelText("Reflection")).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: /^Not yet resistant hypertension/ }));
+    expect(screen.getByRole("button", { name: "Commit decision" })).toBeEnabled();
+    expect(screen.getByLabelText("Reflection")).toBeVisible();
   });
   it("assessment: the right answer with a skipped essential finding is 'Decision correct · assessment incomplete', and the debrief names it", async () => {
     const r = await start();

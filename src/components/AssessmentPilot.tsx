@@ -106,3 +106,35 @@ export function AssessmentDebrief({ c, pilot, progress, onExplain, onReview }: {
     </section>
   );
 }
+
+/**
+ * Guided mode: a visible checklist of what to open before this decision. Each row opens the finding
+ * for the learner and ticks off. This is the prompt that Assessment mode removes.
+ */
+export function GuidePanel({ c, requires, revealed, onOpen }: { c: PathwayCase; requires: string[]; revealed: string[]; onOpen: (id: string) => void }) {
+  const left = requires.filter((id) => !revealed.includes(id)).length;
+  return (
+    <div className="mt-3 rounded-xl border-l-4 border-primary bg-primary-soft p-4" data-guide-panel>
+      <p className="flex items-center gap-2 font-bold text-navy"><Compass className="size-4" aria-hidden />Guided: open these before you decide</p>
+      <ul className="mt-2 space-y-2">
+        {requires.map((id) => { const a = c.actions.find((x) => x.id === id); const done = revealed.includes(id); return (
+          <li key={id} className="flex flex-wrap items-center gap-2 text-sm" data-guide-item={done ? "opened" : "todo"}>
+            {done ? <CheckCircle2 className="size-4 shrink-0 text-success-strong" aria-hidden /> : <span className="size-4 shrink-0 rounded-full border-2 border-primary" aria-hidden />}
+            <span className={cn("font-semibold", done && "text-muted-foreground line-through")}>{a?.label ?? id}</span>
+            {!done && <Button size="sm" variant="outline" className="ml-auto bg-card" onClick={() => onOpen(id)}>Open</Button>}
+          </li>); })}
+      </ul>
+      <p className="mt-2 text-xs text-muted-foreground">{left ? `${left} still to open. The answer unlocks when all are open.` : "All opened. Now answer the question."}</p>
+    </div>
+  );
+}
+
+/** Assessment mode: says plainly that there are no prompts and what is judged. */
+export function AssessmentBanner() {
+  return (
+    <div className="mt-3 rounded-xl border-l-4 border-navy bg-muted p-4" data-assessment-banner>
+      <p className="flex items-center gap-2 font-bold text-navy"><ClipboardCheck className="size-4" aria-hidden />Assessment: no prompts</p>
+      <p className="mt-1 text-sm">Decide for yourself what to ask, examine and check. You can answer at any time. You are judged on your decision and on whether you opened the findings a safe decision depends on.</p>
+    </div>
+  );
+}
