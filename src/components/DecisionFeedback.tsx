@@ -1,12 +1,12 @@
 import { clinicalSources, isContrastCase } from "@/lib/treatment-context";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { Decision, DecisionOption } from "@/lib/data";
 import { decisionTeaching, ng136Evidence } from "@/lib/decision-teaching";
 import { Button } from "./ui/button";
 import { AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export function DecisionFeedback({ caseId, decision, choice, onRetry, onContinue }: { caseId: string; decision: Decision; choice: DecisionOption; onRetry: () => void; onContinue: () => void }) {
+export function DecisionFeedback({ caseId, decision, choice, onRetry, onContinue, verdict }: { caseId: string; decision: Decision; choice: DecisionOption; onRetry: () => void; onContinue: () => void; /** Assessment-mode result for this decision, shown under the verdict. */ verdict?: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
   const teaching = decisionTeaching(caseId, decision, choice);
   useEffect(() => { ref.current?.focus(); ref.current?.scrollIntoView?.({ block: "start", behavior: "instant" }); }, [decision.id, choice.id]);
@@ -18,6 +18,7 @@ export function DecisionFeedback({ caseId, decision, choice, onRetry, onContinue
       <h3 className={cn("flex items-center gap-2 text-xl font-extrabold", tone.text)}><tone.Icon className="size-6 shrink-0" aria-hidden />{tone.title}</h3>
       <p className="mt-2 text-sm"><span className="font-semibold">You chose:</span> {choice.text}</p>
     </div>
+    {verdict}
     <div><h4 className="font-bold">Why</h4><p>{teaching.why}</p>{choice.source&&<p className="mt-1 text-xs text-muted-foreground" data-feedback-source><strong>Source:</strong> {choice.source}</p>}</div>
     {!best&&<div className="rounded-xl border bg-card p-4"><h4 className="font-bold text-primary">A better answer</h4><p>{teaching.preferred}</p></div>}
     <div className="flex flex-wrap gap-3">{best?<><Button onClick={onContinue}>Continue</Button><Button variant="outline" onClick={onRetry}>Try again</Button></>:<><Button onClick={onRetry}>Try again</Button><Button variant="outline" onClick={onContinue}>Continue</Button></>}</div>
