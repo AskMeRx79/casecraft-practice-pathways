@@ -4,12 +4,15 @@ import type { PathwayCase } from "@/lib/data";
 import { stageState, type CoachItem, type CoachStage } from "@/lib/assessment-pilot";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
+import { ListenButton, type PatientVoice } from "./ListenButton";
 
 /**
  * Coached mode: the consultation as stages. Each stage offers a bank of things to ask or check; every pick
  * gets an immediate response. A stage is complete when its key question is found, and the next one opens.
+ * Anything said to the patient is answered in her own words (and voice), whether or not it was a helpful
+ * question, so the sound never gives the answer away. Checks and results stay as on-screen findings.
  */
-export function CoachedConsultation({ c, stages, picks, onPick }: { c: PathwayCase; stages: CoachStage[]; picks: string[]; onPick: (item: CoachItem) => void }) {
+export function CoachedConsultation({ c, stages, picks, onPick, voice }: { c: PathwayCase; stages: CoachStage[]; picks: string[]; onPick: (item: CoachItem) => void; voice?: PatientVoice }) {
   const [hint, setHint] = useState<string | null>(null);
   const states = stages.map((s) => stageState(s, picks));
   const currentIndex = states.findIndex((s) => !s.complete);
@@ -34,7 +37,8 @@ export function CoachedConsultation({ c, stages, picks, onPick }: { c: PathwayCa
                 const finding = item.actionId ? c.actions.find((a) => a.id === item.actionId)?.finding : undefined;
                 return (
                   <div key={item.id} data-coach-item={item.id} data-item-kind={done ? item.kind : undefined}>
-                    <Button variant="outline" disabled={done} onClick={() => onPick(item)} className={cn("h-auto w-full justify-start whitespace-normal rounded-lg border-border/70 p-3 text-left font-medium shadow-none", hint === stage.id && item.kind === "key" && !done && "border-primary ring-2 ring-primary/50")}>{item.label}</Button>
+                    <Button variant="outline" disabled={done} onClick={() => { onPick(item); if (item.say) voice?.play(`coach:${c.id}:${item.id}`, item.say); }} className={cn("h-auto w-full justify-start whitespace-normal rounded-lg border-border/70 p-3 text-left font-medium shadow-none", hint === stage.id && item.kind === "key" && !done && "border-primary ring-2 ring-primary/50")}>{item.label}</Button>
+                    {done && item.say && <div className="mt-1" data-patient-reply={item.id}><p className="rounded-2xl rounded-tl-sm border bg-card p-3 text-sm font-semibold text-navy"><span className="block text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Patient</span>“{item.say}”</p><ListenButton clipId={`coach:${c.id}:${item.id}`} text={item.say} label="Hear it again" /></div>}
                     {done && <div aria-live="polite" className={cn("mt-1 rounded-lg border-l-4 p-3 text-sm", item.kind === "key" ? "border-success bg-success-soft" : item.kind === "useful" ? "border-primary bg-primary-soft" : "border-warning bg-warning-soft")}>
                       <p className="flex items-center gap-2 font-bold text-navy">{item.kind === "distractor" ? <MinusCircle className="size-4" aria-hidden /> : <CheckCircle2 className="size-4" aria-hidden />}{item.kind === "key" ? "Key question" : item.kind === "useful" ? "Useful" : "Not helpful here"}</p>
                       {finding && <p className="mt-1"><span className="font-semibold">You find: </span>{finding}</p>}

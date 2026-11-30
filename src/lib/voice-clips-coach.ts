@@ -1,0 +1,16 @@
+// Generated 2026-11-30: the patient's spoken replies in the case 4 Coached consultation (DRAFT).
+// Do not edit by hand: if the source text changes, regenerate the clip and this entry together.
+import type { VoiceClip } from "./voice";
+
+export const coachClips: VoiceClip[] = [
+  {"id": "coach:complex:ask:family", "kind": "patient", "file": "htn-complex-coach-ask-family.mp3", "voice": "Esjai (mature South London woman)", "model": "eleven_v4", "generated": "2026-11-30", "matches": "My mum had it, yes. Most of my family do."},
+  {"id": "coach:complex:ask:adherence", "kind": "patient", "file": "htn-complex-coach-ask-adherence.mp3", "voice": "Esjai (mature South London woman)", "model": "eleven_v4", "generated": "2026-11-30", "matches": "Honestly? I skip the amlodipine when my ankles swell up. And the water tablet has me up all night, so I leave that one too. Probably three doses a week."},
+  {"id": "coach:complex:ask:duration", "kind": "patient", "file": "htn-complex-coach-ask-duration.mp3", "voice": "Esjai (mature South London woman)", "model": "eleven_v4", "generated": "2026-11-30", "matches": "Oh, years now. Since well before my heart attack."},
+  {"id": "coach:complex:ask:symptoms", "kind": "patient", "file": "htn-complex-coach-ask-symptoms.mp3", "voice": "Esjai (mature South London woman)", "model": "eleven_v4", "generated": "2026-11-30", "matches": "I get a bit dizzy when I stand up sometimes. No chest pain, no bad headaches, and my breathing and eyesight are fine."},
+  {"id": "coach:complex:ask:fourth", "kind": "patient", "file": "htn-complex-coach-ask-fourth.mp3", "voice": "Esjai (mature South London woman)", "model": "eleven_v4", "generated": "2026-11-30", "matches": "Another one? I’d rather not, if I’m honest. I struggle with the ones I’ve got."},
+  {"id": "coach:complex:med:otc", "kind": "patient", "file": "htn-complex-coach-med-otc.mp3", "voice": "Esjai (mature South London woman)", "model": "eleven_v4", "generated": "2026-11-30", "matches": "Only ibuprofen, for my knee. The 400 milligram ones, three times a day, most days. About six weeks now."},
+  {"id": "coach:complex:med:brand", "kind": "patient", "file": "htn-complex-coach-med-brand.mp3", "voice": "Esjai (mature South London woman)", "model": "eleven_v4", "generated": "2026-11-30", "matches": "I don’t mind which brand it is. They all look the same to me."},
+  {"id": "coach:complex:med:reconcile", "kind": "patient", "file": "htn-complex-coach-med-reconcile.mp3", "voice": "Esjai (mature South London woman)", "model": "eleven_v4", "generated": "2026-11-30", "matches": "The ramipril and amlodipine I take in the morning, with my heart tablets and the metformin. The indapamide I often take at bedtime."},
+  {"id": "coach:complex:res:secondary", "kind": "patient", "file": "htn-complex-coach-res-secondary.mp3", "voice": "Esjai (mature South London woman)", "model": "eleven_v4", "generated": "2026-11-30", "matches": "I’m told I snore something terrible. And I do nod off in the afternoons."},
+  {"id": "coach:complex:res:lifestyle", "kind": "patient", "file": "htn-complex-coach-res-lifestyle.mp3", "voice": "Esjai (mature South London woman)", "model": "eleven_v4", "generated": "2026-11-30", "matches": "I live on ready meals, really. My knee stops me doing much. What I want most is fewer side effects."},
+];

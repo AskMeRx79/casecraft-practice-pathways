@@ -2,14 +2,16 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { AppProvider, emptyCaseProgress, loadSavedState, SEED_CLEANUP } from "@/lib/store";
 import { hypertensionCases } from "@/lib/data";
-import { ASSESSMENT_PILOT_RELEASE, NO_FINDING, assessmentPassed, assessmentPilotFor, assessmentPilots, coachStages, coachSummary, modeLocked, outcomeLabel, pilotCase, reviewCase, reviewDecision, stageState } from "@/lib/assessment-pilot";
+import { ASSESSMENT_PILOT_RELEASE, NO_FINDING, assessmentPassed, assessmentPilotFor, assessmentPilots, coachReplies, coachStages, coachSummary, modeLocked, outcomeLabel, pilotCase, reviewCase, reviewDecision, stageState } from "@/lib/assessment-pilot";
 import { CaseRunner } from "@/components/CaseRunner";
+import { VOICE_RELEASE, clipUrl, getClip } from "@/lib/voice";
 
 const h = vi.hoisted(() => ({ saved: undefined as unknown }));
 vi.mock("@/lib/idb", () => ({ idbGet: async () => h.saved, idbSet: async () => undefined }));
 vi.mock("@tanstack/react-router", () => ({ Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a> }));
 const asRole = (role: "learner" | "supervisor") => { h.saved = loadSavedState({ migrations: [SEED_CLEANUP], role }); };
-beforeEach(() => { h.saved = undefined; });
+const played: string[] = [];
+beforeEach(() => { h.saved = undefined; played.length = 0; localStorage.clear(); vi.stubGlobal("Audio", class { src: string; constructor(src: string) { this.src = src; } play() { played.push(this.src); return Promise.resolve(); } pause() { /* no-op */ } }); });
 const complex = hypertensionCases.find((c) => c.id === "complex")!;
 const pilot = assessmentPilots["complex"]!;
 const words = (t: string) => t.trim().split(/\s+/).length;
@@ -106,6 +108,27 @@ describe("Guided / Assessment pilot on case 4: content and pass rule", () => {
   });
 });
 
+describe("Patient voice in the coached consultation (draft)", () => {
+  it("every question said to the patient has a first-person reply and a matching clip; checks and results have none", () => {
+    const bank = coachStages["complex"]!.flatMap((s) => s.bank);
+    const spoken = bank.filter((i) => i.say);
+    expect(spoken.map((i) => i.id).sort()).toEqual(Object.keys(coachReplies).sort());
+    expect(spoken).toHaveLength(10);
+    // Helpful and unhelpful questions are both voiced
+    expect(new Set(spoken.map((i) => i.kind))).toEqual(new Set(["key", "useful", "distractor"]));
+    for (const i of spoken) {
+      expect(i.say, i.id).toMatch(/\b(I|my|I’m|I’d)\b/i);
+      expect(words(i.say!), i.id).toBeLessThanOrEqual(32);
+      const clip = getClip(`coach:complex:${i.id}`);
+      expect(clip?.matches, i.id).toBe(i.say);
+      expect(clipUrl(clip!), i.id).toBeTruthy();
+      expect(clip!.voice).toBe(getClip("case:complex")!.voice);
+    }
+    for (const id of ["med:repeat", "obs:repeat", "obs:home", "obs:standing", "obs:legs", "res:cxr", "res:bloods", "res:lipids"]) expect(bank.find((i) => i.id === id)!.say, id).toBeUndefined();
+    expect(VOICE_RELEASE.status).toBe("draft");
+  });
+});
+
 describe("Guided / Assessment pilot on case 4: the learner's path", () => {
   const start = async () => { asRole("supervisor"); const r = render(<AppProvider><CaseRunner c={complex} /></AppProvider>); await screen.findByRole("heading", { name: complex.title }); return r; };
   it("learners do not get the pilot", async () => {
@@ -118,6 +141,12 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     const r = await start();
     expect(screen.getByRole("radio", { name: /^Coached/ })).toHaveAttribute("aria-checked", "true");
     const stage = (id: string) => r.container.querySelector(`[data-coach-stage='${id}']`) as HTMLElement;
+    // She waits to be called in; nothing can be asked before that
+    expect(r.container.querySelector("[data-coached]")).toBeNull();
+    expect(within(r.container.querySelector("[data-waiting-room]") as HTMLElement).getByText(/is in the waiting room/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Call the patient in" }));
+    expect(played.at(-1)).toMatch(/htn-complex/);
+    expect(screen.getByText(`“${complex.opening}”`)).toBeVisible();
     expect(stage("ask").getAttribute("data-stage-state")).toBe("active");
     expect(stage("medicines").getAttribute("data-stage-state")).toBe("locked");
     expect(r.container.querySelector("[data-coach-stage='results']")).toBeNull(); // belongs to decision 2
@@ -125,6 +154,9 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     // An unhelpful question gets an immediate response and does not move you on
     fireEvent.click(screen.getByRole("button", { name: "Does high blood pressure run in your family?" }));
     expect(within(stage("ask")).getByText("Not helpful here")).toBeVisible();
+    // She answers an unhelpful question too, in her own words and voice, so the sound gives nothing away
+    expect(within(stage("ask")).getByText("“My mum had it, yes. Most of my family do.”")).toBeVisible();
+    expect(played.at(-1)).toMatch(/htn-complex-coach-ask-family/);
     expect(within(stage("ask")).getByText(/does not explain why her blood pressure is high on three medicines/)).toBeVisible();
     expect(stage("medicines").getAttribute("data-stage-state")).toBe("locked");
     expect(screen.getByRole("button", { name: "Commit decision" })).toBeDisabled();
@@ -135,11 +167,20 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     // The key question answers, explains and opens the next stage
     fireEvent.click(screen.getByRole("button", { name: "How often do you manage to take each tablet?" }));
     expect(within(stage("ask")).getByText("Key question")).toBeVisible();
+    expect(r.container.querySelector("[data-patient-reply='ask:adherence']")!.textContent).toMatch(/I skip the amlodipine when my ankles swell up/);
+    expect(played.at(-1)).toMatch(/htn-complex-coach-ask-adherence/);
+    // Muting stops her voice; the words stay on screen
+    fireEvent.click(screen.getByRole("button", { name: "Patient voice on" }));
+    const before = played.length;
     expect(within(stage("ask")).getByText(/Skips amlodipine because of ankle swelling/)).toBeVisible();
     expect(within(stage("ask")).getByText(/Stage complete, with 2 unhelpful picks\./)).toBeVisible();
     expect(stage("medicines").getAttribute("data-stage-state")).toBe("active");
     fireEvent.click(screen.getByRole("button", { name: "Do you take anything you buy yourself, such as painkillers?" }));
+    expect(played).toHaveLength(before);
+    expect(r.container.querySelector("[data-patient-reply='med:otc']")!.textContent).toMatch(/Only ibuprofen, for my knee/);
     fireEvent.click(screen.getByRole("button", { name: "Look at her home BP diary and how she measures" }));
+    // A check is not something she says: no patient reply
+    expect(r.container.querySelector("[data-patient-reply='obs:home']")).toBeNull();
     expect(within(stage("readings")).getByText(/Now answer the question below\./)).toBeVisible();
     fireEvent.click(screen.getByRole("radio", { name: "Resistant hypertension remains unconfirmed" }));
     expect(screen.getByRole("button", { name: "Commit decision" })).toBeEnabled();
