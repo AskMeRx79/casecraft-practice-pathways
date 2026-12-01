@@ -32,6 +32,7 @@ export function ListenButton({ clipId, text, label = "Listen" }: { clipId: strin
     }
     const a = audio.current;
     a.playbackRate = SPEEDS[speed];
+    a.volume = storedVolume();
     if (playing) { a.pause(); setPlaying(false); }
     else { void a.play()?.catch(() => setPlaying(false)); setPlaying(true); }
   };
@@ -50,6 +51,9 @@ export function ListenButton({ clipId, text, label = "Listen" }: { clipId: strin
 }
 
 const SOUND_KEY = "practicelab-patient-voice";
+const VOLUME_KEY = "practicelab-patient-volume";
+/** Voice volume, 0 to 1, remembered on this device. */
+export const storedVolume = () => { try { const v = Number(localStorage.getItem(VOLUME_KEY) ?? "1"); return v >= 0 && v <= 1 ? v : 1; } catch { return 1; } };
 /**
  * The patient's voice in a consultation: plays a clip in response to something the learner just did (a tap,
  * so browsers allow the sound). One clip at a time. Silent unless the clip exists, still matches the on-screen
@@ -62,15 +66,17 @@ export function usePatientVoice() {
   useEffect(() => () => { audio.current?.pause(); }, []);
   const allowed = Boolean(app) && (VOICE_RELEASE.status !== "draft" || isEducatorView(app!.state.role));
   const urlFor = (clipId: string, text: string) => { const clip = getClip(clipId); return allowed && clip && clip.matches === text ? clipUrl(clip) : undefined; };
+  const [volume, setVol] = useState(storedVolume);
+  const setVolume = (v: number) => { setVol(v); if (audio.current) audio.current.volume = v; try { localStorage.setItem(VOLUME_KEY, String(v)); } catch { /* private mode */ } };
   const stop = () => { audio.current?.pause(); audio.current = null; };
   const play = (clipId: string, text: string) => {
     stop();
     const url = urlFor(clipId, text);
     if (!url || !sound) return false;
-    try { const a = new Audio(url); audio.current = a; void a.play()?.catch(() => undefined); } catch { return false; }
+    try { const a = new Audio(url); a.volume = volume; audio.current = a; void a.play()?.catch(() => undefined); } catch { return false; }
     return true;
   };
   const toggle = () => { const next = !sound; if (!next) stop(); setSound(next); try { localStorage.setItem(SOUND_KEY, next ? "on" : "off"); } catch { /* private mode */ } };
-  return { allowed, sound, toggle, play, stop, has: (clipId: string, text: string) => Boolean(urlFor(clipId, text)) };
+  return { allowed, sound, toggle, play, stop, volume, setVolume, has: (clipId: string, text: string) => Boolean(urlFor(clipId, text)) };
 }
 export type PatientVoice = ReturnType<typeof usePatientVoice>;
