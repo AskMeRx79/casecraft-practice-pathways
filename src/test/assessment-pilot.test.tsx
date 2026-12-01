@@ -319,7 +319,8 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     for (const name of ["1. What you checked", "2. What you decided", "3. How you would explain it"]) expect(within(debrief).getByRole("heading", { name })).toBeVisible();
     // Advisor returns once the attempt is over
     expect(screen.getByRole("button", { name: "Advisor" })).toBeVisible();
-    // Replay and complete it with the relevant findings
+    // Replay (on the Finish page) and complete it with the relevant findings
+    fireEvent.click(within(screen.getByRole("list", { name: "Case steps" })).getByRole("button", { name: "Finish" }));
     fireEvent.click(screen.getByRole("button", { name: /Replay/ }));
     fireEvent.click(screen.getByRole("radio", { name: /^Assessment/ }));
     openD1();
