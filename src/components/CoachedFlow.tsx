@@ -56,6 +56,7 @@ export function CoachedFlow({ c, record, image, stages, picks, onPick, voice, fi
       <div ref={top} tabIndex={-1} className="flex flex-wrap items-center justify-between gap-2 outline-none">
         <p className="text-sm font-bold text-navy" data-coach-progress>Step {index + 1} of {names.length} · {names[index]}</p>
         <div className="flex flex-wrap gap-2">{step !== "record" && step !== "arrive" && record && <Button size="sm" variant="ghost" aria-expanded={showRecord} onClick={() => setShowRecord((v) => !v)}><FileText aria-hidden />{showRecord ? "Hide record" : "Patient record"}</Button>}{step !== "record" && soundSwitch}{step !== "record" && volumeControl}</div>
+        {step !== "record" && voice.allowed && <p className="w-full text-right text-[11px] text-muted-foreground" data-voice-label>AI-generated voice · draft, pending clinical review</p>}
       </div>
       <div className="mt-2 flex gap-1" aria-hidden>{names.map((n, i) => <span key={n} className={cn("h-1.5 flex-1 rounded-full", i < index ? "bg-success" : i === index ? "bg-primary" : "bg-muted")} />)}</div>
       {showRecord && record && <div className="mt-3"><PatientRecordView c={c} record={record} /></div>}
