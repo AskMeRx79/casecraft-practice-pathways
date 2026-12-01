@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { AppProvider, loadSavedState, SEED_CLEANUP } from "@/lib/store";
 import { hypertensionCases } from "@/lib/data";
-import { assessmentPilots, coachResults, coachStages, dialogueOutcome, expectedBearing, neutralAnswer, neutralStages, pilotCase, reviewDialogue } from "@/lib/assessment-pilot";
+import { assessmentPilots, bmi, bpTechnique, learnMore, patientRecords, coachResults, coachStages, dialogueOutcome, expectedBearing, neutralAnswer, neutralStages, pilotCase, reviewDialogue } from "@/lib/assessment-pilot";
 import { CaseRunner } from "@/components/CaseRunner";
 
 const h = vi.hoisted(() => ({ saved: undefined as unknown }));
@@ -72,7 +72,7 @@ describe("Dialogue assessment (draft pilot): the learner's path", () => {
   it("keeps the existing assessment available beside it", async () => {
     render(<AppProvider><CaseRunner c={complex} /></AppProvider>);
     await screen.findByRole("heading", { name: complex.title });
-    expect(screen.getAllByRole("radio").map((x) => x.textContent!.split(/(?=[A-Z][a-z]+ |The |Pick |No )/)[0])).toEqual(["Coached", "Dialogue assessment", "Assessment"]);
+    expect(screen.getAllByRole("radio").map((x) => x.textContent!.split(/(?=[A-Z][a-z]+ |The |Pick |No )/)[0])).toEqual(["Dialogue assessment", "Coached", "Assessment"]);
   });
   it("same dialogue, silent coach: no verdicts, no gating, neutral parts, answers in text with replay and volume", async () => {
     const r = await start();
@@ -155,5 +155,37 @@ describe("Dialogue assessment (draft pilot): the learner's path", () => {
     const d2 = debrief.querySelector("[data-decided='c4-action']") as HTMLElement;
     expect(d2.querySelector("[data-score='gathering']")!.textContent).toBe("Information gathering: 3 of 3 important questions asked");
     expect(d2.querySelector("[data-assessment-verdict]")!.getAttribute("data-assessment-verdict")).toBe("correct-complete");
+  });
+  it("observations are optional: review the recorded reading, or measure with position, cuff and the cuff sounds; nothing is compulsory", async () => {
+    const r = await start();
+    fireEvent.click(screen.getByRole("button", { name: "Call the patient in" }));
+    fireEvent.click(screen.getByRole("button", { name: /Start the consultation/ }));
+    // The decision is available without touching the record or the observations
+    expect(screen.getByRole("button", { name: /Go to the decision/ })).toBeEnabled();
+    expect(r.container.querySelector("[data-observations]")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Observations" }));
+    const obs = r.container.querySelector("[data-observations]") as HTMLElement;
+    fireEvent.click(within(obs).getByRole("button", { name: "Review the recorded reading" }));
+    expect(obs.querySelector("[data-bp-recorded]")!.textContent).toMatch(/166\/92 mmHg/);
+    fireEvent.click(within(obs).getByRole("button", { name: "Weigh and measure" }));
+    expect(obs.querySelector("[data-body-result]")!.textContent).toBe("78 kg · 1.62 m · BMI 29.7");
+    // Measuring asks for the position and the cuff before the cuff sounds; assessment gives no feedback or help
+    fireEvent.click(within(obs).getByRole("button", { name: "Measure now" }));
+    expect(obs.querySelector("[data-korotkoff]")).toBeNull();
+    fireEvent.click(within(obs).getByRole("radio", { name: /Sitting on the couch edge/ }));
+    fireEvent.click(within(obs).getByRole("radio", { name: /Large adult cuff/ }));
+    expect(obs.querySelector("[data-korotkoff='embedded']")).not.toBeNull();
+    expect(obs.textContent).not.toMatch(/Right|Try another|Show me how/);
+  });
+  it("the BP technique is reported in the debrief with optional help, and Learn more offers two links with Finish now", () => {
+    expect(bpTechnique("complex", undefined)).toBeUndefined();
+    expect(bpTechnique("complex", { bpRecorded: true })).toBeUndefined();
+    expect(bpTechnique("complex", { position: "chair", cuff: "standard", sys: 164, dia: 90 })).toMatchObject({ position: true, cuff: false, measured: true, reading: true, actual: "166/92" });
+    expect(bpTechnique("complex", { position: "couch", cuff: "large", sys: 150, dia: 92 })).toMatchObject({ position: false, cuff: true, reading: false });
+    expect(bmi({ weightKg: 78, heightM: 1.62 })).toBe(29.7);
+    expect(learnMore["complex"]!.map((m) => m.source)).toEqual(["NICE", "British Heart Foundation"]);
+    const letter = patientRecords["complex"]!.letters[0]!;
+    expect(`${letter.address.join(" ")} ${letter.to}`).toMatch(/fictional.*fictional/);
+    expect(letter.recommendations.length).toBeGreaterThanOrEqual(3);
   });
 });
