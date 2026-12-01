@@ -141,9 +141,10 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
   it("coached is a clinic visit, one screen at a time: record, patient arrives, one stage per screen, then the decision", async () => {
     const r = await start();
     // The case opens straight into Coached: no mode cards in the way, with the other modes one tap away
+    // One way through: there is no mode to choose
     expect(r.container.querySelector("[data-mode-chooser]")).toBeNull();
-    expect(r.container.querySelector("[data-case-mode]")!.getAttribute("data-case-mode")).toBe("guided");
-    expect(screen.getByRole("button", { name: "Change mode" })).toBeVisible();
+    expect(r.container.querySelector("[data-case-mode]")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Change mode" })).toBeNull();
     const step = () => r.container.querySelector("[data-coached-block]")!.getAttribute("data-coach-step");
     const stage = (id: string) => r.container.querySelector(`[data-coach-stage='${id}']`) as HTMLElement;
     // 1. The record: what is prescribed, the last result and the letter. Nothing can be asked yet
@@ -191,6 +192,7 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     fireEvent.click(within(stage("ask")).getByText("Why"));
     expect(why).toBeVisible();
     expect(screen.getByText("Find the key question to move on.")).toBeVisible();
+    expect(r.container.querySelector("[data-coach-tally]")!.textContent).toBe("Key questions found: 0 of 3 · Questions asked: 1");
     // A second unhelpful pick offers a hint
     expect(screen.queryByRole("button", { name: /Show me the key question/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "How long have you had high blood pressure?" }));
@@ -222,11 +224,23 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     fireEvent.click(screen.getByRole("button", { name: /Go to the decision/ }));
     expect(step()).toBe("decide");
     expect(r.container.querySelector("[data-coached]")).toBeNull();
+    // Assessed as you go: a wrong first answer is scored, with feedback at once, and can be retried to learn
+    fireEvent.click(screen.getByRole("radio", { name: "Resistant hypertension is confirmed" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Supports my choice: Do you take anything/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Submit decision" }));
+    let verdict = r.container.querySelector("[data-dialogue-verdict]") as HTMLElement;
+    expect(verdict.getAttribute("data-assessment-verdict")).toBe("not-correct");
+    expect(verdict.querySelector("[data-score='gathering']")!.textContent).toBe("Information gathering: 3 of 3 important questions asked");
+    expect(verdict.querySelector("[data-score='decision']")!.textContent).toBe("Classification not supported by the findings");
+    expect(verdict.querySelector("[data-score='reasoning']")!.textContent).toBe("Clinical reasoning not shown");
+    fireEvent.click(screen.getByRole("button", { name: /Try again/ }));
     fireEvent.click(screen.getByRole("radio", { name: "Resistant hypertension remains unconfirmed" }));
-    expect(screen.getByRole("button", { name: "Commit decision" })).toBeEnabled();
-    expect(r.container.querySelector("[data-justification]")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Commit decision" }));
-    expect((r.container.querySelector("[data-assessment-verdict]") as HTMLElement).getAttribute("data-assessment-verdict")).toBe("correct-complete");
+    fireEvent.click(screen.getByRole("button", { name: /^Supports my choice: Do you take anything/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Submit decision" }));
+    // The first submission is the one that counts; the retry is recorded separately
+    verdict = r.container.querySelector("[data-dialogue-verdict]") as HTMLElement;
+    expect(verdict.getAttribute("data-assessment-verdict")).toBe("not-correct");
+    expect(verdict.querySelector("[data-attempts]")!.textContent).toMatch(/Scored on your first submission\. Later attempts \(1\)/);
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     // Decision 2: she is already in the room, so it goes straight to its stage
     expect(step()).toBe("results");
@@ -234,129 +248,13 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     fireEvent.click(screen.getByRole("button", { name: "Check kidney function, potassium and sodium" }));
     fireEvent.click(screen.getByRole("button", { name: /Go to the decision/ }));
     fireEvent.click(screen.getByRole("radio", { name: /^Stop the ibuprofen/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Commit decision" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Supports my choice: Check kidney function/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Submit decision" }));
+    expect((r.container.querySelector("[data-dialogue-verdict]") as HTMLElement).getAttribute("data-assessment-verdict")).toBe("correct-complete");
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     const debrief = screen.getByRole("region", { name: "Assessment debrief" });
-    expect(within(debrief).getByText("Coached mode (with feedback at each step)")).toBeVisible();
+    expect(within(debrief).getByText("Coached · assessed as you go")).toBeVisible();
+    expect(debrief.querySelector("[data-decided='c4-action'] [data-score='reasoning']")!.textContent).toBe("Clinical reasoning shown");
     expect(debrief.querySelector("[data-coach-summary]")!.textContent).toBe("You found 4 of 4 key questions in 6 picks, 2 of them unhelpful.");
-  });
-  const openD1 = () => {
-    fireEvent.click(screen.getByRole("button", { name: "Explore missed doses without judgement" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Medicines" }));
-    fireEvent.click(screen.getByRole("button", { name: "Ask explicitly about OTC analgesics" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Observations" }));
-    fireEvent.click(screen.getByRole("button", { name: "Inspect variable home BP and device technique" }));
-  };
-  it("assessment gives no clues: no Advisor, no suggestions, no examination teaching, findings all shown alike; the task is in view at the top", async () => {
-    const r = await start();
-    pickMode(/^Assessment/);
-    // The mode cards collapse to one line
-    expect(r.container.querySelector("[data-mode-chooser]")).toBeNull();
-    expect(r.container.querySelector("[data-case-mode]")!.textContent).toMatch(/Assessment mode.*first answer is scored/);
-    expect(screen.queryByRole("button", { name: "Advisor" })).toBeNull();
-    expect(r.container.querySelector("[data-coached-block]")).toBeNull();
-    expect(r.container.querySelector("[data-suggested]")).toBeNull();
-    expect(screen.queryByText(/Before committing, request:/)).toBeNull();
-    // Brief: opening line, clinic BP, current treatment, the question and a jump link
-    const brief = r.container.querySelector("[data-case-brief]") as HTMLElement;
-    expect(brief.textContent).toContain(complex.opening);
-    for (const f of pilotCase(complex, pilot).initialFacts) expect(brief.textContent).toContain(f.value);
-    expect(within(brief).getByText("Which classification is best supported at this point?")).toBeVisible();
-    expect(within(brief).getByRole("link", { name: /go to the answers/ })).toBeVisible();
-    // Every opened finding is expanded and styled the same, essential or not
-    openD1();
-    fireEvent.click(screen.getByRole("tab", { name: "Examine" }));
-    fireEvent.click(within(screen.getByRole("tablist").parentElement as HTMLElement).getAllByRole("button").filter((b) => !b.hasAttribute("role") && !(b as HTMLButtonElement).disabled)[0]!);
-    const opened = [...r.container.querySelectorAll("details")].filter((d) => d.querySelector("summary")?.className.includes("text-navy"));
-    expect(opened.length).toBeGreaterThanOrEqual(4);
-    for (const d of opened) { expect(d.open).toBe(true); expect(d.className).not.toContain("destructive"); }
-    expect(screen.queryByText(/Examination teaching/)).toBeNull();
-  });
-  it("the mode cannot be switched mid-attempt: it locks as soon as anything is opened", async () => {
-    const r = await start();
-    pickMode(/^Assessment/);
-    // Before anything is opened the learner may still change their mind
-    fireEvent.click(screen.getByRole("button", { name: "Change mode" }));
-    expect(r.container.querySelector("[data-mode-chooser]")).not.toBeNull();
-    pickMode(/^Assessment/);
-    fireEvent.click(screen.getByRole("button", { name: "Explore missed doses without judgement" }));
-    expect(screen.queryByRole("button", { name: "Change mode" })).toBeNull();
-    expect(r.container.querySelector("[data-mode-locked]")!.getAttribute("data-mode-locked")).toBe("yes");
-    expect(r.container.querySelector("[data-mode-chooser]")).toBeNull();
-    // Starting again mid-case asks first, then clears the attempt and offers the modes again
-    const ask = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
-    fireEvent.click(screen.getByRole("button", { name: "start again" }));
-    expect(r.container.querySelector("[data-mode-chooser]")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "start again" }));
-    expect(ask).toHaveBeenCalledTimes(2);
-    expect(r.container.querySelector("[data-mode-chooser]")).not.toBeNull();
-    expect(screen.getByRole("button", { name: "Call the patient in" })).toBeVisible();
-  });
-  it("RELEASE TEST in the app: right classification, nothing opened, then completed properly on a replay", async () => {
-    const r = await start();
-    pickMode(/^Assessment/);
-    // Decision 1 with no findings opened: the answer is accepted, with no feedback until the debrief
-    fireEvent.click(screen.getByRole("radio", { name: "Resistant hypertension remains unconfirmed" }));
-    expect(screen.getByRole("button", { name: "Commit decision" })).toBeDisabled();
-    expect(screen.getByText("Choose the finding that most influenced you.")).toBeVisible();
-    fireEvent.click(screen.getByRole("radio", { name: "I have not opened any findings" }));
-    fireEvent.click(screen.getByRole("button", { name: "Commit decision" }));
-    expect(r.container.querySelector("[data-assessment-verdict]")).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Good choice" })).toBeNull();
-    expect(screen.getByRole("heading", { name: "What do you do next?" })).toBeVisible();
-    // Decision 2 done properly
-    fireEvent.click(screen.getByText(/Look back at the consultation/));
-    fireEvent.click(screen.getByRole("tab", { name: "Ask" }));
-    fireEvent.click(screen.getByRole("button", { name: "Explore missed doses without judgement" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Medicines" }));
-    fireEvent.click(screen.getByRole("button", { name: "Ask explicitly about OTC analgesics" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Results" }));
-    fireEvent.click(screen.getByRole("button", { name: "Check creatinine, eGFR, potassium and sodium" }));
-    fireEvent.click(screen.getByRole("radio", { name: /^Stop the ibuprofen/ }));
-    fireEvent.click(screen.getByRole("radio", { name: "Check creatinine, eGFR, potassium and sodium" }));
-    fireEvent.change(screen.getByLabelText("Why this finding"), { target: { value: "eGFR has dropped, so the ibuprofen has to stop first." } });
-    fireEvent.click(screen.getByRole("button", { name: "Commit decision" }));
-    const debrief = screen.getByRole("region", { name: "Assessment debrief" });
-    expect(debrief.getAttribute("data-assessment-debrief")).toBe("incomplete");
-    expect(within(debrief).getByText("Assessment mode · scored on first answers")).toBeVisible();
-    const d1 = debrief.querySelector("[data-decided='c4-evidence']") as HTMLElement;
-    expect(d1.querySelector("[data-score='decision']")!.textContent).toBe("Classification correct");
-    expect(d1.querySelector("[data-score='evidence']")!.textContent).toBe("Insufficient evidence reviewed");
-    expect(d1.querySelector("[data-cited]")!.textContent).toBe("Finding you cited: none");
-    expect(d1.textContent).toMatch(/Not opened: Ask explicitly about OTC analgesics\./);
-    const d2 = debrief.querySelector("[data-decided='c4-action']") as HTMLElement;
-    expect(d2.querySelector("[data-score='decision']")!.textContent).toBe("Action correct");
-    expect(d2.querySelector("[data-score='evidence']")!.textContent).toBe("Evidence reviewed and used");
-    // The feedback explains how the findings support the decision
-    expect(within(d2).getByText("How the findings you opened support the decision")).toBeVisible();
-    expect(d2.textContent).toMatch(/Check creatinine, eGFR, potassium and sodium \(the one you cited\)\. eGFR has fallen from 49 to 38/);
-    expect(within(d2).getByText(/eGFR has dropped, so the ibuprofen has to stop first\./)).toBeVisible();
-    expect(debrief.querySelectorAll("[data-essential='missed']")).toHaveLength(3);
-    // The debrief is three tabs; the result shows first
-    expect(within(debrief).getByRole("heading", { name: "What you decided" })).toBeVisible();
-    for (const [tab, name] of [["What you checked", "What you checked"], ["Explain it", "How you would explain it"]]) { fireEvent.click(within(debrief).getByRole("tab", { name: tab })); expect(within(debrief).getByRole("heading", { name })).toBeVisible(); expect(within(debrief).queryByRole("heading", { name: "What you decided" })).toBeNull(); }
-    fireEvent.click(within(debrief).getByRole("tab", { name: "Your result" }));
-    // Advisor returns once the attempt is over
-    expect(screen.getByRole("button", { name: "Advisor" })).toBeVisible();
-    // Replay (on the Finish page) and complete it with the relevant findings
-    fireEvent.click(within(screen.getByRole("list", { name: "Case steps" })).getByRole("button", { name: "Finish" }));
-    fireEvent.click(screen.getByRole("button", { name: /Replay/ }));
-    pickMode(/^Assessment/);
-    openD1();
-    fireEvent.click(screen.getByRole("radio", { name: "Resistant hypertension remains unconfirmed" }));
-    fireEvent.click(screen.getByRole("radio", { name: "Ask explicitly about OTC analgesics" }));
-    fireEvent.click(screen.getByRole("button", { name: "Commit decision" }));
-    fireEvent.click(screen.getByText(/Look back at the consultation/));
-    fireEvent.click(screen.getByRole("tab", { name: "Results" }));
-    fireEvent.click(screen.getByRole("button", { name: "Check creatinine, eGFR, potassium and sodium" }));
-    fireEvent.click(screen.getByRole("radio", { name: /^Stop the ibuprofen/ }));
-    fireEvent.click(screen.getByRole("radio", { name: "Explore missed doses without judgement" }));
-    fireEvent.click(screen.getByRole("button", { name: "Commit decision" }));
-    const done = screen.getByRole("region", { name: "Assessment debrief" });
-    expect(done.getAttribute("data-assessment-debrief")).toBe("complete");
-    const c1 = done.querySelector("[data-decided='c4-evidence']") as HTMLElement;
-    expect(c1.querySelector("[data-assessment-verdict]")!.getAttribute("data-assessment-verdict")).toBe("correct-complete");
-    expect(c1.textContent).toMatch(/Ask explicitly about OTC analgesics \(the one you cited\)\. Regular ibuprofen raises blood pressure/);
-    expect(c1.textContent).toMatch(/She misses about three doses a week/);
   });
 });
