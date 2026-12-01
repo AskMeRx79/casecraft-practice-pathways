@@ -98,9 +98,9 @@ export const patientRecords: Record<string, PatientRecord> = {
 // ---- Coached mode (replaces Guided in the pilot): a question bank per stage, with an immediate response ----
 export type CoachKind = "key" | "useful" | "distractor";
 /** One thing the learner can ask or check. Key and useful items open a real finding; distractors only respond. */
-export interface CoachItem { id: string; label: string; kind: CoachKind; actionId?: string; response: string; /** What the patient says in reply (DRAFT). Only for things said to her; checks and results have none. */ say?: string }
+export interface CoachItem { id: string; label: string; kind: CoachKind; actionId?: string; response: string; /** What a check or test shows, stated plainly with no interpretation (DRAFT). Used when the coach is silent. */ result?: string; /** What the patient says in reply (DRAFT). Only for things said to her; checks and results have none. */ say?: string }
 export interface CoachStage { id: string; decisionId: string; title: string; intro: string; bank: CoachItem[] }
-const item = (id: string, kind: CoachKind, label: string, response: string, actionId?: string): CoachItem => ({ id, kind, label, response, ...(actionId ? { actionId } : {}), ...(coachReplies[id] ? { say: coachReplies[id] } : {}) });
+const item = (id: string, kind: CoachKind, label: string, response: string, actionId?: string): CoachItem => ({ id, kind, label, response, ...(actionId ? { actionId } : {}), ...(coachReplies[id] ? { say: coachReplies[id] } : {}), ...(coachResults[id] ? { result: coachResults[id] } : {}) });
 
 /** The patient's spoken replies in case 4 (DRAFT — pending clinical review). Every question put to her gets one, helpful or not, so the voice never gives the answer away. */
 export const coachReplies: Record<string, string> = {
@@ -114,6 +114,17 @@ export const coachReplies: Record<string, string> = {
   "med:reconcile": "The ramipril and amlodipine I take in the morning, with my heart tablets and the metformin. The indapamide I often take at bedtime.",
   "res:secondary": "I’m told I snore something terrible. And I do nod off in the afternoons.",
   "res:lifestyle": "I live on ready meals, really. My knee stops me doing much. What I want most is fewer side effects."
+};
+/** What each check or test shows in case 4, with no interpretation (DRAFT — pending clinical review). */
+export const coachResults: Record<string, string> = {
+  "med:repeat": "Her next repeat prescription is due in nine days.",
+  "obs:repeat": "Third clinic reading: 164/90 mmHg.",
+  "obs:home": "Home diary: readings from 126/76 to 174/98 mmHg. Several days are missing and the times vary.",
+  "obs:standing": "166/92 mmHg seated, 148/84 mmHg standing. She feels slightly dizzy.",
+  "obs:legs": "No leg cuff is available in the room today.",
+  "res:cxr": "Chest X-ray requested. There is no result today.",
+  "res:bloods": "eGFR 38 (was 49), potassium 5.2, sodium 133 mmol/L. Urine ACR 12 mg/mmol.",
+  "res:lipids": "Lipids requested. There is no result today.",
 };
 export const coachStages: Record<string, CoachStage[]> = {
   complex: [
@@ -176,6 +187,8 @@ export interface DecisionReview {
   cited?: string;
   /** The answer that was scored. */
   optionId?: string;
+  /** Dialogue assessment pilot: the three separate scores and the reported detail. */
+  dialogue?: DialogueReview;
   /** How many answers were committed for this decision in this attempt; assessment scores the first. */
   attempts: number;
 }
@@ -214,14 +227,71 @@ export function reviewDecision(pilot: AssessmentPilot, decisionId: string, optio
  * Each decision reviewed against the pass rule. Assessment scores the FIRST answer committed in this attempt
  * (later answers come after the feedback has been seen); Coached uses the latest.
  */
-export function reviewCase(pilot: AssessmentPilot, progress: CaseProgress): DecisionReview[] {
+export function reviewCase(pilot: AssessmentPilot, progress: CaseProgress, caseId?: string): DecisionReview[] {
   return pilot.decisions.flatMap((d) => {
     const records = progress.decisionRecords.filter((r) => r.decisionId === d.id);
     if (!records.length || !progress.decisions[d.id]) return [];
     const scored = (records[0]!.mode ?? "guided") === "assessment" ? records[0]! : records.at(-1)!;
-    return [reviewDecision(pilot, d.id, scored.optionId, scored.sought, scored.mode ?? "guided", scored.cited, records.length)];
+    const base = reviewDecision(pilot, d.id, scored.optionId, scored.sought, scored.mode ?? "guided", scored.cited, records.length);
+    if (!scored.dialogue || !caseId) return [base];
+    const dialogue = reviewDialogue(caseId, pilot, scored); const outcome = dialogueOutcome(dialogue);
+    return [{ ...base, outcome, label: outcomeLabel[outcome], dialogue }];
   });
 }
 /** The mode can be chosen only before the learner has opened or picked anything in this attempt. */
 export const modeLocked = (progress: CaseProgress) => progress.revealed.length > 0 || (progress.coachPicks?.length ?? 0) > 0 || progress.decisionRecords.length > 0;
 export const assessmentPassed = (reviews: DecisionReview[], pilot: AssessmentPilot) => reviews.length === pilot.decisions.length && reviews.every((r) => r.outcome === "correct-complete");
+
+// ---- Dialogue assessment (DRAFT pilot): the same dialogue as Coached, with the coach silent ----
+/** The neutral answer shown when the coach is silent: her words, or what the check shows. */
+export const neutralAnswer = (c: PathwayCase, item: CoachItem) => item.say ?? item.result ?? (item.actionId ? c.actions.find((a) => a.id === item.actionId)?.finding : undefined) ?? "Nothing further to report.";
+/** Stages as an assessment shows them: neutral names, no prompt in the intro, and every earlier part still open. */
+export function neutralStages(caseId: string, decisionId: string): CoachStage[] {
+  const all = coachStages[caseId] ?? [];
+  const order = [...new Set(all.map((s) => s.decisionId))];
+  return all.filter((s) => order.indexOf(s.decisionId) <= order.indexOf(decisionId)).map((s, i) => ({ ...s, title: `Consultation: part ${i + 1}`, intro: "Ask or check whatever you need. You can come back to this part at any time before you submit." }));
+}
+export type Bearing = "supports" | "weakens";
+/**
+ * How a key answer bears on a chosen option (DRAFT — pending clinical review). The key answers support the
+ * best option and weaken the others, except where a finding could reasonably be read either way.
+ */
+const eitherWay: Record<string, Record<string, string[]>> = { complex: { "c4-evidence": ["c:home", "d:home"] } };
+export function expectedBearing(caseId: string, pilot: AssessmentPilot, decisionId: string, optionId: string, actionId: string): Bearing | "either" | undefined {
+  if (!(pilot.essential[decisionId] ?? []).some((e) => e.id === actionId)) return undefined;
+  if (eitherWay[caseId]?.[decisionId]?.includes(`${optionId}:${actionId}`)) return "either";
+  return pilot.decisions.find((d) => d.id === decisionId)?.options.find((o) => o.id === optionId)?.quality === "best" ? "supports" : "weakens";
+}
+export type ReasoningLevel = "shown" | "partly" | "not-shown";
+export interface DialogueReview {
+  /** Information gathering: key questions asked before submitting. */
+  keysAsked: CoachItem[]; keysMissed: CoachItem[];
+  classificationCorrect: boolean;
+  /** Clinical reasoning: did the learner link a key answer to the choice, in the right direction? */
+  reasoning: ReasoningLevel; linked: { item: CoachItem; bearing: Bearing; right: boolean; key: boolean }[];
+  /** Reported, never scored. */
+  lowerRelevance: CoachItem[]; repeated: CoachItem[]; seconds?: number; confidence?: string; needs?: string;
+}
+export const reasoningLabel: Record<ReasoningLevel, string> = { shown: "Clinical reasoning shown", partly: "Clinical reasoning partly shown", "not-shown": "Clinical reasoning not shown" };
+type DecisionRecord = CaseProgress["decisionRecords"][number];
+/**
+ * Three separate scores for one submitted decision in the dialogue assessment:
+ *  - information gathering: the key questions asked before submitting;
+ *  - classification (or action): whether the chosen answer is the defensible one;
+ *  - clinical reasoning: whether a key answer was linked to the choice in the right direction.
+ * Asking everything earns gathering credit only. Efficiency (lower-relevance and repeated questions) and
+ * time are reported for evaluation and never change a score.
+ */
+export function reviewDialogue(caseId: string, pilot: AssessmentPilot, record: DecisionRecord): DialogueReview {
+  const order = [...new Set((coachStages[caseId] ?? []).map((s) => s.decisionId))];
+  const bank = (coachStages[caseId] ?? []).filter((s) => order.indexOf(s.decisionId) <= order.indexOf(record.decisionId)).flatMap((s) => s.bank);
+  const asked = bank.filter((i) => (record.asked ?? []).includes(i.id));
+  const essential = (pilot.essential[record.decisionId] ?? []).map((e) => e.id);
+  const keys = essential.map((id) => bank.find((i) => i.kind === "key" && i.actionId === id)).filter((i): i is CoachItem => Boolean(i));
+  const keysAsked = keys.filter((k) => asked.includes(k)), keysMissed = keys.filter((k) => !asked.includes(k));
+  const linked = (record.reasoning ?? []).flatMap((r) => { const item = asked.find((i) => i.id === r.itemId); if (!item) return []; const want = item.actionId ? expectedBearing(caseId, pilot, record.decisionId, record.optionId, item.actionId) : undefined; return [{ item, bearing: r.bearing, key: Boolean(want), right: want === "either" || want === r.bearing }]; });
+  const right = linked.filter((l) => l.key && l.right).length, wrong = linked.filter((l) => !l.right).length;
+  const reasoning: ReasoningLevel = right === 0 ? "not-shown" : wrong === 0 ? "shown" : "partly";
+  return { keysAsked, keysMissed, classificationCorrect: pilot.decisions.find((d) => d.id === record.decisionId)?.options.find((o) => o.id === record.optionId)?.quality === "best", reasoning, linked, lowerRelevance: asked.filter((i) => i.kind === "distractor"), repeated: bank.filter((i) => (record.repeats ?? []).includes(i.id)), seconds: record.seconds, confidence: record.confidence, needs: record.needs };
+}
+export const dialogueOutcome = (r: DialogueReview): DecisionOutcome => !r.classificationCorrect ? "not-correct" : r.keysMissed.length === 0 && r.reasoning === "shown" ? "correct-complete" : "correct-incomplete";

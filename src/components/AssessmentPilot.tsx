@@ -1,15 +1,19 @@
 import { CheckCircle2, ClipboardCheck, Compass, XCircle } from "lucide-react";
 import type { PathwayCase } from "@/lib/data";
 import type { CaseProgress } from "@/lib/store";
-import { NO_FINDING, assessmentPassed, coachSummary, reviewCase, type AssessmentPilot, type CaseMode, type DecisionReview } from "@/lib/assessment-pilot";
+import { MessagesSquare } from "lucide-react";
+import { NO_FINDING, assessmentPassed, coachSummary, neutralAnswer, reasoningLabel, reviewCase, type AssessmentPilot, type Bearing, type CaseMode, type CoachItem, type DecisionReview } from "@/lib/assessment-pilot";
 import { cn } from "@/lib/utils";
 import { GlossCard } from "./GlossCard";
 import { DraftBadge } from "./Topics";
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
 
-const modes: { id: CaseMode; title: string; text: string; Icon: typeof Compass }[] = [
+export type ModeChoice = "guided" | "dialogue" | "assessment";
+export const modeName: Record<ModeChoice, string> = { guided: "Coached mode", dialogue: "Dialogue assessment", assessment: "Assessment mode" };
+const modes: { id: ModeChoice; title: string; text: string; Icon: typeof Compass }[] = [
   { id: "guided", title: "Coached", text: "Pick what to ask, stage by stage, and get an immediate response. Each stage opens when you find the key question. Best for a first attempt.", Icon: Compass },
+  { id: "dialogue", title: "Dialogue assessment", text: "The same consultation with the coach silent. You decide what to ask and when to stop. Scored on what you gathered, your decision and your reasoning. Pilot.", Icon: MessagesSquare },
   { id: "assessment", title: "Assessment", text: "No prompts and no feedback until the end. Your first answer is scored, on the decision and on your use of the evidence.", Icon: ClipboardCheck },
 ];
 
@@ -17,11 +21,11 @@ const modes: { id: CaseMode; title: string; text: string; Icon: typeof Compass }
  * Mode cards until a mode is chosen, then one compact line. The mode can be changed only until the learner
  * opens or picks anything (locked), so an Assessment score is never assisted by Coached feedback.
  */
-export function ModeChooser({ mode, chosen, locked, onChange, onReopen, onRestart }: { mode: CaseMode; chosen: boolean; locked: boolean; onChange: (m: CaseMode) => void; onReopen: () => void; onRestart: () => void }) {
+export function ModeChooser({ mode, chosen, locked, onChange, onReopen, onRestart }: { mode: ModeChoice; chosen: boolean; locked: boolean; onChange: (m: ModeChoice) => void; onReopen: () => void; onRestart: () => void }) {
   if (chosen || locked) return (
     <p className="flex flex-wrap items-center gap-2 text-xs" data-case-mode={mode} data-mode-locked={locked ? "yes" : "no"}>
-      <span className="rounded-full bg-navy px-2.5 py-0.5 font-semibold text-primary-foreground">{mode === "assessment" ? "Assessment mode" : "Coached mode"}</span>
-      <span className="text-muted-foreground">{mode === "assessment" ? "No prompts. Your first answer is scored; feedback comes in the debrief." : "Feedback at every step."}</span>
+      <span className="rounded-full bg-navy px-2.5 py-0.5 font-semibold text-primary-foreground">{modeName[mode]}</span>
+      <span className="text-muted-foreground">{mode === "guided" ? "Feedback at every step." : mode === "dialogue" ? "The coach is silent. Your submitted answer is scored; feedback comes in the debrief." : "No prompts. Your first answer is scored; feedback comes in the debrief."}</span>
       {locked ? <span className="text-muted-foreground">To change mode, <button type="button" className="font-semibold text-primary underline" onClick={() => { if (window.confirm("Start this case again? Your answers so far in this attempt will be cleared.")) onRestart(); }}>start again</button>.</span> : <button type="button" className="font-semibold text-primary underline" onClick={onReopen}>Change</button>}
       <DraftBadge />
     </p>
@@ -29,7 +33,7 @@ export function ModeChooser({ mode, chosen, locked, onChange, onReopen, onRestar
   return (
     <fieldset className="rounded-xl border bg-card p-3" data-mode-chooser>
       <legend className="flex flex-wrap items-center gap-2 px-1 text-sm font-bold">How do you want to do this case?<DraftBadge /></legend>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-2 sm:grid-cols-3">
         {modes.map(({ id, title, text, Icon }) => (
           <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => onChange(id)} className={cn("rounded-lg border p-3 text-left", mode === id ? "border-primary bg-primary-soft ring-2 ring-primary/30" : "bg-card")}>
             <span className="flex items-center gap-2 font-bold text-navy"><Icon className="size-4" aria-hidden />{title}</span>
@@ -59,6 +63,70 @@ export function JustificationPrompt({ prompt, opened, cited, onCite, value, onCh
   );
 }
 
+/**
+ * Dialogue assessment: under the chosen answer the learner says how sure they are, links the answers they
+ * relied on to their choice (supports or weakens), and can say what else they would want to know. Everything
+ * here can be edited until Submit decision.
+ */
+export function DialogueReasoning({ c, asked, reasoning, onReasoning, confidence, onConfidence, needs, onNeeds, why, onWhy }: { c: PathwayCase; asked: CoachItem[]; reasoning: { itemId: string; bearing: Bearing }[]; onReasoning: (r: { itemId: string; bearing: Bearing }[]) => void; confidence: string; onConfidence: (v: string) => void; needs: string; onNeeds: (v: string) => void; why: string; onWhy: (v: string) => void }) {
+  const set = (itemId: string, bearing: Bearing) => { const now = reasoning.find((r) => r.itemId === itemId); onReasoning(now?.bearing === bearing ? reasoning.filter((r) => r.itemId !== itemId) : [...reasoning.filter((r) => r.itemId !== itemId), { itemId, bearing }]); };
+  return (
+    <div className="mt-4 space-y-4 text-sm" data-dialogue-reasoning>
+      <fieldset className="rounded-xl border bg-card p-3">
+        <legend className="px-1 font-bold">How sure are you?</legend>
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="How sure are you">{["Sure", "Fairly sure", "Unsure"].map((v) => <button key={v} type="button" role="radio" aria-checked={confidence === v} onClick={() => onConfidence(v)} className={cn("min-h-10 rounded-full border px-3 py-1.5", confidence === v ? "border-primary bg-primary text-primary-foreground" : "bg-card")}>{v}</button>)}</div>
+        <label className="mt-3 block font-semibold">What further information would you want, if any?<Textarea aria-label="Further information wanted" className="mt-1 font-normal" rows={2} value={needs} onChange={(e) => onNeeds(e.target.value)} /></label>
+      </fieldset>
+      <fieldset className="rounded-xl border bg-card p-3">
+        <legend className="px-1 font-bold">Which answers did you rely on, and how do they bear on your choice?</legend>
+        <p className="text-xs text-muted-foreground">Mark only the answers you used. Marking everything does not earn more credit.</p>
+        {asked.length === 0 && <p className="mt-2 text-muted-foreground" data-nothing-asked>You have not asked or checked anything yet.</p>}
+        <ul className="mt-2 space-y-2">{asked.map((item) => { const now = reasoning.find((r) => r.itemId === item.id)?.bearing; return (
+          <li key={item.id} className="rounded-lg border p-2" data-reason-item={item.id}>
+            <p className="font-semibold text-navy">{item.label}</p>
+            <p className="mt-0.5 text-muted-foreground">{neutralAnswer(c, item)}</p>
+            <div className="mt-2 flex flex-wrap gap-2">{(["supports", "weakens"] as const).map((b) => <button key={b} type="button" aria-pressed={now === b} aria-label={`${b === "supports" ? "Supports" : "Weakens"} my choice: ${item.label}`} onClick={() => set(item.id, b)} className={cn("min-h-9 rounded-full border px-3 py-1 text-xs font-semibold", now === b ? "border-primary bg-primary text-primary-foreground" : "bg-card")}>{b === "supports" ? "Supports my choice" : "Weakens my choice"}</button>)}</div>
+          </li>); })}</ul>
+        <label className="mt-3 block font-semibold">Explain your reasoning in a sentence or two<Textarea aria-label="Your reasoning" className="mt-1 font-normal" rows={2} value={why} onChange={(e) => onWhy(e.target.value)} /></label>
+        <span className="mt-1 block text-xs text-muted-foreground">The links you mark are scored. Your written explanation is saved for supervision and is not scored.</span>
+      </fieldset>
+      <p className="text-xs text-muted-foreground">You can change your answer and your reasoning until you press Submit decision. After that it is locked and scored.</p>
+    </div>
+  );
+}
+
+/** Dialogue assessment result for one decision: three separate scores, then what is reported but not scored. */
+export function DialogueVerdict({ review, noun }: { review: DecisionReview; noun: string }) {
+  const d = review.dialogue!;
+  const ok = review.outcome === "correct-complete";
+  const total = d.keysAsked.length + d.keysMissed.length;
+  const Line = ({ good, id, children }: { good: boolean; id: string; children: React.ReactNode }) => <li className="flex gap-2" data-score={id}>{good ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success-strong" aria-hidden /> : <XCircle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />}<span>{children}</span></li>;
+  const mins = d.seconds !== undefined ? (d.seconds < 60 ? "under a minute" : `${Math.round(d.seconds / 60)} min`) : undefined;
+  return (
+    <div className={cn("rounded-xl border-l-4 p-4", ok ? "border-success bg-success-soft" : review.outcome === "correct-incomplete" ? "border-warning bg-warning-soft" : "border-destructive bg-destructive-soft")} data-assessment-verdict={review.outcome} data-dialogue-verdict>
+      <p className="font-extrabold text-navy">{review.label}</p>
+      <ul className="mt-2 space-y-1 text-sm font-semibold">
+        <Line good={d.keysMissed.length === 0} id="gathering">Information gathering: {d.keysAsked.length} of {total} important questions asked</Line>
+        <Line good={d.classificationCorrect} id="decision">{noun} {d.classificationCorrect ? "correct" : "not supported by the findings"}</Line>
+        <Line good={d.reasoning === "shown"} id="reasoning">{reasoningLabel[d.reasoning]}</Line>
+      </ul>
+      {d.keysMissed.length > 0 && <div className="mt-3 text-sm" data-missed><p className="font-semibold">Important questions missed</p><ul className="mt-1 list-disc space-y-1 pl-5">{d.keysMissed.map((k) => <li key={k.id}><span className="font-semibold">{k.label}.</span> {k.response.replace(/^This is the key (question|check)\. /, "")}</li>)}</ul></div>}
+      <div className="mt-3 text-sm" data-links><p className="font-semibold">How you linked the answers to your choice</p>{d.linked.length === 0 ? <p className="mt-1">You did not link any answer to your choice, so no reasoning credit is given.</p> : <ul className="mt-1 list-disc space-y-1 pl-5">{d.linked.map((l) => <li key={l.item.id}><span className="font-semibold">{l.item.label}</span>: you said it {l.bearing} your choice. {l.key ? (l.right ? "Agreed." : `It ${l.bearing === "supports" ? "weakens" : "supports"} it.`) : "This answer has limited bearing on this decision."}</li>)}</ul>}</div>
+      <div className="mt-3 rounded-lg bg-card/70 p-3 text-sm" data-reported>
+        <p className="font-semibold">Reported for evaluation, not scored</p>
+        <ul className="mt-1 list-disc space-y-1 pl-5">
+          <li data-lower-relevance>Questions with limited relevance to this decision: {d.lowerRelevance.length ? d.lowerRelevance.map((i) => `“${i.label}”`).join("; ") : "none"}{d.lowerRelevance.length > 0 && " Some may still matter for safety or rapport."}</li>
+          <li data-repeated>Repeated questions: {d.repeated.length ? d.repeated.map((i) => `“${i.label}”`).join("; ") : "none"}</li>
+          {mins && <li data-time>Time taken: {mins}</li>}
+          {d.confidence && <li>How sure you were: {d.confidence.toLowerCase()}</li>}
+          {d.needs && <li>Further information you wanted: {d.needs}</li>}
+        </ul>
+      </div>
+      {review.attempts > 1 && <p className="mt-2 text-xs text-muted-foreground" data-attempts>Scored on your first submission. Later attempts ({review.attempts - 1}) are recorded separately.</p>}
+    </div>
+  );
+}
+
 /** The result for one decision: the decision and the use of evidence are scored and shown separately. */
 export function AssessmentVerdict({ c, review }: { c: PathwayCase; review: DecisionReview }) {
   const label = (id: string) => c.actions.find((a) => a.id === id)?.label ?? id;
@@ -82,7 +150,8 @@ export function AssessmentVerdict({ c, review }: { c: PathwayCase; review: Decis
 
 /** Three-part debrief: what you checked, what you decided, how you would explain it. */
 export function AssessmentDebrief({ c, pilot, progress, onExplain, onReview }: { c: PathwayCase; pilot: AssessmentPilot; progress: CaseProgress; onExplain: (v: string) => void; onReview: (decisionId: string) => void }) {
-  const reviews = reviewCase(pilot, progress);
+  const reviews = reviewCase(pilot, progress, c.id);
+  const dialogue = reviews.some((r) => r.dialogue);
   const passed = assessmentPassed(reviews, pilot);
   const label = (id: string) => c.actions.find((a) => a.id === id)?.label ?? id;
   const mode = reviews.some((r) => r.mode === "guided") ? "guided" : "assessment";
@@ -91,7 +160,7 @@ export function AssessmentDebrief({ c, pilot, progress, onExplain, onReview }: {
   return (
     <section className="space-y-5" aria-label="Assessment debrief" data-assessment-debrief={passed ? "complete" : "incomplete"}>
       <div>
-        <div className="flex flex-wrap items-center gap-2"><span className={cn("rounded-full px-3 py-1 text-sm font-bold", passed ? "bg-success-soft text-success-strong" : "bg-warning-soft text-navy")}>{passed ? "Assessment complete" : reviews.every((r) => r.outcome !== "not-correct") ? "Decisions correct · assessment incomplete" : "Assessment incomplete"}</span><span className="rounded-full bg-navy px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">{mode === "assessment" ? "Assessment mode · scored on first answers" : "Coached mode (with feedback at each step)"}</span><DraftBadge /></div>
+        <div className="flex flex-wrap items-center gap-2"><span className={cn("rounded-full px-3 py-1 text-sm font-bold", passed ? "bg-success-soft text-success-strong" : "bg-warning-soft text-navy")}>{passed ? "Assessment complete" : reviews.every((r) => r.outcome !== "not-correct") ? "Decisions correct · assessment incomplete" : "Assessment incomplete"}</span><span className="rounded-full bg-navy px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">{dialogue ? "Dialogue assessment · pilot" : mode === "assessment" ? "Assessment mode · scored on first answers" : "Coached mode (with feedback at each step)"}</span><DraftBadge /></div>
         <h2 className="mt-3 text-2xl font-extrabold">Debrief</h2>
         {mode === "guided" && coach.picks > 0 && <p className="mt-1 text-sm" data-coach-summary>You found {coach.keysFound} of {coach.keys} key questions in {coach.picks} picks{coach.unhelpful ? `, ${coach.unhelpful} of them unhelpful` : ", none of them unhelpful"}.</p>}
       </div>
@@ -116,7 +185,7 @@ export function AssessmentDebrief({ c, pilot, progress, onExplain, onReview }: {
           <div key={d.id} className="mt-4 border-t pt-3 first:border-t-0" data-decided={d.id}>
             <p className="font-semibold text-navy">{d.prompt}</p>
             <p className="mt-1 text-sm"><span className="font-semibold">You chose:</span> {o?.text}</p>
-            {r && <div className="mt-2"><AssessmentVerdict c={c} review={r} /></div>}
+            {r && <div className="mt-2">{r.dialogue ? <DialogueVerdict review={r} noun={pilot.nouns[d.id] ?? "Decision"} /> : <AssessmentVerdict c={c} review={r} />}</div>}
             {record?.reflection && <p className="mt-2 rounded-lg bg-muted p-2 text-sm"><span className="font-semibold">Your reason (not scored):</span> {record.reflection}</p>}
             <Button className="mt-2" size="sm" variant="outline" onClick={() => onReview(d.id)}>Review teaching or try again</Button>
           </div>); })}
