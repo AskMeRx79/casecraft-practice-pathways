@@ -16,6 +16,7 @@ const complex = hypertensionCases.find((c) => c.id === "complex")!;
 const pilot = assessmentPilots["complex"]!;
 const words = (t: string) => t.trim().split(/\s+/).length;
 
+const pickMode = (name: RegExp) => { const change = screen.queryByRole("button", { name: "Change mode" }); if (change) fireEvent.click(change); fireEvent.click(screen.getByRole("radio", { name })); };
 describe("Guided / Assessment pilot on case 4: content and pass rule", () => {
   it("every coached stage has exactly one key question, distractors, and real findings behind its useful items", () => {
     const c = pilotCase(complex, pilot);
@@ -139,9 +140,10 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
   });
   it("coached is a clinic visit, one screen at a time: record, patient arrives, one stage per screen, then the decision", async () => {
     const r = await start();
-    // Assessment through the dialogue is the default; Coached is the practice option
-    expect(screen.getByRole("radio", { name: /^Dialogue assessment/ })).toHaveAttribute("aria-checked", "true");
-    fireEvent.click(screen.getByRole("radio", { name: /^Coached/ }));
+    // The case opens straight into Coached: no mode cards in the way, with the other modes one tap away
+    expect(r.container.querySelector("[data-mode-chooser]")).toBeNull();
+    expect(r.container.querySelector("[data-case-mode]")!.getAttribute("data-case-mode")).toBe("guided");
+    expect(screen.getByRole("button", { name: "Change mode" })).toBeVisible();
     const step = () => r.container.querySelector("[data-coached-block]")!.getAttribute("data-coach-step");
     const stage = (id: string) => r.container.querySelector(`[data-coach-stage='${id}']`) as HTMLElement;
     // 1. The record: what is prescribed, the last result and the letter. Nothing can be asked yet
@@ -247,7 +249,7 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
   };
   it("assessment gives no clues: no Advisor, no suggestions, no examination teaching, findings all shown alike; the task is in view at the top", async () => {
     const r = await start();
-    fireEvent.click(screen.getByRole("radio", { name: /^Assessment/ }));
+    pickMode(/^Assessment/);
     // The mode cards collapse to one line
     expect(r.container.querySelector("[data-mode-chooser]")).toBeNull();
     expect(r.container.querySelector("[data-case-mode]")!.textContent).toMatch(/Assessment mode.*first answer is scored/);
@@ -272,13 +274,13 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
   });
   it("the mode cannot be switched mid-attempt: it locks as soon as anything is opened", async () => {
     const r = await start();
-    fireEvent.click(screen.getByRole("radio", { name: /^Assessment/ }));
+    pickMode(/^Assessment/);
     // Before anything is opened the learner may still change their mind
-    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    fireEvent.click(screen.getByRole("button", { name: "Change mode" }));
     expect(r.container.querySelector("[data-mode-chooser]")).not.toBeNull();
-    fireEvent.click(screen.getByRole("radio", { name: /^Assessment/ }));
+    pickMode(/^Assessment/);
     fireEvent.click(screen.getByRole("button", { name: "Explore missed doses without judgement" }));
-    expect(screen.queryByRole("button", { name: "Change" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Change mode" })).toBeNull();
     expect(r.container.querySelector("[data-mode-locked]")!.getAttribute("data-mode-locked")).toBe("yes");
     expect(r.container.querySelector("[data-mode-chooser]")).toBeNull();
     // Starting again mid-case asks first, then clears the attempt and offers the modes again
@@ -292,7 +294,7 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
   });
   it("RELEASE TEST in the app: right classification, nothing opened, then completed properly on a replay", async () => {
     const r = await start();
-    fireEvent.click(screen.getByRole("radio", { name: /^Assessment/ }));
+    pickMode(/^Assessment/);
     // Decision 1 with no findings opened: the answer is accepted, with no feedback until the debrief
     fireEvent.click(screen.getByRole("radio", { name: "Resistant hypertension remains unconfirmed" }));
     expect(screen.getByRole("button", { name: "Commit decision" })).toBeDisabled();
@@ -339,7 +341,7 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     // Replay (on the Finish page) and complete it with the relevant findings
     fireEvent.click(within(screen.getByRole("list", { name: "Case steps" })).getByRole("button", { name: "Finish" }));
     fireEvent.click(screen.getByRole("button", { name: /Replay/ }));
-    fireEvent.click(screen.getByRole("radio", { name: /^Assessment/ }));
+    pickMode(/^Assessment/);
     openD1();
     fireEvent.click(screen.getByRole("radio", { name: "Resistant hypertension remains unconfirmed" }));
     fireEvent.click(screen.getByRole("radio", { name: "Ask explicitly about OTC analgesics" }));
