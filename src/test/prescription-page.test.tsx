@@ -69,22 +69,21 @@ describe("Prescription on its own page (draft pilot, case 4)", () => {
     expect(within(screen.getByRole("listbox")).getAllByRole("option").map((o) => o.textContent)).toEqual(["AmlodipineCalcium channel blocker"]);
     fireEvent.change(search, { target: { value: "spiro" } });
     fireEvent.keyDown(search, { key: "Enter" });
-    const chosen = r.container.querySelector("[data-selected-medicine='spironolactone']") as HTMLElement;
-    expect(within(chosen).getByText("Spironolactone")).toBeVisible();
+    const pad = r.container.querySelector("[data-catalogue-rx]") as HTMLElement;
+    expect(within(r.container.querySelector("[data-selected-medicine='spironolactone']") as HTMLElement).getByText("Spironolactone")).toBeVisible();
     // Strengths come from the catalogue; nothing is pre-selected
-    expect(within(chosen).getAllByRole("radio").map((x) => x.textContent)).toEqual(["25 mg", "50 mg", "100 mg"]);
-    for (const x of within(chosen).getAllByRole("radio")) expect(x).toHaveAttribute("aria-checked", "false");
-    for (const label of ["Dose", "Frequency", "Duration"]) expect((within(chosen).getByLabelText(label) as HTMLSelectElement).value).toBe("");
-    expect((within(chosen).getByLabelText("Quantity") as HTMLInputElement).value).toBe("");
-    fireEvent.click(within(chosen).getByRole("radio", { name: "Tablets 25 mg" }));
-    fireEvent.change(within(chosen).getByLabelText("Dose"), { target: { value: "One" } });
-    fireEvent.change(within(chosen).getByLabelText("Frequency"), { target: { value: "Once daily" } });
-    fireEvent.change(within(chosen).getByLabelText("Duration"), { target: { value: "28" } });
-    fireEvent.change(within(chosen).getByLabelText("Quantity"), { target: { value: "30" } });
-    fireEvent.click(within(chosen).getByRole("checkbox"));
-    fireEvent.change(screen.getByLabelText("Action"), { target: { value: "initiate" } });
-    fireEvent.change(screen.getByLabelText("Your reason"), { target: { value: "Fourth-line agent for resistant hypertension." } });
-    for (const next of [/Next: Safety checks/, /Next: Follow-up/, /Next: Counsel and record/]) fireEvent.click(screen.getByRole("button", { name: next }));
+    expect(within(pad).getAllByRole("radio").map((x) => x.textContent)).toEqual(["25 mg", "50 mg", "100 mg"]);
+    for (const x of within(pad).getAllByRole("radio")) expect(x).toHaveAttribute("aria-checked", "false");
+    for (const label of ["Action", "Dose", "Frequency", "Route", "Duration"]) expect((within(pad).getByRole("combobox", { name: label }) as HTMLSelectElement).value).toBe("");
+    expect((within(pad).getByLabelText("Quantity") as HTMLInputElement).value).toBe("");
+    fireEvent.click(within(pad).getByRole("radio", { name: "Tablets 25 mg" }));
+    const pick = (label: string, value: string) => fireEvent.change(within(pad).getByRole("combobox", { name: label }), { target: { value } });
+    pick("Action", "initiate"); pick("Dose", "One"); pick("Frequency", "Once daily"); pick("Route", "Oral"); pick("Duration", "28");
+    fireEvent.change(within(pad).getByLabelText("Quantity"), { target: { value: "30" } });
+    fireEvent.change(within(pad).getByLabelText("Patient directions"), { target: { value: "Take one tablet each morning." } });
+    fireEvent.click(within(pad).getByRole("checkbox"));
+    fireEvent.change(within(pad).getByLabelText("Your reason"), { target: { value: "Fourth-line agent for resistant hypertension." } });
+    for (const next of [/Review prescription/, /Next: Follow-up/, /Next: Counsel and record/]) fireEvent.click(screen.getByRole("button", { name: next }));
     fireEvent.click(screen.getByRole("button", { name: /Submit plan/ }));
     // The result replaces the form on the same page
     expect(screen.queryByRole("list", { name: "Prescribing steps" })).toBeNull();
@@ -99,6 +98,21 @@ describe("Prescription on its own page (draft pilot, case 4)", () => {
     expect(screen.getByRole("heading", { name: "Structured debrief" })).toBeVisible();
     expect(screen.queryByRole("region", { name: "Simulated prescription pad" })).toBeNull();
     expect(screen.getByRole("button", { name: /Replay/ })).toBeVisible();
+  });
+  it("the pad has a Prescribe / Do not prescribe switch; not prescribing asks for a reason and what you will do instead", async () => {
+    const r = await start();
+    fireEvent.click(screen.getByRole("button", { name: /Continue to the prescription/ }));
+    const pad = r.container.querySelector("[data-catalogue-rx]") as HTMLElement;
+    expect(screen.getByRole("tab", { name: "Prescribe" })).toHaveAttribute("aria-selected", "true");
+    expect(within(pad).getByRole("heading", { name: "Prescription pad" })).toBeVisible();
+    expect(within(pad).getByText("SIMULATION ONLY")).toBeVisible();
+    for (const row of ["Simulated patient", "Medicine", "Strength and form", "Dose and frequency", "Route", "Duration", "Quantity", "Patient directions"]) expect(within(pad).getByText(row)).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "Do not prescribe" }));
+    expect(within(pad).getByRole("heading", { name: "Do not prescribe" })).toBeVisible();
+    expect(within(pad).queryByRole("combobox", { name: "Search for a medicine" })).toBeNull();
+    fireEvent.change(within(pad).getByRole("combobox", { name: "Reason for decision" }), { target: { value: "stop/change" } });
+    fireEvent.change(within(pad).getByLabelText("Your reason"), { target: { value: "Stop the ibuprofen and repeat U&Es this week." } });
+    expect(screen.getByRole("button", { name: /Review care plan/ })).toBeVisible();
   });
   it("changing the medicine clears the product choices", async () => {
     const r = await start();

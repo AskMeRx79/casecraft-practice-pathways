@@ -46,12 +46,13 @@ export function searchCatalogue(query: string, limit = 8): CatalogueMedicine[] {
 }
 
 /** What the learner chose on the prescribing screen. Recorded with the attempt for supervision. */
-export interface RxProduct { form: string; unit: string; strength: string; units: string; frequency: string; days: string; quantity: string }
+export interface RxProduct { form: string; unit: string; strength: string; units: string; frequency: string; days: string; quantity: string; route?: string; /** Directions for the label, in the learner's words. Recorded, not marked. */ directions?: string }
 export const emptyProduct = (): RxProduct => ({ form: "", unit: "", strength: "", units: "", frequency: "", days: "", quantity: "" });
 export const doseUnits: [string, number][] = [["Half", 0.5], ["One", 1], ["Two", 2], ["Three", 3]];
 export const frequencies: [string, number][] = [["Once daily", 1], ["Once daily in the morning", 1], ["Once daily at night", 1], ["Twice daily", 2], ["Three times daily", 3]];
 export const durations = ["7", "14", "28", "56"];
-export const productComplete = (p?: RxProduct) => Boolean(p && p.form && p.strength && p.units && p.frequency && p.days && Number(p.quantity) > 0);
+export const routes = ["Oral", "Sublingual", "Topical", "Intravenous"];
+export const productComplete = (p?: RxProduct) => Boolean(p && p.form && p.strength && p.units && p.frequency && p.days && p.route && Number(p.quantity) > 0);
 
 /** Arithmetic only: does the quantity cover the chosen dose, frequency and duration? Not a clinical judgement. */
 export function quantityCheck(p: RxProduct) {
