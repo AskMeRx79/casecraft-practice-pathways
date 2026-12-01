@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { CheckCircle2, ClipboardCheck, Compass, XCircle } from "lucide-react";
 import type { PathwayCase } from "@/lib/data";
 import type { CaseProgress } from "@/lib/store";
@@ -31,16 +32,12 @@ export function ModeChooser({ mode, chosen, locked, onChange, onReopen, onRestar
     </p>
   );
   return (
-    <fieldset className="rounded-xl border bg-card p-3" data-mode-chooser>
-      <legend className="flex flex-wrap items-center gap-2 px-1 text-sm font-bold">How do you want to do this case?<DraftBadge /></legend>
-      <div className="grid gap-2 sm:grid-cols-3">
-        {modes.map(({ id, title, text, Icon }) => (
-          <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => onChange(id)} className={cn("rounded-lg border p-3 text-left", mode === id ? "border-primary bg-primary-soft ring-2 ring-primary/30" : "bg-card")}>
-            <span className="flex items-center gap-2 font-bold text-navy"><Icon className="size-4" aria-hidden />{title}</span>
-            <span className="mt-1 block text-sm text-muted-foreground">{text}</span>
-          </button>
-        ))}
+    <fieldset data-mode-chooser>
+      <legend className="flex flex-wrap items-center gap-2 text-sm font-bold">How do you want to do this case?<DraftBadge /></legend>
+      <div className="mt-2 grid overflow-hidden rounded-xl border sm:grid-cols-3" role="radiogroup" aria-label="Mode">
+        {modes.map(({ id, title, Icon }) => <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => onChange(id)} className={cn("flex min-h-11 items-center justify-center gap-2 px-3 py-2 text-sm font-bold", mode === id ? "bg-primary text-primary-foreground" : "bg-card text-navy")}><Icon className="size-4" aria-hidden />{title}</button>)}
       </div>
+      <p className="mt-2 text-sm text-muted-foreground" data-mode-text>{modes.find((m) => m.id === mode)?.text}</p>
     </fieldset>
   );
 }
@@ -75,22 +72,20 @@ export function DialogueReasoning({ c, asked, reasoning, onReasoning, confidence
       <fieldset className="rounded-xl border bg-card p-3">
         <legend className="px-1 font-bold">How sure are you?</legend>
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="How sure are you">{["Sure", "Fairly sure", "Unsure"].map((v) => <button key={v} type="button" role="radio" aria-checked={confidence === v} onClick={() => onConfidence(v)} className={cn("min-h-10 rounded-full border px-3 py-1.5", confidence === v ? "border-primary bg-primary text-primary-foreground" : "bg-card")}>{v}</button>)}</div>
-        <label className="mt-3 block font-semibold">What further information would you want, if any?<Textarea aria-label="Further information wanted" className="mt-1 font-normal" rows={2} value={needs} onChange={(e) => onNeeds(e.target.value)} /></label>
+        <details className="mt-3" open={Boolean(needs) || undefined}><summary className="cursor-pointer font-semibold text-primary">Add what else you would want to know</summary><Textarea aria-label="Further information wanted" className="mt-2 font-normal" rows={2} value={needs} onChange={(e) => onNeeds(e.target.value)} /></details>
       </fieldset>
       <fieldset className="rounded-xl border bg-card p-3">
         <legend className="px-1 font-bold">Which answers did you rely on, and how do they bear on your choice?</legend>
-        <p className="text-xs text-muted-foreground">Mark only the answers you used. Marking everything does not earn more credit.</p>
+        <p className="text-xs text-muted-foreground">Mark only the answers you used. The links are scored; your written explanation is not.</p>
         {asked.length === 0 && <p className="mt-2 text-muted-foreground" data-nothing-asked>You have not asked or checked anything yet.</p>}
         <ul className="mt-2 space-y-2">{asked.map((item) => { const now = reasoning.find((r) => r.itemId === item.id)?.bearing; return (
           <li key={item.id} className="rounded-lg border p-2" data-reason-item={item.id}>
-            <p className="font-semibold text-navy">{item.label}</p>
-            <p className="mt-0.5 text-muted-foreground">{neutralAnswer(c, item)}</p>
-            <div className="mt-2 flex flex-wrap gap-2">{(["supports", "weakens"] as const).map((b) => <button key={b} type="button" aria-pressed={now === b} aria-label={`${b === "supports" ? "Supports" : "Weakens"} my choice: ${item.label}`} onClick={() => set(item.id, b)} className={cn("min-h-9 rounded-full border px-3 py-1 text-xs font-semibold", now === b ? "border-primary bg-primary text-primary-foreground" : "bg-card")}>{b === "supports" ? "Supports my choice" : "Weakens my choice"}</button>)}</div>
+            <details><summary className="cursor-pointer font-semibold text-navy">{item.label}</summary><p className="mt-1 text-muted-foreground">{neutralAnswer(c, item)}</p></details>
+            <div className="mt-2 flex flex-wrap gap-2">{(["supports", "weakens"] as const).map((b) => <button key={b} type="button" aria-pressed={now === b} aria-label={`${b === "supports" ? "Supports" : "Weakens"} my choice: ${item.label}`} onClick={() => set(item.id, b)} className={cn("min-h-9 rounded-full border px-3 py-1 text-xs font-semibold", now === b ? "border-primary bg-primary text-primary-foreground" : "bg-card")}>{b === "supports" ? "Supports" : "Weakens"}</button>)}</div>
           </li>); })}</ul>
         <label className="mt-3 block font-semibold">Explain your reasoning in a sentence or two<Textarea aria-label="Your reasoning" className="mt-1 font-normal" rows={2} value={why} onChange={(e) => onWhy(e.target.value)} /></label>
-        <span className="mt-1 block text-xs text-muted-foreground">The links you mark are scored. Your written explanation is saved for supervision and is not scored.</span>
       </fieldset>
-      <p className="text-xs text-muted-foreground">You can change your answer and your reasoning until you press Submit decision. After that it is locked and scored.</p>
+      <p className="text-xs text-muted-foreground">Editable until you press Submit decision. Then it is locked and scored.</p>
     </div>
   );
 }
@@ -110,10 +105,10 @@ export function DialogueVerdict({ review, noun }: { review: DecisionReview; noun
         <Line good={d.classificationCorrect} id="decision">{noun} {d.classificationCorrect ? "correct" : "not supported by the findings"}</Line>
         <Line good={d.reasoning === "shown"} id="reasoning">{reasoningLabel[d.reasoning]}</Line>
       </ul>
-      {d.keysMissed.length > 0 && <div className="mt-3 text-sm" data-missed><p className="font-semibold">Important questions missed</p><ul className="mt-1 list-disc space-y-1 pl-5">{d.keysMissed.map((k) => <li key={k.id}><span className="font-semibold">{k.label}.</span> {k.response.replace(/^This is the key (question|check)\. /, "")}</li>)}</ul></div>}
-      <div className="mt-3 text-sm" data-links><p className="font-semibold">How you linked the answers to your choice</p>{d.linked.length === 0 ? <p className="mt-1">You did not link any answer to your choice, so no reasoning credit is given.</p> : <ul className="mt-1 list-disc space-y-1 pl-5">{d.linked.map((l) => <li key={l.item.id}><span className="font-semibold">{l.item.label}</span>: you said it {l.bearing} your choice. {l.key ? (l.right ? "Agreed." : `It ${l.bearing === "supports" ? "weakens" : "supports"} it.`) : "This answer has limited bearing on this decision."}</li>)}</ul>}</div>
-      <div className="mt-3 rounded-lg bg-card/70 p-3 text-sm" data-reported>
-        <p className="font-semibold">Reported for evaluation, not scored</p>
+      {d.keysMissed.length > 0 && <details className="mt-3 text-sm" data-missed><summary className="cursor-pointer font-semibold text-primary">Important questions missed ({d.keysMissed.length})</summary><ul className="mt-1 list-disc space-y-1 pl-5">{d.keysMissed.map((k) => <li key={k.id}><span className="font-semibold">{k.label}.</span> {k.response.replace(/^This is the key (question|check)\. /, "")}</li>)}</ul></details>}
+      <details className="mt-2 text-sm" data-links><summary className="cursor-pointer font-semibold text-primary">How you linked the answers to your choice</summary>{d.linked.length === 0 ? <p className="mt-1">You did not link any answer to your choice, so no reasoning credit is given.</p> : <ul className="mt-1 list-disc space-y-1 pl-5">{d.linked.map((l) => <li key={l.item.id}><span className="font-semibold">{l.item.label}</span>: you said it {l.bearing} your choice. {l.key ? (l.right ? "Agreed." : `It ${l.bearing === "supports" ? "weakens" : "supports"} it.`) : "This answer has limited bearing on this decision."}</li>)}</ul>}</details>
+      <details className="mt-2 text-sm" data-reported>
+        <summary className="cursor-pointer font-semibold text-primary">Reported for evaluation, not scored</summary>
         <ul className="mt-1 list-disc space-y-1 pl-5">
           <li data-lower-relevance>Questions with limited relevance to this decision: {d.lowerRelevance.length ? d.lowerRelevance.map((i) => `“${i.label}”`).join("; ") : "none"}{d.lowerRelevance.length > 0 && " Some may still matter for safety or rapport."}</li>
           <li data-repeated>Repeated questions: {d.repeated.length ? d.repeated.map((i) => `“${i.label}”`).join("; ") : "none"}</li>
@@ -121,7 +116,7 @@ export function DialogueVerdict({ review, noun }: { review: DecisionReview; noun
           {d.confidence && <li>How sure you were: {d.confidence.toLowerCase()}</li>}
           {d.needs && <li>Further information you wanted: {d.needs}</li>}
         </ul>
-      </div>
+      </details>
       {review.attempts > 1 && <p className="mt-2 text-xs text-muted-foreground" data-attempts>Scored on your first submission. Later attempts ({review.attempts - 1}) are recorded separately.</p>}
     </div>
   );
@@ -141,7 +136,7 @@ export function AssessmentVerdict({ c, review }: { c: PathwayCase; review: Decis
       </ul>
       {review.mode === "assessment" && <p className="mt-2 text-sm" data-cited><span className="font-semibold">Finding you cited:</span> {!review.cited || review.cited === NO_FINDING ? "none" : label(review.cited)}{review.evidence === "not-relevant" && ". It is not one of the findings this decision rests on; see the list below."}</p>}
       {review.missed.length > 0 && <><p className="mt-3 text-sm">{review.decisionCorrect ? "Your answer was right, but you" : "You"} committed without opening {review.missed.length === 1 ? "a finding" : "findings"} this decision rests on.</p><ul className="mt-2 space-y-2 text-sm">{review.missed.map((m) => <li key={m.id}><span className="font-semibold">Not opened: {label(m.id)}.</span> {m.why}</li>)}</ul></>}
-      {review.reviewed.length > 0 && <><p className="mt-3 text-sm font-semibold" data-support>How the findings you opened {review.decisionCorrect ? "support the decision" : "bear on the decision"}</p><ul className="mt-1 space-y-2 text-sm">{review.reviewed.map((m) => <li key={m.id}><span className="font-semibold">{label(m.id)}{review.cited === m.id ? " (the one you cited)" : ""}.</span> {m.why}</li>)}</ul></>}
+      {review.reviewed.length > 0 && <details className="mt-3 text-sm"><summary className="cursor-pointer font-semibold text-primary" data-support>How the findings you opened {review.decisionCorrect ? "support the decision" : "bear on the decision"}</summary><ul className="mt-1 space-y-2 text-sm">{review.reviewed.map((m) => <li key={m.id}><span className="font-semibold">{label(m.id)}{review.cited === m.id ? " (the one you cited)" : ""}.</span> {m.why}</li>)}</ul></details>}
       {review.mode === "assessment" && review.attempts > 1 && <p className="mt-2 text-xs text-muted-foreground" data-attempts>Scored on your first answer. You have answered this {review.attempts} times.</p>}
       {review.mode === "guided" && <p className="mt-2 text-xs text-muted-foreground">Completed in Coached mode, with feedback at each step.</p>}
     </div>
@@ -152,6 +147,7 @@ export function AssessmentVerdict({ c, review }: { c: PathwayCase; review: Decis
 export function AssessmentDebrief({ c, pilot, progress, onExplain, onReview }: { c: PathwayCase; pilot: AssessmentPilot; progress: CaseProgress; onExplain: (v: string) => void; onReview: (decisionId: string) => void }) {
   const reviews = reviewCase(pilot, progress, c.id);
   const dialogue = reviews.some((r) => r.dialogue);
+  const [tab, setTab] = useState<"result" | "checked" | "explain">("result");
   const passed = assessmentPassed(reviews, pilot);
   const label = (id: string) => c.actions.find((a) => a.id === id)?.label ?? id;
   const mode = reviews.some((r) => r.mode === "guided") ? "guided" : "assessment";
@@ -165,8 +161,12 @@ export function AssessmentDebrief({ c, pilot, progress, onExplain, onReview }: {
         {mode === "guided" && coach.picks > 0 && <p className="mt-1 text-sm" data-coach-summary>You found {coach.keysFound} of {coach.keys} key questions in {coach.picks} picks{coach.unhelpful ? `, ${coach.unhelpful} of them unhelpful` : ", none of them unhelpful"}.</p>}
       </div>
 
-      <GlossCard>
-        <h3 className="text-lg font-bold">1. What you checked</h3>
+      <div className="grid overflow-hidden rounded-xl border sm:grid-cols-3" role="tablist" aria-label="Debrief sections">
+        {([["result", "Your result"], ["checked", "What you checked"], ["explain", "Explain it"]] as const).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cn("min-h-11 px-3 py-2 text-sm font-bold", tab === id ? "bg-primary text-primary-foreground" : "bg-card text-navy")}>{label}</button>)}
+      </div>
+
+      <GlossCard hidden={tab !== "checked"} data-debrief-panel="checked">
+        <h3 className="text-lg font-bold">What you checked</h3>
         <p className="mt-1 text-sm text-muted-foreground">The essential findings for each decision, and whether you opened them before committing.</p>
         {pilot.decisions.map((d) => { const r = reviews.find((x) => x.decisionId === d.id); return (
           <div key={d.id} className="mt-4">
@@ -179,8 +179,8 @@ export function AssessmentDebrief({ c, pilot, progress, onExplain, onReview }: {
           </div>); })}
       </GlossCard>
 
-      <GlossCard>
-        <h3 className="text-lg font-bold">2. What you decided</h3>
+      <GlossCard hidden={tab !== "result"} data-debrief-panel="result">
+        <h3 className="text-lg font-bold">What you decided</h3>
         {pilot.decisions.map((d) => { const r = reviews.find((x) => x.decisionId === d.id); const o = d.options.find((x) => x.id === (r?.optionId ?? progress.decisions[d.id])); const record = progress.decisionRecords.find((x) => x.decisionId === d.id && x.optionId === r?.optionId); return (
           <div key={d.id} className="mt-4 border-t pt-3 first:border-t-0" data-decided={d.id}>
             <p className="font-semibold text-navy">{d.prompt}</p>
@@ -191,8 +191,8 @@ export function AssessmentDebrief({ c, pilot, progress, onExplain, onReview }: {
           </div>); })}
       </GlossCard>
 
-      <GlossCard>
-        <h3 className="text-lg font-bold">3. How you would explain it</h3>
+      <GlossCard hidden={tab !== "explain"} data-debrief-panel="explain">
+        <h3 className="text-lg font-bold">How you would explain it</h3>
         <p className="mt-2 rounded-2xl rounded-tl-sm border bg-primary-soft p-3 font-semibold text-navy">{pilot.explainPrompt}</p>
         <label className="mt-3 block text-sm font-semibold">Your explanation, in plain words<Textarea aria-label="Your explanation to the patient" className="mt-1 font-normal" rows={4} value={explanation} onChange={(e) => onExplain(e.target.value)} /></label>
         <p className="mt-1 text-xs text-muted-foreground">Not scored. Saved for supervision.</p>

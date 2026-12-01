@@ -13,7 +13,7 @@ const SPEEDS = [1, 1.25, 0.75];
  * `text` exactly (fail safe: never play out-of-date audio), and the viewer may see it (released, or educator view).
  * No autoplay; the on-screen text is the transcript.
  */
-export function ListenButton({ clipId, text, label = "Listen" }: { clipId: string; text: string; label?: string }) {
+export function ListenButton({ clipId, text, label = "Listen", compact }: { clipId: string; text: string; label?: string; /** Icon-only replay; the AI-voice label is shown once elsewhere on the screen. */ compact?: boolean }) {
   const app = useOptionalApp();
   const clip = getClip(clipId);
   const url = clip ? clipUrl(clip) : undefined;
@@ -38,6 +38,7 @@ export function ListenButton({ clipId, text, label = "Listen" }: { clipId: strin
   };
   const nextSpeed = () => { const s = (speed + 1) % SPEEDS.length; setSpeed(s); if (audio.current) audio.current.playbackRate = SPEEDS[s]; };
 
+  if (compact) return <Button type="button" size="sm" variant="ghost" className="shrink-0" aria-label={playing ? "Pause" : label} aria-pressed={playing} onClick={toggle} data-listen={clipId}>{playing ? <Pause aria-hidden /> : <Volume2 aria-hidden />}</Button>;
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2" data-listen={clipId}>
       <Button type="button" size="sm" variant="outline" aria-pressed={playing} onClick={toggle}>

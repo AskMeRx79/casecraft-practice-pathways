@@ -172,7 +172,11 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     // She answers an unhelpful question too, in her own words and voice, so the sound gives nothing away
     expect(within(stage("ask")).getByText("“My mum had it, yes. Most of my family do.”")).toBeVisible();
     expect(played.at(-1)).toMatch(/htn-complex-coach-ask-family/);
-    expect(within(stage("ask")).getByText(/does not explain why her blood pressure is high on three medicines/)).toBeVisible();
+    // The coach gives a one-line verdict; the explanation is one tap away
+    const why = within(stage("ask")).getByText(/does not explain why her blood pressure is high on three medicines/);
+    expect(why).not.toBeVisible();
+    fireEvent.click(within(stage("ask")).getByText("Why"));
+    expect(why).toBeVisible();
     expect(screen.getByText("Find the key question to move on.")).toBeVisible();
     // A second unhelpful pick offers a hint
     expect(screen.queryByRole("button", { name: /Show me the key question/ })).toBeNull();
@@ -316,7 +320,10 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     expect(d2.textContent).toMatch(/Check creatinine, eGFR, potassium and sodium \(the one you cited\)\. eGFR has fallen from 49 to 38/);
     expect(within(d2).getByText(/eGFR has dropped, so the ibuprofen has to stop first\./)).toBeVisible();
     expect(debrief.querySelectorAll("[data-essential='missed']")).toHaveLength(3);
-    for (const name of ["1. What you checked", "2. What you decided", "3. How you would explain it"]) expect(within(debrief).getByRole("heading", { name })).toBeVisible();
+    // The debrief is three tabs; the result shows first
+    expect(within(debrief).getByRole("heading", { name: "What you decided" })).toBeVisible();
+    for (const [tab, name] of [["What you checked", "What you checked"], ["Explain it", "How you would explain it"]]) { fireEvent.click(within(debrief).getByRole("tab", { name: tab })); expect(within(debrief).getByRole("heading", { name })).toBeVisible(); expect(within(debrief).queryByRole("heading", { name: "What you decided" })).toBeNull(); }
+    fireEvent.click(within(debrief).getByRole("tab", { name: "Your result" }));
     // Advisor returns once the attempt is over
     expect(screen.getByRole("button", { name: "Advisor" })).toBeVisible();
     // Replay (on the Finish page) and complete it with the relevant findings
