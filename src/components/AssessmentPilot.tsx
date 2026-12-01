@@ -14,8 +14,8 @@ import { Textarea } from "./ui/textarea";
 export type ModeChoice = "guided" | "dialogue" | "assessment";
 export const modeName: Record<ModeChoice, string> = { guided: "Coached mode", dialogue: "Dialogue assessment", assessment: "Assessment mode" };
 const modes: { id: ModeChoice; title: string; text: string; Icon: typeof Compass }[] = [
-  { id: "dialogue", title: "Dialogue assessment", text: "See the patient and decide. No feedback until the end.", Icon: MessagesSquare },
-  { id: "guided", title: "Coached", text: "Practise with feedback after every question.", Icon: Compass },
+  { id: "guided", title: "Coached", text: "See the patient, with feedback after every question.", Icon: Compass },
+  { id: "dialogue", title: "Dialogue assessment", text: "The same visit with no feedback until the end.", Icon: MessagesSquare },
   { id: "assessment", title: "Assessment", text: "The earlier assessment screen, without the dialogue.", Icon: ClipboardCheck },
 ];
 
@@ -28,7 +28,7 @@ export function ModeChooser({ mode, chosen, locked, onChange, onReopen, onRestar
     <p className="flex flex-wrap items-center gap-2 text-xs" data-case-mode={mode} data-mode-locked={locked ? "yes" : "no"}>
       <span className="rounded-full bg-navy px-2.5 py-0.5 font-semibold text-primary-foreground">{modeName[mode]}</span>
       <span className="text-muted-foreground">{mode === "guided" ? "Feedback at every step." : mode === "dialogue" ? "The coach is silent. Your submitted answer is scored; feedback comes in the debrief." : "No prompts. Your first answer is scored; feedback comes in the debrief."}</span>
-      {locked ? <span className="text-muted-foreground">To change mode, <button type="button" className="font-semibold text-primary underline" onClick={() => { if (window.confirm("Start this case again? Your answers so far in this attempt will be cleared.")) onRestart(); }}>start again</button>.</span> : <button type="button" className="font-semibold text-primary underline" onClick={onReopen}>Change</button>}
+      {locked ? <span className="text-muted-foreground">To change mode, <button type="button" className="font-semibold text-primary underline" onClick={() => { if (window.confirm("Start this case again? Your answers so far in this attempt will be cleared.")) onRestart(); }}>start again</button>.</span> : <button type="button" className="font-semibold text-primary underline" onClick={onReopen}>Change mode</button>}
       <DraftBadge />
     </p>
   );

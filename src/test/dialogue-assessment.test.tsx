@@ -14,6 +14,7 @@ const complex = hypertensionCases.find((c) => c.id === "complex")!;
 const pilot = assessmentPilots["complex"]!;
 const rec = (x: object) => ({ decisionId: "c4-evidence", optionId: "a", sought: [], at: "2026-12-01T10:00:00.000Z", mode: "assessment" as const, dialogue: true, ...x });
 
+const pickMode = (name: RegExp) => { const change = screen.queryByRole("button", { name: "Change mode" }); if (change) fireEvent.click(change); fireEvent.click(screen.getByRole("radio", { name })); };
 describe("Dialogue assessment (draft pilot): content and scoring", () => {
   it("stages are neutral: no reasoning in the names or intros, and earlier parts stay open for the later decision", () => {
     const d1 = neutralStages("complex", "c4-evidence"), d2 = neutralStages("complex", "c4-action");
@@ -68,11 +69,12 @@ describe("Dialogue assessment (draft pilot): content and scoring", () => {
 });
 
 describe("Dialogue assessment (draft pilot): the learner's path", () => {
-  const start = async () => { const r = render(<AppProvider><CaseRunner c={complex} /></AppProvider>); await screen.findByRole("heading", { name: complex.title }); fireEvent.click(screen.getByRole("radio", { name: /^Dialogue assessment/ })); return r; };
+  const start = async () => { const r = render(<AppProvider><CaseRunner c={complex} /></AppProvider>); await screen.findByRole("heading", { name: complex.title }); pickMode(/^Dialogue assessment/); return r; };
   it("keeps the existing assessment available beside it", async () => {
     render(<AppProvider><CaseRunner c={complex} /></AppProvider>);
     await screen.findByRole("heading", { name: complex.title });
-    expect(screen.getAllByRole("radio").map((x) => x.textContent!.split(/(?=[A-Z][a-z]+ |The |Pick |No )/)[0])).toEqual(["Dialogue assessment", "Coached", "Assessment"]);
+    fireEvent.click(screen.getByRole("button", { name: "Change mode" }));
+    expect(screen.getAllByRole("radio").map((x) => x.textContent!.split(/(?=[A-Z][a-z]+ |The |Pick |No )/)[0])).toEqual(["Coached", "Dialogue assessment", "Assessment"]);
   });
   it("same dialogue, silent coach: no verdicts, no gating, neutral parts, answers in text with replay and volume", async () => {
     const r = await start();
