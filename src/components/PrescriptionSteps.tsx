@@ -1,6 +1,9 @@
 import { useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, Search, ShieldCheck, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronRight, ClipboardList, ExternalLink, FlaskConical, Link2, Pencil, Plus, Search, ShieldCheck, Trash2, User, X } from "lucide-react";
+import { emptyFollowUp, followUpComplete, followUpFields, followUpHow, followUpWhat, followUpWhen, followUpWho, resourcesFor, safetyRows, statusLabel, type FollowUp, type PlanResource } from "@/lib/care-plan";
+import { patientRecords } from "@/lib/assessment-pilot";
+import { PatientRecordView } from "./CoachedFlow";
 import { catalogueMedicine, describeProduct, doseUnits, durations, emptyProduct, frequencies, productComplete, quantityCheck, routes, searchCatalogue, type RxProduct } from "@/lib/medicine-catalogue";
 import { type PathwayCase } from "@/lib/data";
 import { useApp } from "@/lib/store";
@@ -82,7 +85,12 @@ function MedicineSearch({ onSelect }: { onSelect: (id: string) => void }) {
   );
 }
 
-export function PrescriptionSteps({ c, catalogue, onContinue }: { c: PathwayCase; /** Draft pilot: type-ahead catalogue search; the learner chooses strength, dose, frequency, duration and quantity. */ catalogue?: boolean; /** Own-page mode: the result replaces the form, and this moves on from it. */ onContinue?: () => void }) {
+function ResourceCards({ items }: { items: PlanResource[] }) {
+  if (!items.length) return null;
+  return <div data-plan-resources><h4 className="mt-5 text-lg font-bold">Resources for this plan</h4><ul className="mt-2 space-y-2">{items.map((r) => <li key={r.id}><a href={r.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-xl border bg-card p-3"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft text-primary"><Link2 className="size-4" aria-hidden /></span><span className="min-w-0 flex-1"><span className="block font-semibold text-primary">{r.title} · {r.source} <ExternalLink className="inline size-3.5" aria-hidden /></span><span className="block text-sm text-muted-foreground">{r.why}</span></span><ChevronRight className="size-4 text-muted-foreground" aria-hidden /></a></li>)}</ul></div>;
+}
+
+export function PrescriptionSteps({ c, catalogue, practice = "practice", onContinue }: { c: PathwayCase; /** Draft pilot: type-ahead catalogue search; the learner chooses strength, dose, frequency, duration and quantity. */ catalogue?: boolean; /** Draft pilot: "assessment" holds the matched patient resources back until after submission. */ practice?: "practice" | "assessment"; /** Own-page mode: the result replaces the form, and this moves on from it. */ onContinue?: () => void }) {
   const { state, update } = useApp();
   const d = state.prescriptionDrafts[c.id] ?? emptyPrescription();
   const f = getFormulary(state.formularyId);
@@ -107,6 +115,15 @@ export function PrescriptionSteps({ c, catalogue, onContinue }: { c: PathwayCase
   const setProduct = (patch: Partial<RxProduct>) => set("product", { ...product, ...patch });
   const [mode, setMode] = useState<"prescribe" | "none">(() => (rx || ["initiate", "titrate"].includes(d.plan) || !d.plan ? "prescribe" : "none"));
   const switchMode = (m: "prescribe" | "none") => { if (m === mode) return; setMode(m); save({ ...d, plan: "", ...(m === "none" ? { drug: "none", product: emptyProduct(), doseVerified: false } : {}) }); };
+  const [openCheck, setOpenCheck] = useState<string | null>(null);
+  const [viewCase, setViewCase] = useState(false);
+  const revealed = state.cases[c.id]?.revealed ?? [];
+  const reveal = (id: string) => update((s) => { const p = s.cases[c.id]; return !p || p.revealed.includes(id) ? s : { ...s, cases: { ...s.cases, [c.id]: { ...p, revealed: [...p.revealed, id] } } }; });
+  const rows = catalogue ? safetyRows(c, safetyChecksFor(c.id), revealed, d.checks) : [];
+  const followUps = d.followUps?.length ? d.followUps : [emptyFollowUp()];
+  const setFollowUps = (items: FollowUp[]) => save({ ...d, followUps: items, ...followUpFields(items) });
+  const resources = catalogue ? resourcesFor(d.followUps) : [];
+  const screens = catalogue ? [...padSteps, "Review"] : [...padSteps];
   const submit = () => {
     const base: PrescriptionDraft = { ...d, indication: d.indication || `Hypertension: ${c.title}`, route: "oral" };
     // Catalogue mode: record what the learner chose. The marking still requires the BNF/SPC check; it does not approve a dose.
@@ -123,14 +140,28 @@ export function PrescriptionSteps({ c, catalogue, onContinue }: { c: PathwayCase
   return (
     <section ref={topRef} tabIndex={-1} className="space-y-5" aria-label="Simulated prescription pad" data-pad-step={step}>
       <div className="border-y-2 border-destructive py-3 text-center font-extrabold text-destructive">TRAINING SIMULATION — NOT A VALID PRESCRIPTION</div>
+      {catalogue ? <>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-primary-soft px-4 py-3" data-pad-patient>
+          <p className="flex flex-wrap items-center gap-3 font-bold text-navy"><User className="size-5 text-primary" aria-hidden />{c.patient.name} · {c.patient.age}{patientRecords[c.id] && <button type="button" className="border-l pl-3 font-semibold text-primary underline" aria-expanded={viewCase} onClick={() => setViewCase((v) => !v)}>{viewCase ? "Hide case" : "View case"}</button>}</p>
+          <span className="rounded-full bg-card px-3 py-1 text-xs font-bold text-navy" data-pad-mode={practice}>{practice === "assessment" ? "Assessment mode" : "Practice mode"}</span>
+        </div>
+        {viewCase && patientRecords[c.id] && <PatientRecordView c={c} record={patientRecords[c.id]!} />}
+        {!(onContinue && last && showFeedback) && <ol className="flex items-start" aria-label="Prescribing steps">
+          {padSteps.map((label, i) => { const current = i === Math.min(step, padSteps.length - 1) && step < padSteps.length; const ticked = done[i] && !current; return <li key={label} className="relative flex flex-1 flex-col items-center">
+            {i > 0 && <span className={cn("absolute right-1/2 top-4 h-0.5 w-full", done[i - 1] ? "bg-success" : "bg-border")} aria-hidden />}
+            <button type="button" aria-current={current ? "step" : undefined} aria-label={`${i + 1}. ${label}`} onClick={() => go(i)} className="relative z-[1] flex flex-col items-center gap-1"><span className={cn("grid size-8 place-items-center rounded-full border-2 text-sm font-bold", ticked ? "border-success bg-success text-white" : current ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground")}>{ticked ? <Check className="size-4" aria-hidden /> : i + 1}</span><span className={cn("text-xs sm:text-sm", current ? "font-bold text-primary" : "text-muted-foreground")}>{label === "Counsel and record" ? "Counselling" : label === "Safety checks" ? "Safety" : label}</span></button>
+          </li>; })}
+        </ol>}
+      </> : <>
       <div>
         <h2 className="text-2xl font-bold">Your prescribing plan</h2>
         <p className="mt-1 text-sm text-muted-foreground">{c.patient.name} · {c.patient.age} · {c.title}. Four short steps; you can go back at any time.</p>
       </div>
-      {!(onContinue && last && showFeedback) && <><ol className="flex flex-wrap gap-2 text-xs" aria-label="Prescribing steps">
+      {!(onContinue && last && showFeedback) && <ol className="flex flex-wrap gap-2 text-xs" aria-label="Prescribing steps">
         {padSteps.map((label, i) => <li key={label}><button type="button" aria-current={i === step ? "step" : undefined} onClick={() => go(i)} className={cn("rounded-full border px-3 py-1 font-semibold", i === step ? "border-primary bg-primary text-primary-foreground" : done[i] ? "border-success bg-success-soft text-success-strong" : "text-muted-foreground")}>{done[i] && i !== step ? "✓ " : ""}{i + 1}. {label}</button></li>)}
-      </ol>
-
+      </ol>}
+      </>}
+      {!(onContinue && last && showFeedback) && <>
       <DecisionCard>
         {step === 0 && catalogue && <div data-catalogue-rx data-rx-mode={mode}>
           <div className="mx-auto grid max-w-md grid-cols-2 overflow-hidden rounded-xl border" role="tablist" aria-label="Prescribe or not">
@@ -172,11 +203,25 @@ export function PrescriptionSteps({ c, catalogue, onContinue }: { c: PathwayCase
         </div>}
 
         {step === 1 && <div>
-          <h3 className="flex items-center gap-2 text-lg font-bold"><ShieldCheck className="text-primary" aria-hidden />2. What have you checked?</h3>
-          <p className="mt-1 text-sm text-muted-foreground">Tick only what you have looked at in this case.</p>
-          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <h3 className="flex items-center gap-2 text-lg font-bold">{!catalogue && <ShieldCheck className="text-primary" aria-hidden />}{catalogue ? "Safety checks" : "2. What have you checked?"}</h3>
+          <p className="mt-1 text-sm text-muted-foreground">{catalogue ? "Open each one to see the evidence, then tick it once you have reviewed it." : "Tick only what you have looked at in this case."}</p>
+          {catalogue ? <div data-safety-rows>
+            <ul className="mt-3 space-y-2">{rows.map((r) => { const open = openCheck === r.check; const shown = r.action && revealed.includes(r.action.id); return (
+              <li key={r.check} className="rounded-xl border bg-card" data-safety-row={r.check} data-safety-status={r.status}>
+                <button type="button" aria-expanded={open} className="flex w-full items-center gap-3 p-3 text-left" onClick={() => { setOpenCheck(open ? null : r.check); if (!open && r.action && r.kind === "result") reveal(r.action.id); }}>
+                  <span className={cn("grid size-9 shrink-0 place-items-center rounded-full", r.status === "reviewed" ? "bg-success-soft text-success-strong" : "bg-primary-soft text-primary")}>{r.status === "reviewed" ? <Check className="size-5" aria-hidden /> : r.kind === "result" ? <FlaskConical className="size-4" aria-hidden /> : <ClipboardList className="size-4" aria-hidden />}</span>
+                  <span className="flex-1 font-bold text-navy">{r.label} · <span className={cn("font-semibold", r.status === "reviewed" ? "text-success-strong" : r.status === "open-result" ? "text-primary" : "text-muted-foreground")}>{statusLabel[r.status]}</span></span>
+                  {open ? <ChevronDown className="size-4" aria-hidden /> : <ChevronRight className="size-4" aria-hidden />}
+                </button>
+                {open && <div className="border-t p-3 text-sm">
+                  {r.action ? (shown ? <p><span className="font-semibold">{r.action.label}:</span> {r.action.finding}</p> : <><p className="text-muted-foreground">You did not find this out in the consultation.</p><Button className="mt-2" size="sm" variant="outline" onClick={() => reveal(r.action!.id)}>Ask now: {r.action.label}</Button></>) : <p className="text-muted-foreground">{r.note ?? "There is no result to open for this. Confirm that you have considered it."}</p>}
+                  {(!r.action || shown) && <label className="mt-3 flex items-center gap-2 font-semibold"><input type="checkbox" aria-label={`Reviewed: ${r.label}`} checked={d.checks.includes(r.check)} onChange={(e) => set("checks", e.target.checked ? [...d.checks, r.check] : d.checks.filter((v) => v !== r.check))} />I have reviewed this</label>}
+                </div>}
+              </li>); })}</ul>
+            <label className="mt-5 block text-lg font-bold">How does this affect your plan?<Textarea aria-label="How this affects your plan" className="mt-2 text-sm font-normal" rows={3} value={d.safetyImpact ?? ""} onChange={(e) => set("safetyImpact", e.target.value)} placeholder="Type your answer here..." /></label>
+          </div> : <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {safetyChecksFor(c.id).map((x) => <label key={x} className="flex items-center gap-2 rounded-lg border bg-card p-2 text-sm"><input type="checkbox" checked={d.checks.includes(x)} onChange={(e) => set("checks", e.target.checked ? [...d.checks, x] : d.checks.filter((v) => v !== x))} />{checkLabels[x] ?? x}</label>)}
-          </div>
+          </div>}
           {c.id === "supply-shortage" && <Select label="Supply decision" value={d.supplyAction} onChange={(v) => set("supplyAction", v)} options={[["unavailable-preferred", "Repeat the unavailable product"], ["suitable-alternative", "Suitable licensed alternative after checking"], ["verify-escalate", "Check stock and escalate, with a plan to avoid missed doses"], ["unassessed-substitute", "Any substitute, without checking"]]} />}
           {c.id.includes("pregnancy") && <Select label="Pregnancy pathway" value={d.pregnancyAction} onChange={(v) => set("pregnancyAction", v)} options={[["urgent-obstetric", "Urgent obstetric assessment of mother and baby"], ["preconception-review", "Specialist pre-conception review of treatment"], ["continue-ace", "Continue the ACE inhibitor or ARB as usual"], ["routine", "Routine adult review"]]} />}
           {c.id === "carehome-dysphagia" && <>
@@ -194,36 +239,65 @@ export function PrescriptionSteps({ c, catalogue, onContinue }: { c: PathwayCase
         </div>}
 
         {step === 2 && <div>
-          <h3 className="text-lg font-bold">3. Monitoring and follow-up</h3>
+          <h3 className="text-lg font-bold">{catalogue ? "Monitoring and follow-up" : "3. Monitoring and follow-up"}</h3>
+          {catalogue ? <div data-follow-ups>
+            <p className="mt-1 text-sm text-muted-foreground">Give each action its own timing, owner and method.</p>
+            <ul className="mt-3 space-y-3">{followUps.map((f, n) => <li key={n} className="rounded-xl border bg-card p-3" data-follow-up={followUpComplete(f) ? "complete" : "incomplete"}>
+              <div className="flex items-center justify-between gap-2"><p className="text-sm font-bold text-navy">Action {n + 1}</p>{followUps.length > 1 && <Button type="button" size="sm" variant="ghost" aria-label={`Remove action ${n + 1}`} onClick={() => setFollowUps(followUps.filter((_, k) => k !== n))}><Trash2 aria-hidden />Remove</Button>}</div>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4"><label className="block text-xs font-semibold text-muted-foreground">What<select aria-label={`What for action ${n + 1}`} className={fieldClass} value={f.what} onChange={(e) => setFollowUps(followUps.map((x, k) => (k === n ? { ...x, what: e.target.value } : x)))}><option value="">Select</option>{followUpWhat.map((o) => <option key={o} value={o}>{o}</option>)}</select></label><label className="block text-xs font-semibold text-muted-foreground">When<select aria-label={`When for action ${n + 1}`} className={fieldClass} value={f.when} onChange={(e) => setFollowUps(followUps.map((x, k) => (k === n ? { ...x, when: e.target.value } : x)))}><option value="">Select</option>{followUpWhen.map(([l]) => l).map((o) => <option key={o} value={o}>{o}</option>)}</select></label><label className="block text-xs font-semibold text-muted-foreground">Who<select aria-label={`Who for action ${n + 1}`} className={fieldClass} value={f.who} onChange={(e) => setFollowUps(followUps.map((x, k) => (k === n ? { ...x, who: e.target.value } : x)))}><option value="">Select</option>{followUpWho.map((o) => <option key={o} value={o}>{o}</option>)}</select></label><label className="block text-xs font-semibold text-muted-foreground">How<select aria-label={`How for action ${n + 1}`} className={fieldClass} value={f.how} onChange={(e) => setFollowUps(followUps.map((x, k) => (k === n ? { ...x, how: e.target.value } : x)))}><option value="">Select</option>{followUpHow.map((o) => <option key={o} value={o}>{o}</option>)}</select></label></div>
+            </li>)}</ul>
+            <Button type="button" className="mt-3" variant="outline" onClick={() => setFollowUps([...followUps, emptyFollowUp()])}><Plus aria-hidden />Add follow-up</Button>
+          </div> : <>
           <Select label="First review" value={d.monitorDays ? String(d.monitorDays) : ""} onChange={(v) => set("monitorDays", Number(v))} options={reviewDays.map(([n, l]) => [String(n), l] as [string, string])} />
           <Chips legend="What will you check at review?" options={monitorOptions} value={d.monitoring} onChange={(v) => set("monitoring", v)} />
           <Select label="Who follows up?" value={d.followup} onChange={(v) => set("followup", v)} options={owners} />
+          </>}
           <Select label="BP target" value={d.target} onChange={(v) => set("target", v)} options={targetOptions(c.id)} />
-          <Select label="Referral" value={d.referral} onChange={(v) => set("referral", v)} options={Object.entries(referralLabels).filter(([k]) => preg || k !== "urgent-obstetric")} />
+          <Select label={catalogue ? "Referral decision" : "Referral"} value={d.referral} onChange={(v) => set("referral", v)} options={Object.entries(referralLabels).filter(([k]) => preg || k !== "urgent-obstetric")} />
           {(c.id === "pregnancy-26" || c.id === "severe-bp") && <Select label="How urgent?" value={d.urgency ?? ""} onChange={(v) => set("urgency", v)} options={[["immediate", "Immediate contact and same-day assessment"], ["within-seven-days", "Prompt assessment and review within 7 days"], ["routine", "Routine review"]]} />}
         </div>}
 
         {step === 3 && <div>
-          <h3 className="text-lg font-bold">4. Counsel and record</h3>
+          <h3 className="text-lg font-bold">{catalogue ? "Counsel and record" : "4. Counsel and record"}</h3>
           <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={d.shared} onChange={(e) => set("shared", e.target.checked)} />Shared decision: options, benefits, harms and the patient's preferences discussed</label>
-          <Chips legend="What will you tell the patient?" options={counsellingOptions(c.id)} value={d.counselling} onChange={(v) => set("counselling", v)} />
+          <Chips legend={catalogue ? "What I’ll say" : "What will you tell the patient?"} options={counsellingOptions(c.id)} value={d.counselling} onChange={(v) => set("counselling", v)} />
           <Chips legend="What will you record?" options={recordOptions(c.id)} value={d.documentation} onChange={(v) => set("documentation", v)} />
-          <div className="mt-5 rounded-xl border bg-card p-3 text-sm" data-pad-summary>
+          {catalogue && <>
+            <label className="mt-4 block text-sm font-semibold">What we agreed<Textarea aria-label="What we agreed" className="mt-1 font-normal" rows={2} value={d.agreed ?? ""} onChange={(e) => set("agreed", e.target.value)} placeholder="Record the shared plan..." /></label>
+            <label className="mt-4 block text-sm font-semibold">When to seek help<Textarea aria-label="When to seek help" className="mt-1 font-normal" rows={2} value={d.seekHelp ?? ""} onChange={(e) => set("seekHelp", e.target.value)} placeholder="Note the safety-net advice..." /></label>
+            {practice === "practice" ? <ResourceCards items={resources} /> : resources.length > 0 && <p className="mt-4 text-xs text-muted-foreground" data-resources-held>Resources matched to your plan appear in the debrief after you submit.</p>}
+          </>}
+          {!catalogue && <div className="mt-5 rounded-xl border bg-card p-3 text-sm" data-pad-summary>
             <p className="font-bold text-navy">Your plan</p>
             <p className="mt-1">{planLabels[d.plan] ?? "No action chosen"} · {rx ? (catalogue ? (productComplete(d.product) ? describeProduct(med?.name ?? d.drug, product) : `${med?.name ?? d.drug} (prescription details incomplete)`) : `${d.drug} (${d.formulation || "formulation not chosen"}, ${d.quantity || "supply not chosen"})`) : "no new medicine"}</p>
             <p>Review: {reviewDays.find(([n]) => n === d.monitorDays)?.[1] ?? "not set"} · {d.target || "no target chosen"} · {referralLabels[d.referral] ?? "no referral choice"}</p>
-          </div>
+          </div>}
+        </div>}
+
+        {step === 4 && catalogue && <div data-care-plan-review>
+          <h3 className="text-lg font-bold">Review care plan</h3>
+          <p className="mt-1 text-sm text-muted-foreground">Check each part, edit anything, then submit.</p>
+          <dl className="mt-3 divide-y rounded-xl border bg-card text-sm">
+            {([
+              ["Medicine decision", 0, `${planLabels[d.plan] ?? "No decision chosen"} · ${rx ? (productComplete(d.product) ? describeProduct(med?.name ?? d.drug, product) : `${med?.name ?? d.drug} (details incomplete)`) : "no new medicine"}${d.clinicalReason ? ` · ${d.clinicalReason}` : ""}`],
+              ["Safety checks", 1, `${rows.filter((r) => r.status === "reviewed").length} of ${rows.length} reviewed${d.safetyImpact ? ` · ${d.safetyImpact}` : ""}`],
+              ["Agreed actions and who follows up", 2, (d.followUps ?? []).filter(followUpComplete).map((f) => `${f.what}: ${f.when.toLowerCase()}, ${f.who}, ${f.how.toLowerCase()}`).join(" | ") || "No follow-up actions yet"],
+              ["Target and referral", 2, `${d.target || "No target chosen"} · ${referralLabels[d.referral] ?? "no referral decision"}`],
+              ["Counselling and record", 3, [d.counselling, d.agreed, d.seekHelp].filter(Boolean).join(" | ") || "Nothing recorded yet"],
+            ] as [string, number, string][]).map(([label, at, text]) => <div key={label} className="flex items-start gap-3 p-3"><div className="min-w-0 flex-1"><dt className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{label}</dt><dd className="mt-1 break-words">{text}</dd></div><Button type="button" size="sm" variant="ghost" aria-label={`Edit ${label}`} onClick={() => go(at)}><Pencil aria-hidden />Edit</Button></div>)}
+          </dl>
         </div>}
 
         <div className="mt-5 flex flex-wrap justify-between gap-2">
           <Button variant="outline" disabled={step === 0} onClick={() => go(step - 1)}><ArrowLeft aria-hidden />Back</Button>
-          {step < padSteps.length - 1 ? <Button onClick={() => go(step + 1)}>{catalogue && step === 0 ? (mode === "prescribe" ? "Review prescription" : "Review care plan") : `Next: ${padSteps[step + 1]}`}<ArrowRight aria-hidden /></Button> : <Button onClick={submit}>Submit plan<ShieldCheck aria-hidden /></Button>}
+          {step < screens.length - 1 ? <Button onClick={() => go(step + 1)}>{catalogue && step === 3 ? "Review care plan" : catalogue ? `Next: ${["Safety", "Follow-up", "Counselling"][step]}` : `Next: ${padSteps[step + 1]}`}<ArrowRight aria-hidden /></Button> : <Button onClick={submit}>Submit plan<ShieldCheck aria-hidden /></Button>}
         </div>
       </DecisionCard></>}
 
       {last && showFeedback && <div ref={resultRef} tabIndex={-1} className="scroll-mt-4 space-y-4" data-pad-result>
         <PrescribingDebrief attempt={last} number={attempts.length} onRetry={() => { setShowFeedback(false); go(0); }} />
         {last.draft.product && last.draft.drug !== "none" && (() => { const q = quantityCheck(last.draft.product!); return <div className="rounded-xl border bg-card p-3 text-sm" data-rx-recorded><p className="font-bold text-navy">What you prescribed</p><p className="mt-1">{describeProduct(catalogueMedicine(last.draft.drug)?.name ?? last.draft.drug, last.draft.product!)}</p>{q && <p className={cn("mt-1 font-semibold", q.ok ? "text-success-strong" : "text-destructive")} data-quantity-check={q.ok ? "ok" : "mismatch"}>{q.ok ? "Quantity matches the dose, frequency and duration." : `Quantity does not match: this dose, frequency and duration need ${q.needed}.`}</p>}<p className="mt-1 text-xs text-muted-foreground">Strength and dose are recorded for your supervisor. They are not marked automatically yet.</p></div>; })()}
+        {catalogue && practice === "assessment" && <ResourceCards items={resourcesFor(last.draft.followUps)} />}
         {onContinue ? <Button size="lg" onClick={onContinue}>Finish the case<ArrowRight aria-hidden /></Button> : <Button asChild><Link to="/passport">Continue to Skills Passport</Link></Button>}
         <details><summary className="cursor-pointer text-sm font-bold">Attempt history ({attempts.length})</summary>{attempts.map((a, i) => <p className="mt-2 text-xs" key={`${a.at}-${i}`}>{i + 1} · {a.at} · {a.result.passed ? "safe" : "not passed"} · {a.draft.plan} / {a.draft.drug} · {a.result.critical.length} critical omissions</p>)}</details>
       </div>}
