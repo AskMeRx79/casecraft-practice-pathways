@@ -3,7 +3,8 @@ import { CheckCircle2, ClipboardCheck, Compass, XCircle } from "lucide-react";
 import type { PathwayCase } from "@/lib/data";
 import type { CaseProgress } from "@/lib/store";
 import { MessagesSquare } from "lucide-react";
-import { NO_FINDING, assessmentPassed, coachSummary, neutralAnswer, reasoningLabel, reviewCase, type AssessmentPilot, type Bearing, type CaseMode, type CoachItem, type DecisionReview } from "@/lib/assessment-pilot";
+import { TechniqueCards } from "./ClinicalTechniqueCard";
+import { NO_FINDING, assessmentPassed, bpTechnique, coachSummary, learnMore, neutralAnswer, reasoningLabel, reviewCase, type AssessmentPilot, type Bearing, type CaseMode, type CoachItem, type DecisionReview } from "@/lib/assessment-pilot";
 import { cn } from "@/lib/utils";
 import { GlossCard } from "./GlossCard";
 import { DraftBadge } from "./Topics";
@@ -13,9 +14,9 @@ import { Textarea } from "./ui/textarea";
 export type ModeChoice = "guided" | "dialogue" | "assessment";
 export const modeName: Record<ModeChoice, string> = { guided: "Coached mode", dialogue: "Dialogue assessment", assessment: "Assessment mode" };
 const modes: { id: ModeChoice; title: string; text: string; Icon: typeof Compass }[] = [
-  { id: "guided", title: "Coached", text: "Pick what to ask, stage by stage, and get an immediate response. Each stage opens when you find the key question. Best for a first attempt.", Icon: Compass },
-  { id: "dialogue", title: "Dialogue assessment", text: "The same consultation with the coach silent. You decide what to ask and when to stop. Scored on what you gathered, your decision and your reasoning. Pilot.", Icon: MessagesSquare },
-  { id: "assessment", title: "Assessment", text: "No prompts and no feedback until the end. Your first answer is scored, on the decision and on your use of the evidence.", Icon: ClipboardCheck },
+  { id: "dialogue", title: "Dialogue assessment", text: "See the patient and decide. No feedback until the end.", Icon: MessagesSquare },
+  { id: "guided", title: "Coached", text: "Practise with feedback after every question.", Icon: Compass },
+  { id: "assessment", title: "Assessment", text: "The earlier assessment screen, without the dialogue.", Icon: ClipboardCheck },
 ];
 
 /**
@@ -70,21 +71,21 @@ export function DialogueReasoning({ c, asked, reasoning, onReasoning, confidence
   return (
     <div className="mt-4 space-y-4 text-sm" data-dialogue-reasoning>
       <fieldset className="rounded-xl border bg-card p-3">
-        <legend className="px-1 font-bold">How sure are you?</legend>
-        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="How sure are you">{["Sure", "Fairly sure", "Unsure"].map((v) => <button key={v} type="button" role="radio" aria-checked={confidence === v} onClick={() => onConfidence(v)} className={cn("min-h-10 rounded-full border px-3 py-1.5", confidence === v ? "border-primary bg-primary text-primary-foreground" : "bg-card")}>{v}</button>)}</div>
-        <details className="mt-3" open={Boolean(needs) || undefined}><summary className="cursor-pointer font-semibold text-primary">Add what else you would want to know</summary><Textarea aria-label="Further information wanted" className="mt-2 font-normal" rows={2} value={needs} onChange={(e) => onNeeds(e.target.value)} /></details>
-      </fieldset>
-      <fieldset className="rounded-xl border bg-card p-3">
-        <legend className="px-1 font-bold">Which answers did you rely on, and how do they bear on your choice?</legend>
-        <p className="text-xs text-muted-foreground">Mark only the answers you used. The links are scored; your written explanation is not.</p>
+        <legend className="px-1 font-bold">Which finding most influenced your decision, and why?</legend>
+        <p className="text-xs text-muted-foreground">Mark the answers you used and how each bears on your choice.</p>
         {asked.length === 0 && <p className="mt-2 text-muted-foreground" data-nothing-asked>You have not asked or checked anything yet.</p>}
         <ul className="mt-2 space-y-2">{asked.map((item) => { const now = reasoning.find((r) => r.itemId === item.id)?.bearing; return (
           <li key={item.id} className="rounded-lg border p-2" data-reason-item={item.id}>
             <details><summary className="cursor-pointer font-semibold text-navy">{item.label}</summary><p className="mt-1 text-muted-foreground">{neutralAnswer(c, item)}</p></details>
             <div className="mt-2 flex flex-wrap gap-2">{(["supports", "weakens"] as const).map((b) => <button key={b} type="button" aria-pressed={now === b} aria-label={`${b === "supports" ? "Supports" : "Weakens"} my choice: ${item.label}`} onClick={() => set(item.id, b)} className={cn("min-h-9 rounded-full border px-3 py-1 text-xs font-semibold", now === b ? "border-primary bg-primary text-primary-foreground" : "bg-card")}>{b === "supports" ? "Supports" : "Weakens"}</button>)}</div>
           </li>); })}</ul>
-        <label className="mt-3 block font-semibold">Explain your reasoning in a sentence or two<Textarea aria-label="Your reasoning" className="mt-1 font-normal" rows={2} value={why} onChange={(e) => onWhy(e.target.value)} /></label>
+        <label className="mt-3 block font-semibold">Why?<Textarea aria-label="Your reasoning" className="mt-1 font-normal" rows={2} value={why} onChange={(e) => onWhy(e.target.value)} /></label>
       </fieldset>
+      <details className="rounded-xl border bg-card p-3" open={Boolean(confidence || needs) || undefined} data-uncertainty>
+        <summary className="cursor-pointer font-bold text-primary">Not sure? Say how sure you are and what else you would want</summary>
+        <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="How sure are you">{["Sure", "Fairly sure", "Unsure"].map((v) => <button key={v} type="button" role="radio" aria-checked={confidence === v} onClick={() => onConfidence(v)} className={cn("min-h-10 rounded-full border px-3 py-1.5", confidence === v ? "border-primary bg-primary text-primary-foreground" : "bg-card")}>{v}</button>)}</div>
+        <label className="mt-3 block font-semibold">What else would you want to know?<Textarea aria-label="Further information wanted" className="mt-1 font-normal" rows={2} value={needs} onChange={(e) => onNeeds(e.target.value)} /></label>
+      </details>
       <p className="text-xs text-muted-foreground">Editable until you press Submit decision. Then it is locked and scored.</p>
     </div>
   );
@@ -144,10 +145,12 @@ export function AssessmentVerdict({ c, review }: { c: PathwayCase; review: Decis
 }
 
 /** Three-part debrief: what you checked, what you decided, how you would explain it. */
-export function AssessmentDebrief({ c, pilot, progress, onExplain, onReview }: { c: PathwayCase; pilot: AssessmentPilot; progress: CaseProgress; onExplain: (v: string) => void; onReview: (decisionId: string) => void }) {
+export function AssessmentDebrief({ c, pilot, progress, onExplain, onReview, onFinish }: { c: PathwayCase; pilot: AssessmentPilot; progress: CaseProgress; onExplain: (v: string) => void; onReview: (decisionId: string) => void; /** Skip the rest and finish now. */ onFinish?: () => void }) {
   const reviews = reviewCase(pilot, progress, c.id);
   const dialogue = reviews.some((r) => r.dialogue);
   const [tab, setTab] = useState<"result" | "checked" | "explain">("result");
+  const tech = bpTechnique(c.id, progress.observations);
+  const more = learnMore[c.id] ?? [];
   const passed = assessmentPassed(reviews, pilot);
   const label = (id: string) => c.actions.find((a) => a.id === id)?.label ?? id;
   const mode = reviews.some((r) => r.mode === "guided") ? "guided" : "assessment";
@@ -198,6 +201,9 @@ export function AssessmentDebrief({ c, pilot, progress, onExplain, onReview }: {
         <p className="mt-1 text-xs text-muted-foreground">Not scored. Saved for supervision.</p>
         <details className="mt-3" data-model-explanation><summary className="cursor-pointer font-semibold text-primary">Compare with a model explanation</summary><p className="mt-2 text-sm leading-relaxed">“{pilot.modelExplanation}”</p></details>
       </GlossCard>
+      {tech && <div className="rounded-xl border bg-card p-3 text-sm" data-bp-technique><p className="font-bold text-navy">Your blood pressure measurement <span className="font-normal text-muted-foreground">(reported, not scored)</span></p><ul className="mt-1 space-y-1">{([["Position", tech.position], ["Cuff size", tech.cuff], ...(tech.measured ? [[`Reading ${tech.sys}/${tech.dia} mmHg (hers is ${tech.actual})`, tech.reading] as [string, boolean]] : [])] as [string, boolean][]).map(([label, ok]) => <li key={label} className="flex gap-2">{ok ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success-strong" aria-hidden /> : <XCircle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />}{label}</li>)}</ul><details className="mt-2"><summary className="cursor-pointer font-semibold text-primary">How to measure blood pressure</summary><div className="mt-2"><TechniqueCards ids={["seated"]} /></div></details></div>}
+      {more.length > 0 && <div className="text-sm" data-learn-more><p className="font-bold text-navy">Learn more <span className="font-normal text-muted-foreground">(optional)</span></p><ul className="mt-1 space-y-1">{more.map((m) => <li key={m.url}><a className="font-semibold text-primary underline" href={m.url} target="_blank" rel="noreferrer">{m.title}</a> · {m.source}</li>)}</ul></div>}
+      {onFinish && <Button variant="outline" onClick={onFinish} data-finish-now>Finish now</Button>}
     </section>
   );
 }

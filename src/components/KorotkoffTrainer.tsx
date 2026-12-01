@@ -79,9 +79,9 @@ function Gauge({ pressure }: { pressure: number }) {
 const fmt = (diff: number | undefined) => diff === undefined ? "not marked" : diff === 0 ? "spot on" : `${Math.abs(diff)} mmHg ${diff > 0 ? "high" : "low"}`;
 
 /** Simulated manual BP: learners mark the first tap (systolic) and when the sounds stop (diastolic). */
-export function KorotkoffTrainer() {
+export function KorotkoffTrainer({ fixed, onReading, hideAnswer }: { /** Embedded in a consultation: this patient only, controls only. */ fixed?: KorotkoffCase; onReading?: (r: { sys?: number; dia?: number }) => void; /** Assessment: show the learner their own reading, not the true one. */ hideAnswer?: boolean } = {}) {
   const { state } = useApp();
-  const [patient, setPatient] = useState<KorotkoffCase>(korotkoffCases[0]);
+  const [patient, setPatient] = useState<KorotkoffCase>(fixed ?? korotkoffCases[0]);
   const [mode, setMode] = useState<Mode>("practise");
   const [running, setRunning] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -122,10 +122,27 @@ export function KorotkoffTrainer() {
   const p = planRef.current;
   const pressure = running || done ? p.pressureAt(elapsed) : p.start;
   const phase: KPhase | undefined = running ? (elapsed < 1.5 ? "silent-above" : (p.beats.findLast((b) => b.t <= elapsed)?.phase ?? "silent-above")) : undefined;
-  const mark = (k: "sys" | "dia") => { setMarks((m) => ({ ...m, [k]: nearest2(pressure) })); if (k === "dia") stop(true); };
+  const mark = (k: "sys" | "dia") => { const next = { ...marks, [k]: nearest2(pressure) }; setMarks(next); if (k === "dia") { stop(true); onReading?.(next); } };
   const sysJ = judge(patient.systolic, marks.sys), diaJ = judge(patient.diastolic, marks.dia);
 
   if (!korotkoffVisible(state.role)) return null;
+  if (fixed) return (
+    <div data-korotkoff="embedded">
+      <p className="flex items-center gap-1 text-xs text-muted-foreground"><Headphones className="size-4" aria-hidden />Simulated sound. Mark the first tap, then when the sounds stop.</p>
+      <div className="mt-2 grid items-center gap-4 sm:grid-cols-[200px_1fr]">
+        <Gauge pressure={pressure} />
+        <div className="space-y-2">
+          {running ? <Button variant="outline" onClick={() => stop(true)}><Square aria-hidden />Stop</Button> : <Button onClick={play}><Play aria-hidden />{done ? "Measure again" : "Start deflating the cuff"}</Button>}
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button size="lg" variant="secondary" disabled={!running || marks.sys !== undefined} onClick={() => mark("sys")}>First tap: systolic</Button>
+            <Button size="lg" variant="secondary" disabled={!running || marks.sys === undefined || marks.dia !== undefined} onClick={() => mark("dia")}>Sounds gone: diastolic</Button>
+          </div>
+          {noAudio && running && <p className="text-sm text-destructive">Sound is not available in this browser; the gauge still runs.</p>}
+        </div>
+      </div>
+      {marks.sys !== undefined && marks.dia !== undefined && <p className="mt-3 rounded-lg border bg-card p-2 text-sm font-bold text-navy" data-korotkoff-result aria-live="polite">Your reading: {marks.sys}/{marks.dia} mmHg{!hideAnswer && ` · actual ${patient.systolic}/${patient.diastolic}`}</p>}
+    </div>
+  );
   return (
     <GlossCard color="blue" className="my-3" data-korotkoff>
       <div className="flex flex-wrap items-center gap-2">

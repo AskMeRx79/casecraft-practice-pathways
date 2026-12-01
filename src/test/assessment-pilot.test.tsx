@@ -139,20 +139,31 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
   });
   it("coached is a clinic visit, one screen at a time: record, patient arrives, one stage per screen, then the decision", async () => {
     const r = await start();
-    expect(screen.getByRole("radio", { name: /^Coached/ })).toHaveAttribute("aria-checked", "true");
+    // Assessment through the dialogue is the default; Coached is the practice option
+    expect(screen.getByRole("radio", { name: /^Dialogue assessment/ })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByRole("radio", { name: /^Coached/ }));
     const step = () => r.container.querySelector("[data-coached-block]")!.getAttribute("data-coach-step");
     const stage = (id: string) => r.container.querySelector(`[data-coach-stage='${id}']`) as HTMLElement;
     // 1. The record: what is prescribed, the last result and the letter. Nothing can be asked yet
     expect(step()).toBe("record");
     expect(r.container.querySelector("[data-coach-progress]")!.textContent).toBe("Step 1 of 6 · Record");
     const record = r.container.querySelector("[data-patient-record]") as HTMLElement;
+    expect(r.container.querySelector("[data-appointment]")!.textContent).toMatch(/10:20.*Blood pressure review/);
+    expect(within(record).getAllByRole("tab").map((t) => t.textContent)).toEqual(["Letters", "Results", "Medicines", "Observations"]);
+    // A letter opens as a document with the sender, examination and recommendations for the practice
+    fireEvent.click(within(record).getByRole("button", { name: /Cardiology clinic letter/ }));
+    const letter = within(record).getByRole("article", { name: "Cardiology clinic letter" });
+    for (const t of [/Cardiology Outpatients/, /Northfield General Hospital \(fictional\)/, /Simulated letter for training/, /Examination/, /Dr A\. Sample/]) expect(within(letter).getByText(t)).toBeVisible();
+    expect(letter.querySelector("[data-letter-recommendations]")!.textContent).toMatch(/Recommendations for the GP practice.*optimise treatment in primary care/);
+    fireEvent.click(within(letter).getByRole("button", { name: /All letters/ }));
+    fireEvent.click(within(record).getByRole("tab", { name: "Medicines" }));
     expect(within(record).getByText("Ramipril 10 mg capsules")).toBeVisible();
     expect(record.textContent).not.toMatch(/ibuprofen/i);
     fireEvent.click(within(record).getByRole("tab", { name: "Results" }));
     expect(within(record).getByText(/eGFR 49/)).toBeVisible();
     expect(record.textContent).not.toMatch(/eGFR 38|5\.2/);
-    fireEvent.click(within(record).getByRole("tab", { name: "Letters" }));
-    expect(within(record).getByText(/Cardiology/)).toBeVisible();
+    fireEvent.click(within(record).getByRole("tab", { name: "Observations" }));
+    expect(within(record).getByText(/Clinic BP 162\/90 mmHg/)).toBeVisible();
     expect(r.container.querySelector("[data-coached]")).toBeNull();
     expect(screen.queryByRole("button", { name: "Commit decision" })).toBeNull();
     // 2. She comes in and speaks, on her own screen
@@ -236,7 +247,6 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
   };
   it("assessment gives no clues: no Advisor, no suggestions, no examination teaching, findings all shown alike; the task is in view at the top", async () => {
     const r = await start();
-    expect(screen.getByRole("button", { name: "Advisor" })).toBeVisible();
     fireEvent.click(screen.getByRole("radio", { name: /^Assessment/ }));
     // The mode cards collapse to one line
     expect(r.container.querySelector("[data-mode-chooser]")).toBeNull();

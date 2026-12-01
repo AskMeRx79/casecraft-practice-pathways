@@ -60,13 +60,19 @@ const complex: AssessmentPilot = {
 
 export const assessmentPilots: Record<string, AssessmentPilot> = { complex };
 // ---- The patient record shown before the consultation (DRAFT — pending clinical review) ----
+/** A simulated clinic letter, laid out as the document a GP practice would receive. Entirely fictional. */
+export interface ClinicLetter { id: string; title: string; from: string; department: string; address: string[]; date: string; to: string; diagnoses: string[]; examination: string[]; results: string[]; recommendations: string[] }
 export interface PatientRecord {
+  /** How the visit appears in the clinic list. */
+  appointment: { time: string; reason: string };
   problems: string[];
   medicines: { name: string; directions: string }[];
   /** What the repeat list cannot tell you. */
   medicinesNote: string;
   results: { when: string; text: string }[];
-  letters: { from: string; summary: string }[];
+  letters: ClinicLetter[];
+  /** Observations already on the record from earlier visits. */
+  observations: { when: string; text: string }[];
 }
 /**
  * The record holds only what a GP system would show before she walks in. It deliberately leaves out what
@@ -74,6 +80,7 @@ export interface PatientRecord {
  */
 export const patientRecords: Record<string, PatientRecord> = {
   complex: {
+    appointment: { time: "10:20", reason: "Blood pressure review" },
     problems: ["Hypertension", "Type 2 diabetes", "CKD stage 3", "Previous heart attack"],
     medicines: [
       { name: "Ramipril 10 mg capsules", directions: "One daily" },
@@ -84,15 +91,56 @@ export const patientRecords: Record<string, PatientRecord> = {
       { name: "Aspirin 75 mg dispersible tablets", directions: "One daily" },
       { name: "Metformin 500 mg tablets", directions: "One twice daily" },
     ],
-    medicinesNote: "This is what is prescribed. It does not show what she takes or anything she buys herself.",
+    medicinesNote: "Prescribed items only.",
     results: [
       { when: "Three months ago", text: "eGFR 49 mL/min/1.73 m²" },
       { when: "Since then", text: "No blood tests on record" },
     ],
-    letters: [
-      { from: "Cardiology · after her heart attack", summary: "Continue bisoprolol, atorvastatin 80 mg and aspirin 75 mg long term. Blood pressure to be managed in primary care." },
-    ],
+    letters: [{
+      id: "cardiology", title: "Cardiology clinic letter",
+      from: "Dr A. Sample, Consultant Cardiologist", department: "Cardiology Outpatients",
+      address: ["Northfield General Hospital (fictional)", "1 Example Road, Northfield NF1 0AA"],
+      date: "Nine months ago", to: "The GP, Riverside Medical Practice (fictional)",
+      diagnoses: ["Previous myocardial infarction", "Hypertension", "Type 2 diabetes", "Chronic kidney disease stage 3"],
+      examination: ["BP 158/88 mmHg seated; pulse 62, regular", "Heart sounds normal; chest clear", "Mild ankle swelling on both sides"],
+      results: ["Echocardiogram: left ventricular systolic function preserved", "eGFR 49 mL/min/1.73 m²"],
+      recommendations: ["Continue bisoprolol 2.5 mg, atorvastatin 80 mg and aspirin 75 mg long term.", "Blood pressure remains above target. Please review and optimise treatment in primary care.", "Repeat U&Es within three months.", "Discharged from cardiology follow-up."],
+    }],
+    observations: [{ when: "Three months ago", text: "Clinic BP 162/90 mmHg · weight 78 kg" }],
   },
+};
+
+/**
+ * Observations the learner may choose to take in the visit (DRAFT — pending clinical review). Nothing here is
+ * compulsory. Measuring BP asks for the position and cuff first, then the learner reads the cuff sounds.
+ */
+export interface VisitObservations {
+  bp: { systolic: number; diastolic: number; heartRate: number; recorded: string; arm: string; positions: { id: string; text: string; right?: boolean }[]; cuffs: { id: string; text: string; right?: boolean }[] };
+  body: { weightKg: number; heightM: number };
+}
+export const visitObservations: Record<string, VisitObservations> = {
+  complex: {
+    bp: { systolic: 166, diastolic: 92, heartRate: 72, recorded: "Reading taken by the healthcare assistant today: 166/92 mmHg, seated.", arm: "Her upper arm measures 34 cm round.",
+      positions: [{ id: "couch", text: "Sitting on the couch edge, legs hanging, arm at her side" }, { id: "chair", text: "In a chair, back supported, feet flat, arm supported at heart level", right: true }, { id: "standing", text: "Standing, arm held out" }],
+      cuffs: [{ id: "small", text: "Small adult cuff (arm 17 to 22 cm)" }, { id: "standard", text: "Standard adult cuff (arm 22 to 32 cm)" }, { id: "large", text: "Large adult cuff (arm 32 to 42 cm)", right: true }] },
+    body: { weightKg: 78, heightM: 1.62 },
+  },
+};
+export const bmi = (b: { weightKg: number; heightM: number }) => Math.round((b.weightKg / (b.heightM * b.heightM)) * 10) / 10;
+export interface ObservationsTaken { bpRecorded?: boolean; position?: string; cuff?: string; sys?: number; dia?: number; body?: boolean }
+/** BP technique for the debrief: position, cuff, and whether the reading was within 4 mmHg. Reported, not scored. */
+export function bpTechnique(caseId: string, o: ObservationsTaken | undefined) {
+  const v = visitObservations[caseId]?.bp;
+  if (!v || !o || !o.position) return undefined;
+  const near = (a: number, b?: number) => b !== undefined && Math.abs(a - b) <= 4;
+  return { position: Boolean(v.positions.find((x) => x.id === o.position)?.right), cuff: Boolean(v.cuffs.find((x) => x.id === o.cuff)?.right), measured: o.sys !== undefined, reading: near(v.systolic, o.sys) && near(v.diastolic, o.dia), sys: o.sys, dia: o.dia, actual: `${v.systolic}/${v.diastolic}` };
+}
+/** One or two places to read more, offered at the end. Never required. */
+export const learnMore: Record<string, { title: string; source: string; url: string }[]> = {
+  complex: [
+    { title: "Hypertension in adults: diagnosis and management (NG136)", source: "NICE", url: "https://www.nice.org.uk/guidance/ng136" },
+    { title: "How to measure your blood pressure at home", source: "British Heart Foundation", url: "https://www.bhf.org.uk/informationsupport/heart-matters-magazine/medical/tests/blood-pressure-measuring-at-home" },
+  ],
 };
 
 // ---- Coached mode (replaces Guided in the pilot): a question bank per stage, with an immediate response ----
@@ -239,7 +287,7 @@ export function reviewCase(pilot: AssessmentPilot, progress: CaseProgress, caseI
   });
 }
 /** The mode can be chosen only before the learner has opened or picked anything in this attempt. */
-export const modeLocked = (progress: CaseProgress) => progress.revealed.length > 0 || (progress.coachPicks?.length ?? 0) > 0 || progress.decisionRecords.length > 0;
+export const modeLocked = (progress: CaseProgress) => progress.revealed.length > 0 || (progress.coachPicks?.length ?? 0) > 0 || progress.decisionRecords.length > 0 || Boolean(progress.observations);
 export const assessmentPassed = (reviews: DecisionReview[], pilot: AssessmentPilot) => reviews.length === pilot.decisions.length && reviews.every((r) => r.outcome === "correct-complete");
 
 // ---- Dialogue assessment (DRAFT pilot): the same dialogue as Coached, with the coach silent ----
