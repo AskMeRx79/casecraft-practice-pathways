@@ -28,7 +28,7 @@ export function ModeChooser({ mode, chosen, locked, onChange, onReopen, onRestar
     <p className="flex flex-wrap items-center gap-2 text-xs" data-case-mode={mode} data-mode-locked={locked ? "yes" : "no"}>
       <span className="rounded-full bg-navy px-2.5 py-0.5 font-semibold text-primary-foreground">{modeName[mode]}</span>
       <span className="text-muted-foreground">{mode === "guided" ? "Feedback at every step." : mode === "dialogue" ? "The coach is silent. Your submitted answer is scored; feedback comes in the debrief." : "No prompts. Your first answer is scored; feedback comes in the debrief."}</span>
-      {locked ? <span className="text-muted-foreground">To change mode, <button type="button" className="font-semibold text-primary underline" onClick={() => { if (window.confirm("Start this case again? Your answers so far in this attempt will be cleared.")) onRestart(); }}>start again</button>.</span> : <button type="button" className="font-semibold text-primary underline" onClick={onReopen}>Change mode</button>}
+      {locked ? <span className="text-muted-foreground">This mode has been retired. <button type="button" className="font-semibold text-primary underline" onClick={() => { if (window.confirm("Start this case again? Your answers so far in this attempt will be cleared.")) onRestart(); }}>Start again</button> to use the coached consultation.</span> : <button type="button" className="font-semibold text-primary underline" onClick={onReopen}>Change mode</button>}
       <DraftBadge />
     </p>
   );
@@ -159,7 +159,7 @@ export function AssessmentDebrief({ c, pilot, progress, onExplain, onReview, onF
   return (
     <section className="space-y-5" aria-label="Assessment debrief" data-assessment-debrief={passed ? "complete" : "incomplete"}>
       <div>
-        <div className="flex flex-wrap items-center gap-2"><span className={cn("rounded-full px-3 py-1 text-sm font-bold", passed ? "bg-success-soft text-success-strong" : "bg-warning-soft text-navy")}>{passed ? "Assessment complete" : reviews.every((r) => r.outcome !== "not-correct") ? "Decisions correct · assessment incomplete" : "Assessment incomplete"}</span><span className="rounded-full bg-navy px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">{dialogue ? "Dialogue assessment · pilot" : mode === "assessment" ? "Assessment mode · scored on first answers" : "Coached mode (with feedback at each step)"}</span><DraftBadge /></div>
+        <div className="flex flex-wrap items-center gap-2"><span className={cn("rounded-full px-3 py-1 text-sm font-bold", passed ? "bg-success-soft text-success-strong" : "bg-warning-soft text-navy")}>{passed ? "Assessment complete" : reviews.every((r) => r.outcome !== "not-correct") ? "Decisions correct · assessment incomplete" : "Assessment incomplete"}</span><span className="rounded-full bg-navy px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">{mode === "guided" ? "Coached · assessed as you go" : dialogue ? "Dialogue assessment · pilot" : "Assessment mode · scored on first answers"}</span><DraftBadge /></div>
         <h2 className="mt-3 text-2xl font-extrabold">Debrief</h2>
         {mode === "guided" && coach.picks > 0 && <p className="mt-1 text-sm" data-coach-summary>You found {coach.keysFound} of {coach.keys} key questions in {coach.picks} picks{coach.unhelpful ? `, ${coach.unhelpful} of them unhelpful` : ", none of them unhelpful"}.</p>}
       </div>

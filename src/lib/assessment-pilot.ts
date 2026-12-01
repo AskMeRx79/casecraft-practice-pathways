@@ -279,7 +279,7 @@ export function reviewCase(pilot: AssessmentPilot, progress: CaseProgress, caseI
   return pilot.decisions.flatMap((d) => {
     const records = progress.decisionRecords.filter((r) => r.decisionId === d.id);
     if (!records.length || !progress.decisions[d.id]) return [];
-    const scored = (records[0]!.mode ?? "guided") === "assessment" ? records[0]! : records.at(-1)!;
+    const scored = (records[0]!.mode ?? "guided") === "assessment" || records[0]!.dialogue ? records[0]! : records.at(-1)!;
     const base = reviewDecision(pilot, d.id, scored.optionId, scored.sought, scored.mode ?? "guided", scored.cited, records.length);
     if (!scored.dialogue || !caseId) return [base];
     const dialogue = reviewDialogue(caseId, pilot, scored); const outcome = dialogueOutcome(dialogue);
