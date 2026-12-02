@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, ArrowRight, CheckCircle2, RotateCcw } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, RotateCcw } from "lucide-react";
 import type { PathwayCase } from "@/lib/data";
 import type { CaseProgress } from "@/lib/store";
 import type { PrescribingAttempt } from "@/lib/prescribing";
@@ -34,7 +34,7 @@ export function CaseFinish({ c, pilot, progress, attempt, expectsPrescription, n
   const carry = next.length ? next : (take?.points ?? []).slice(0, 2);
   return (
     <section className="max-w-2xl space-y-5" aria-label="Case complete" data-case-finish>
-      <Button variant="ghost" className="-ml-2" onClick={onBack}>← Back</Button>
+      <Button variant="ghost" className="-ml-3" onClick={onBack}><ArrowLeft aria-hidden />Back</Button>
       <h2 className="text-2xl font-extrabold">Case complete</h2>
       <div className="rounded-xl border bg-card p-4" data-finish-summary>
         <div className="flex items-baseline justify-between gap-2"><p className="text-xl font-extrabold text-navy">Your consultation</p>{rubric && <p className="text-xl font-extrabold text-navy" data-finish-score>{rubric.total} / {rubric.max}</p>}</div>
