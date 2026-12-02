@@ -15,8 +15,8 @@ const words = (t: string) => t.trim().split(/\s+/).length;
 const ids = Object.keys(clinicVisits);
 
 describe("Clinic visits rolled out beyond case 4 (draft): content", () => {
-  it("covers cases 1 to 3 and 5 to 7 so far, and stays a draft for educators", () => {
-    expect(ids).toEqual(["foundation", "intermediate", "advanced", "first-prescription", "young-adult", "step-two"]);
+  it("covers cases 1 to 3 and 5 to 10 so far, and stays a draft for educators", () => {
+    expect(ids).toEqual(["foundation", "intermediate", "advanced", "first-prescription", "young-adult", "step-two", "ace-renal", "severe-bp", "pregnancy-planning"]);
     for (const id of ids) { expect(assessmentPilotFor(id, false), id).toBeUndefined(); expect(assessmentPilotFor(id, true), id).toBe(clinicVisits[id]!.pilot); }
   });
   it.each(ids)("%s: four stages, one key question each, not listed first, with distractors and a reply or result for everything", (id) => {
@@ -46,7 +46,7 @@ describe("Clinic visits rolled out beyond case 4 (draft): content", () => {
     expect(d.prompt).toBe("What is your assessment?");
     expect(d.options).toHaveLength(4);
     expect(d.options.filter((o) => o.quality === "best")).toHaveLength(1);
-    for (const o of d.options) { expect(words(o.text), o.id).toBeLessThanOrEqual(10); expect(words(o.feedback), o.id).toBeLessThanOrEqual(50); expect(o.source).toMatch(/NICE NG136/); }
+    for (const o of d.options) { expect(words(o.text), o.id).toBeLessThanOrEqual(10); expect(words(o.feedback), o.id).toBeLessThanOrEqual(50); expect(o.source).toMatch(/NICE NG1(36|48|33)/); }
     const keys = v.stages.flatMap((s) => s.bank).filter((i) => i.kind === "key").map((i) => i.actionId);
     const essential = v.pilot.essential[d.id]!;
     expect(essential.length).toBeGreaterThanOrEqual(3);
@@ -64,7 +64,7 @@ describe("Clinic visits rolled out beyond case 4 (draft): content", () => {
     expect(v.plan).toHaveLength(8); expect(v.safetyNet).toHaveLength(5);
     expect(v.plan.filter((o) => o.monitoring)).toHaveLength(2);
     expect(v.plan.filter((o) => o.monitoring).every((o) => o.quality === "right")).toBe(true);
-    for (const cue of v.cues) { expect(bank).toContain(cue.raisedBy); expect(bank).toContain(cue.followUp); expect(cue.missed).toMatch(/^The patient said/); }
+    for (const cue of v.cues) { expect(bank).toContain(cue.raisedBy); expect(bank).toContain(cue.followUp); expect(cue.missed).toMatch(/^The patient (said|asked)/); }
     for (const x of [...v.rubric.concerns.full, ...v.rubric.concerns.partial, ...v.rubric.serious.full, ...v.rubric.serious.partial, ...v.rubric.history]) expect(bank, x).toContain(x);
     expect(v.rubric.history).toHaveLength(3);
   });
@@ -72,7 +72,8 @@ describe("Clinic visits rolled out beyond case 4 (draft): content", () => {
     const v = clinicVisits[id]!, c = pilotCase(hypertensionCases.find((x) => x.id === id)!, v.pilot);
     for (const l of v.record.letters) { expect(`${l.address.join(" ")} ${l.to}`).toMatch(/fictional.*fictional/); expect(l.recommendations.length).toBeGreaterThan(0); }
     const clinic = c.initialFacts.find((f) => /BP/.test(f.label))!.value;
-    expect(clinic).toContain(`${v.observations.bp.systolic}/${v.observations.bp.diastolic}`);
+    // In case 8 he is dehydrated today, so today’s reading is lower than the one that prompted the visit
+    if (id !== "ace-renal") expect(clinic).toContain(`${v.observations.bp.systolic}/${v.observations.bp.diastolic}`);
     expect(v.observations.bp.recorded).toContain(`${v.observations.bp.systolic}/${v.observations.bp.diastolic}`);
     expect(v.observations.bp.positions.filter((x) => x.right)).toHaveLength(1);
     expect(v.observations.bp.cuffs.filter((x) => x.right)).toHaveLength(1);

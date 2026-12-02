@@ -6,7 +6,7 @@ import type { ReleaseSwitch } from "./topics";
 
 /** RELEASE SWITCH. While draft, only the educator view gets the catalogue prescribing page, on the pilot case. */
 export const RX_PAGE_RELEASE = { status: "draft" } as ReleaseSwitch;
-const pilotCases = ["complex", "foundation", "intermediate", "advanced", "first-prescription", "young-adult", "step-two"];
+const pilotCases = ["complex", "foundation", "intermediate", "advanced", "first-prescription", "young-adult", "step-two", "ace-renal", "severe-bp", "pregnancy-planning"];
 export const rxPageFor = (caseId: string, educatorView: boolean) => pilotCases.includes(caseId) && (RX_PAGE_RELEASE.status === "approved" || educatorView);
 
 export interface CatalogueProduct { form: string; unit: string; strengths: string[] }
