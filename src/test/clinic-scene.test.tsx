@@ -28,20 +28,11 @@ describe("clinic atmosphere pilot (draft)", () => {
     expect(r.container.querySelector("[data-clinic-scene]")).toBeNull();
     expect(screen.getByRole("heading", { name: "Known at the start" })).toBeVisible();
   });
-  it("educators see the consulting room: clinic bar, timer, patient banner, opening words and record summary", async () => {
+  it("on case 1 the educator view now opens the clinic visit (appointment, record, call the patient in), which replaces the earlier scene", async () => {
     asRole("supervisor");
     const r = render(<AppProvider><CaseRunner c={foundation} /></AppProvider>);
     await screen.findByRole("heading", { name: foundation.title });
-    const scene = r.container.querySelector("[data-clinic-scene]") as HTMLElement;
-    expect(scene).not.toBeNull();
-    expect(scene.textContent).toContain("Tuesday morning clinic · 10:20");
-    expect(scene.textContent).toContain("Consulting room 3");
-    expect(scene.querySelector("[data-clinic-timer]")!.textContent).toContain("00:00");
-    expect(scene.querySelector("[data-clinic-opening]")!.textContent).toContain(foundation.opening);
-    expect(scene.textContent).toContain("Fictional patient");
-    for (const f of foundation.initialFacts) expect(scene.textContent).toContain(f.value);
-    expect(scene.querySelector("[data-draft-badge]")).not.toBeNull();
-    expect(screen.queryByRole("heading", { name: "Known at the start" })).toBeNull();
-    expect(scene.querySelectorAll("img")).toHaveLength(1);
+    expect(r.container.querySelector("[data-appointment]")!.textContent).toMatch(/09:40.*New raised blood pressure/);
+    expect(screen.getByRole("button", { name: "Call the patient in" })).toBeVisible();
   });
 });
