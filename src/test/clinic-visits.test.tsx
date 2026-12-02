@@ -5,6 +5,9 @@ import { hypertensionCases } from "@/lib/data";
 import { clinicVisits } from "@/lib/clinic-visits";
 import { assessmentPilotFor, bmi, pilotCase, reviewDialogue, rubricScores, consultationSummary } from "@/lib/assessment-pilot";
 import { scenarioFor } from "@/lib/prescribing";
+import { CLINIC_READING, clinicReadingItem } from "@/lib/assessment-pilot";
+import { topicCases } from "@/lib/case-list";
+const hypertensionCasesAll = topicCases.hypertension;
 import { CaseRunner } from "@/components/CaseRunner";
 
 const h = vi.hoisted(() => ({ saved: undefined as unknown }));
@@ -15,8 +18,9 @@ const words = (t: string) => t.trim().split(/\s+/).length;
 const ids = Object.keys(clinicVisits);
 
 describe("Clinic visits rolled out beyond case 4 (draft): content", () => {
-  it("covers cases 1 to 3 and 5 to 19 so far, and stays a draft for educators", () => {
-    expect(ids).toEqual(["foundation", "intermediate", "advanced", "first-prescription", "young-adult", "step-two", "ace-renal", "severe-bp", "pregnancy-planning", "frailty", "resistant-ckd", "amlodipine-oedema", "albuminuric-ckd", "supply-shortage", "pregnancy-26", "carehome-dysphagia", "context-black-48", "context-south-asian-48"]);
+  it("covers every hypertension case except case 4, which has its own file, and stays a draft for educators", () => {
+    expect(["complex", ...ids].sort()).toEqual(hypertensionCasesAll.map((c) => c.id).sort());
+    expect(ids).toEqual(["foundation", "intermediate", "advanced", "first-prescription", "young-adult", "step-two", "ace-renal", "severe-bp", "pregnancy-planning", "frailty", "resistant-ckd", "amlodipine-oedema", "albuminuric-ckd", "supply-shortage", "pregnancy-26", "carehome-dysphagia", "context-black-48", "context-south-asian-48", "context-black-diabetes", "context-age-58", "context-albuminuria"]);
     for (const id of ids) { expect(assessmentPilotFor(id, false), id).toBeUndefined(); expect(assessmentPilotFor(id, true), id).toBe(clinicVisits[id]!.pilot); }
   });
   it.each(ids)("%s: four stages, one key question each, not listed first, with distractors and a reply or result for everything", (id) => {
@@ -70,6 +74,8 @@ describe("Clinic visits rolled out beyond case 4 (draft): content", () => {
   });
   it.each(ids)("%s: the record is fictional and consistent with the case", (id) => {
     const v = clinicVisits[id]!, c = pilotCase(hypertensionCases.find((x) => x.id === id)!, v.pilot);
+    expect(v.record.letters.length).toBeGreaterThan(0);
+    expect(v.learnMore.length).toBe(2);
     for (const l of v.record.letters) { expect(`${l.address.join(" ")} ${l.to}`).toMatch(/fictional.*fictional/); expect(l.recommendations.length).toBeGreaterThan(0); }
     const clinic = c.initialFacts.find((f) => /BP/.test(f.label))!.value;
     // In case 8 he is dehydrated today, so today’s reading is lower than the one that prompted the visit
@@ -131,4 +137,11 @@ describe("Clinic visits rolled out beyond case 4 (draft): each case opens and ru
     fireEvent.click(screen.getByRole("button", { name: /Continue to the prescription/ }));
     expect(screen.getByRole("region", { name: "Simulated prescription pad" })).toBeVisible();
   }, 30000);
+  it("offers today's clinic reading as a finding; it earns reasoning credit in cases 1 and 8 only", () => {
+    const credit = (id: string) => reviewDialogue(id, clinicVisits[id]!.pilot, { decisionId: `${id}-assessment`, optionId: "a", asked: [], reasoning: [{ itemId: CLINIC_READING, bearing: "supports" }] } as never).reasoning;
+    expect(clinicReadingItem("foundation")!.label).toBe("Today’s clinic reading: 154/96 mmHg");
+    expect(credit("foundation")).toBe("shown");
+    expect(credit("severe-bp")).toBe("shown");
+    expect(credit("intermediate")).toBe("not-shown");
+  });
 });

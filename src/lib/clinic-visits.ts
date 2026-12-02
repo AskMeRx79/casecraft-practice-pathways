@@ -38,6 +38,12 @@ const pilotOf = (d: Decision, essential: { id: string; why: string }[], correctL
 const stage = (id: string, decisionId: string, title: string, intro: string, bank: CoachItem[]): CoachStage => ({ id, decisionId, title, intro, bank });
 
 // ---------------------------------------------------------------- Case 1: Newly Raised Blood Pressure
+/** A one-page document for the record, from the practice or a named service. All fictional. */
+const PRACTICE = ["Riverside Medical Practice (fictional)", "2 Example Street, Northfield NF1 0AB"];
+const PHARMACY = ["Northfield Pharmacy (fictional)", "5 Example Parade, Northfield NF1 0AC"];
+const HOSPITAL = ["Northfield General Hospital (fictional)", "1 Example Road, Northfield NF1 0AA"];
+const doc = (id: string, title: string, from: string, department: string, address: string[], date: string, diagnoses: string[], examination: string[], results: string[], recommendations: string[]): PatientRecord["letters"] =>
+  [{ id, title, from, department, address, date, to: "The GP, Riverside Medical Practice (fictional)", diagnoses, examination, results, recommendations }];
 const F = "foundation-assessment";
 const foundation: ClinicVisit = {
   pilot: pilotOf(
@@ -100,7 +106,7 @@ const foundation: ClinicVisit = {
     observations: [{ when: "Two weeks ago", text: "Clinic BP 154/96 mmHg" }],
   },
   observations: {
-    bp: { systolic: 154, diastolic: 96, heartRate: 74, recorded: "Reading taken by the healthcare assistant today: 154/96 mmHg, seated.", arm: "Her upper arm measures 29 cm round.", positions: positions("her"), cuffs: cuffs("standard") },
+    bp: { systolic: 154, diastolic: 96, heartRate: 74, shapesDecision: true, recorded: "Reading taken by the healthcare assistant today: 154/96 mmHg, seated.", arm: "Her upper arm measures 29 cm round.", positions: positions("her"), cuffs: cuffs("standard") },
     body: { weightKg: 74, heightM: 1.65 },
   },
   cues: [{ id: "worry", raisedBy: "f:symptoms", followUp: "f:worry", missed: "The patient said she was worried about being on tablets for life. You moved on without exploring it.", practise: "Ask what worries her about tablets and what she would want to try first." }],
@@ -175,7 +181,7 @@ const intermediate: ClinicVisit = {
     medicines: [{ name: "Ramipril 2.5 mg capsules", directions: "One daily" }],
     medicinesNote: "Prescribed items only.",
     results: [{ when: "Twelve months ago", text: "eGFR 79, potassium 4.3 mmol/L" }],
-    letters: [],
+    letters: doc("pharmacy", "Pharmacy blood pressure check", "C. Sample, Pharmacist", "Blood pressure check service", PHARMACY, "Three weeks ago", ["Hypertension, on treatment"], ["Seated reading taken in the consultation room after five minutes’ rest"], ["Pharmacy reading 154/92 mmHg"], ["Asked to take home readings for a week and bring them to his review."]),
     observations: [{ when: "Six months ago", text: "Clinic BP 150/92 mmHg" }],
   },
   observations: {
@@ -253,7 +259,7 @@ const advanced: ClinicVisit = {
     medicines: [{ name: "Ramipril 5 mg capsules", directions: "One daily" }, { name: "Amlodipine 5 mg tablets", directions: "One daily" }, { name: "Indapamide 2.5 mg tablets", directions: "One each morning" }],
     medicinesNote: "Prescribed items only.",
     results: [{ when: "Four months ago", text: "eGFR 58, sodium 136, potassium 4.0 mmol/L" }, { when: "Since then", text: "No blood tests on record" }],
-    letters: [],
+    letters: doc("review", "Annual review summary", "D. Sample, Practice Nurse", "Long-term conditions clinic", PRACTICE, "Four months ago", ["Hypertension, on three medicines"], ["Seated blood pressure only; standing blood pressure not recorded"], ["Seated 148/82 mmHg", "Blood tests taken at this visit"], ["Routine review with the prescriber in four months."]),
     observations: [{ when: "Four months ago", text: "Seated BP 148/82 mmHg" }],
   },
   observations: {
@@ -279,7 +285,7 @@ const advanced: ClinicVisit = {
     plan("worse", "Dizziness getting worse: contact us the same day", "right", "It would mean the change has not been enough."),
   ],
   rubric: { concerns: { full: ["a:fluids"], partial: ["a:falls"] }, serious: { full: ["a:falls"], partial: ["a:symptoms"] }, history: ["a:meds", "a:fluids", "a:symptoms"] },
-  learnMore: [NG136],
+  learnMore: [NG136, { title: "Low blood pressure (hypotension)", source: "NHS", url: "https://www.nhs.uk/conditions/low-blood-pressure-hypotension/" }],
 };
 
 
@@ -495,7 +501,7 @@ const stepTwo: ClinicVisit = {
     appointment: { time: "15:30", reason: "Blood pressure review" },
     problems: ["Hypertension"], medicines: [{ name: "Ramipril 5 mg capsules", directions: "One daily" }], medicinesNote: "Prescribed items only.",
     results: [{ when: "Six months ago", text: "eGFR 78, potassium 4.3 mmol/L (before ramipril)" }],
-    letters: [],
+    letters: doc("nms", "New Medicine Service summary", "C. Sample, Pharmacist", "New Medicine Service", PHARMACY, "Five months ago", ["Hypertension: ramipril started"], ["Follow-up call four weeks after the first supply"], ["No cough or dizziness reported at that time"], ["Advised to keep home readings and attend his practice review."]),
     observations: [{ when: "Six months ago", text: "Clinic BP 162/98 mmHg" }],
   },
   observations: { bp: { systolic: 158, diastolic: 96, heartRate: 68, recorded: "Reading taken by the healthcare assistant today: 158/96 mmHg, seated.", arm: "His upper arm measures 30 cm round.", positions: positions("his"), cuffs: cuffs("standard") }, body: { weightKg: 86, heightM: 1.75 } },
@@ -567,7 +573,7 @@ const aceRenal: ClinicVisit = {
     appointment: { time: "16:00", reason: "Abnormal kidney result" },
     problems: ["Hypertension", "Osteoarthritis of the knees"], medicines: [{ name: "Ramipril 2.5 mg capsules", directions: "One daily (started two weeks ago)" }], medicinesNote: "Prescribed items only.",
     results: [{ when: "Two weeks ago", text: "Creatinine 100 µmol/L, eGFR 60 (before ramipril)" }, { when: "Yesterday", text: "Repeat U&Es reported: see the consultation" }],
-    letters: [],
+    letters: doc("physio", "Physiotherapy discharge summary", "E. Sample, Physiotherapist", "Musculoskeletal Physiotherapy", HOSPITAL, "Three months ago", ["Osteoarthritis of both knees"], ["Reduced knee flexion; walking unaided"], ["Completed a six-week exercise programme"], ["Continue home exercises.", "Pain relief to be discussed with the pharmacist or GP."]),
     observations: [{ when: "Last week", text: "Clinic BP 142/86 mmHg" }],
   },
   observations: { bp: { systolic: 118, diastolic: 70, heartRate: 96, recorded: "Reading taken by the healthcare assistant today: 118/70 mmHg, lying.", arm: "His upper arm measures 28 cm round.", positions: positions("his"), cuffs: cuffs("standard") }, body: { weightKg: 80, heightM: 1.72 } },
@@ -638,10 +644,10 @@ const severeBp: ClinicVisit = {
     appointment: { time: "08:50", reason: "Very high reading at a routine check" },
     problems: ["No long-term conditions recorded"], medicines: [], medicinesNote: "No repeat medicines.",
     results: [{ when: "Last three years", text: "No blood tests on record" }],
-    letters: [],
+    letters: doc("check", "NHS Health Check result", "D. Sample, Practice Nurse", "Health Check clinic", PRACTICE, "Today", ["No long-term conditions recorded"], ["Seated, correct cuff; reading repeated after five minutes"], ["First reading 188/126 mmHg", "Second reading 186/124 mmHg"], ["Passed to the duty prescriber for same-day assessment."]),
     observations: [{ when: "Today", text: "Nurse reading 186/124 mmHg" }],
   },
-  observations: { bp: { systolic: 186, diastolic: 124, heartRate: 78, recorded: "Reading taken by the nurse today: 186/124 mmHg, seated.", arm: "Her upper arm measures 31 cm round.", positions: positions("her"), cuffs: cuffs("standard") }, body: { weightKg: 76, heightM: 1.64 } },
+  observations: { bp: { systolic: 186, diastolic: 124, heartRate: 78, shapesDecision: true, recorded: "Reading taken by the nurse today: 186/124 mmHg, seated.", arm: "Her upper arm measures 31 cm round.", positions: positions("her"), cuffs: cuffs("standard") }, body: { weightKg: 76, heightM: 1.64 } },
   cues: [{ id: "danger", raisedBy: "v:symptoms", followUp: "v:danger", missed: "The patient asked whether it is dangerous. You moved on without exploring her worry.", practise: "Ask what worries her and tell her plainly what the risk is and what would change it." }],
   plan: [
     plan("month", "Routine review in a month", "weak", "Too slow for a reading of 180/120 or more."),
@@ -655,7 +661,7 @@ const severeBp: ClinicVisit = {
   ],
   safetyNet: [net.vague, plan("999", "Chest pain, breathlessness or confusion: call 999", "right", "These would make it an emergency."), plan("vision", "Severe headache or loss of vision: come back the same day", "right", "These need same-day assessment."), net.none, plan("attend", "If you cannot attend the repeat within seven days: tell us", "right", "The repeat is what keeps this safe.")],
   rubric: { concerns: { full: ["v:danger"], partial: ["v:symptoms"] }, serious: { full: ["v:symptoms"], partial: ["v:exam", "v:phaeo"] }, history: ["v:meds", "v:allergy", "v:phaeo"] },
-  learnMore: [NG136],
+  learnMore: [NG136, BHF_HOME],
 };
 
 // ---------------------------------------------------------------- Case 10: Planning Pregnancy on Ramipril
@@ -713,7 +719,7 @@ const pregnancyPlanning: ClinicVisit = {
     medicines: [{ name: "Ramipril 5 mg capsules", directions: "One daily" }, { name: "Beclometasone 100 microgram inhaler", directions: "Two puffs twice daily" }, { name: "Salbutamol 100 microgram inhaler", directions: "When required" }],
     medicinesNote: "Prescribed items only.",
     results: [{ when: "Three months ago", text: "eGFR 92, potassium 4.2 mmol/L" }],
-    letters: [],
+    letters: doc("asthma", "Asthma review summary", "D. Sample, Practice Nurse", "Respiratory clinic", PRACTICE, "Three months ago", ["Asthma", "Hypertension, on ramipril"], ["Inhaler technique checked"], ["No flare-ups needing steroid tablets in the last year"], ["Continue the preventer inhaler.", "Review in 12 months."]),
     observations: [{ when: "Three months ago", text: "Clinic BP 136/82 mmHg" }],
   },
   observations: { bp: { systolic: 138, diastolic: 84, heartRate: 70, recorded: "Reading taken by the healthcare assistant today: 138/84 mmHg, seated.", arm: "Her upper arm measures 29 cm round.", positions: positions("her"), cuffs: cuffs("standard") }, body: { weightKg: 70, heightM: 1.64 } },
@@ -787,7 +793,7 @@ const frailty: ClinicVisit = {
     medicines: [{ name: "Ramipril 5 mg capsules", directions: "One daily" }, { name: "Amlodipine 5 mg tablets", directions: "One daily" }, { name: "Indapamide 2.5 mg tablets", directions: "One each morning" }],
     medicinesNote: "Prescribed items only.",
     results: [{ when: "Six months ago", text: "eGFR 52, sodium 134, potassium 3.8 mmol/L" }, { when: "Since then", text: "No blood tests on record" }],
-    letters: [],
+    letters: doc("frailty", "Frailty review summary", "D. Sample, Practice Nurse", "Long-term conditions clinic", PRACTICE, "Six months ago", ["Moderate frailty", "Hypertension, on three medicines"], ["Seated blood pressure only; standing blood pressure not recorded", "Lives with his daughter"], ["Blood tests taken at this visit"], ["Routine review with the prescriber."]),
     observations: [{ when: "Three months ago", text: "Clinic BP 134/76 mmHg" }],
   },
   observations: { bp: { systolic: 132, diastolic: 74, heartRate: 64, recorded: "Reading taken by the healthcare assistant today: 132/74 mmHg, seated.", arm: "His upper arm measures 25 cm round.", positions: positions("his"), cuffs: cuffs("standard") }, body: { weightKg: 62, heightM: 1.68 } },
@@ -804,7 +810,7 @@ const frailty: ClinicVisit = {
   ],
   safetyNet: [net.vague, plan("fall", "A fall, a blackout or a head injury: call 999 or 111", "right", "He is at risk of another fall."), net.sick, net.none, plan("worse", "Dizziness getting worse: contact us the same day", "right", "It would mean the change has not been enough.")],
   rubric: { concerns: { full: ["t:wants"], partial: ["t:symptoms"] }, serious: { full: ["t:symptoms"], partial: ["t:standing"] }, history: ["t:meds", "t:fluids", "t:mobility"] },
-  learnMore: [NG136],
+  learnMore: [NG136, { title: "Multimorbidity: clinical assessment and management (NG56)", source: "NICE", url: "https://www.nice.org.uk/guidance/ng56" }],
 };
 
 // ---------------------------------------------------------------- Case 12: True Resistance, CKD and Diabetes
@@ -931,7 +937,7 @@ const oedema: ClinicVisit = {
     appointment: { time: "12:20", reason: "Ankle swelling" },
     problems: ["Hypertension"], medicines: [{ name: "Amlodipine 10 mg tablets", directions: "One daily" }], medicinesNote: "Prescribed items only.",
     results: [{ when: "Six months ago", text: "eGFR 80, potassium 4.2 mmol/L" }],
-    letters: [],
+    letters: doc("change", "Medication change summary", "F. Sample, Clinical Pharmacist", "Hypertension clinic", PRACTICE, "Two months ago", ["Hypertension above target"], ["Clinic blood pressure 156/94 mmHg"], ["Amlodipine increased from 5 mg to 10 mg daily"], ["Review blood pressure in two months."]),
     observations: [{ when: "Two months ago", text: "Clinic BP 156/94 mmHg" }],
   },
   observations: { bp: { systolic: 152, diastolic: 92, heartRate: 72, recorded: "Reading taken by the healthcare assistant today: 152/92 mmHg, seated.", arm: "His upper arm measures 31 cm round.", positions: positions("his"), cuffs: cuffs("standard") }, body: { weightKg: 88, heightM: 1.78 } },
@@ -1006,7 +1012,7 @@ const albuminuricCkd: ClinicVisit = {
     medicines: [{ name: "Amlodipine 5 mg tablets", directions: "One daily" }, { name: "Metformin 500 mg tablets", directions: "One twice daily" }],
     medicinesNote: "Prescribed items only.",
     results: [{ when: "Three months ago", text: "eGFR 50, urine ACR 78 mg/mmol" }],
-    letters: [],
+    letters: doc("diabetes", "Diabetes annual review summary", "D. Sample, Practice Nurse", "Diabetes clinic", PRACTICE, "Three months ago", ["Type 2 diabetes", "CKD stage 3a", "Hypertension"], ["Clinic blood pressure 150/90 mmHg", "Foot check normal"], ["eGFR 50", "Urine ACR 78 mg/mmol"], ["Repeat the urine ACR.", "Blood pressure review with the prescriber."]),
     observations: [{ when: "Three months ago", text: "Clinic BP 150/90 mmHg" }],
   },
   observations: { bp: { systolic: 154, diastolic: 92, heartRate: 76, recorded: "Reading taken by the healthcare assistant today: 154/92 mmHg, seated.", arm: "His upper arm measures 33 cm round.", positions: positions("his"), cuffs: cuffs("large") }, body: { weightKg: 92, heightM: 1.74 } },
@@ -1081,7 +1087,7 @@ const supplyShortage: ClinicVisit = {
     appointment: { time: "09:10", reason: "Medicine out of stock" },
     problems: ["Hypertension"], medicines: [{ name: "Indapamide 1.5 mg modified-release tablets", directions: "One each morning" }], medicinesNote: "Prescribed items only.",
     results: [{ when: "Two months ago", text: "eGFR 70, potassium 4.1, sodium 138 mmol/L" }],
-    letters: [],
+    letters: doc("supply", "Pharmacy supply message", "C. Sample, Pharmacist", "Dispensary", PHARMACY, "Yesterday", ["Hypertension, on indapamide 1.5 mg modified-release"], ["Repeat prescription presented; item could not be supplied"], ["He has three tablets left"], ["Please review and advise on his prescription."]),
     observations: [{ when: "Two months ago", text: "Clinic BP 134/80 mmHg" }],
   },
   observations: { bp: { systolic: 136, diastolic: 82, heartRate: 68, recorded: "Reading taken by the healthcare assistant today: 136/82 mmHg, seated.", arm: "His upper arm measures 30 cm round.", positions: positions("his"), cuffs: cuffs("standard") }, body: { weightKg: 80, heightM: 1.76 } },
@@ -1180,7 +1186,7 @@ const pregnancy26: ClinicVisit = {
   ],
   safetyNet: [net.vague, plan("fit", "A fit, or she becomes drowsy: call 999 at once", "right", "These would mean eclampsia."), plan("bleed", "Bleeding or severe tummy pain: tell us at once", "right", "These could mean placental abruption."), net.none, plan("wait", "Do not drive or go home; wait here with us", "right", "She needs to be watched until the ambulance arrives.")],
   rubric: { concerns: { full: ["e:fear"], partial: ["e:movements"] }, serious: { full: ["e:symptoms"], partial: ["e:exam", "e:movements"] }, history: ["e:meds", "e:allergy", "e:history"] },
-  learnMore: [{ title: "Hypertension in pregnancy: diagnosis and management (NG133)", source: "NICE", url: "https://www.nice.org.uk/guidance/ng133" }],
+  learnMore: [{ title: "Hypertension in pregnancy: diagnosis and management (NG133)", source: "NICE", url: "https://www.nice.org.uk/guidance/ng133" }, { title: "Pre-eclampsia", source: "NHS", url: "https://www.nhs.uk/conditions/pre-eclampsia/" }],
 };
 
 
@@ -1414,4 +1420,217 @@ const contextSouthAsian48: ClinicVisit = {
   learnMore: [NG136, BHF_HOME],
 };
 
-export const clinicVisits: Record<string, ClinicVisit> = { foundation, intermediate, advanced, "first-prescription": firstPrescription, "young-adult": youngAdult, "step-two": stepTwo, "ace-renal": aceRenal, "severe-bp": severeBp, "pregnancy-planning": pregnancyPlanning, frailty, "resistant-ckd": resistantCkd, "amlodipine-oedema": oedema, "albuminuric-ckd": albuminuricCkd, "supply-shortage": supplyShortage, "pregnancy-26": pregnancy26, "carehome-dysphagia": dysphagia, "context-black-48": contextBlack48, "context-south-asian-48": contextSouthAsian48 };
+
+// ---------------------------------------------------------------- Cases 20 to 22: diabetes, age and albuminuria at step one
+const origin = (id: string, say: string, response: string) => q(id, "key", "How would you describe your family origin?", response, { action: "family-origin", say });
+const D2 = "context-black-diabetes-assessment";
+const contextBlackDiabetes: ClinicVisit = {
+  pilot: pilotOf(
+    decision(D2, ["family-origin", "meds", "home"], [
+      opt("a", "Stage 2 with type 2 diabetes: ARB first", "best", "With type 2 diabetes, an ACE inhibitor or ARB is step one at any age or family origin. For adults of Black African or African-Caribbean family origin, an ARB is preferred over an ACE inhibitor.", STEP1, "You offer the choice that fits his diabetes and background."),
+      opt("b", "Stage 2 with type 2 diabetes: ACE inhibitor first", "acceptable", "Diabetes is rightly put first, and an ACE inhibitor is not contraindicated. An ARB is preferred for his family origin.", STEP1, "A reasonable but less preferred choice."),
+      opt("c", "Stage 2 hypertension: calcium channel blocker first", "acceptable", "That is the rule for his family origin without diabetes. Type 2 diabetes takes priority and points to an ARB.", STEP1, "His diabetes is left out of the choice."),
+      opt("d", "Stage 1 hypertension: lifestyle advice only", "unsafe", "His ambulatory average is above the stage 2 threshold of 150/95, and he has diabetes. Lifestyle advice alone leaves it untreated.", DX, "Stage 2 hypertension is left untreated."),
+    ]),
+    [
+      { id: "family-origin", why: "He describes his family origin as Black African, which makes an ARB preferred over an ACE inhibitor." },
+      { id: "meds", why: "He takes metformin for type 2 diabetes, which puts an ACE inhibitor or ARB first at any age or family origin." },
+      { id: "home", why: "A daytime ambulatory average of 156/96 is stage 2." },
+    ],
+    "You correctly put his type 2 diabetes first in choosing step one.",
+    "Your monitor confirms your blood pressure needs treating. Because you have type 2 diabetes, the first choice is a tablet that protects your kidneys as well as lowering blood pressure. For people of Black African or African-Caribbean family origin the version called an ARB is preferred, and that is based on what you tell me, never on appearance. I’ll check a blood test a week or two after you start and your blood pressure in four weeks, and make sure your yearly urine and eye checks are up to date.",
+  ),
+  stages: [
+    stage("ask", D2, "Ask the patient", "He has diabetes and now a high blood pressure. What do you ask?", [
+      q("d:job", "distractor", "What do you do for work?", "Background. It does not decide the treatment.", { say: "I’m an electrician." }),
+      q("d:why", "useful", "What would you like to understand about the choice of tablet?", "Useful. He wants the reasoning explained.", { action: "adherence", say: "Why one tablet over another. I take the metformin every day; I just want it explained.", after: "d:origin" }),
+      origin("d:origin", "My family’s Nigerian; I’d say Black African. Does that change what you give me, with my diabetes?", "This is the key question. With type 2 diabetes his family origin decides between an ARB and an ACE inhibitor. Never infer it from appearance."),
+      q("d:sleep", "distractor", "How are you sleeping?", "Not what decides today’s question.", { say: "Fine." }),
+      q("d:symptoms", "useful", "Any headaches, chest pain, breathlessness or vision problems?", "Useful. No red-flag symptoms.", { action: "symptoms", say: "No, none of those. I feel well." }),
+      q("d:lifestyle", "useful", "Tell me about diet, exercise and smoking", "Useful. He is already making changes.", { action: "lifestyle", say: "I’ve cut down sugary drinks, I play five-a-side every week and I don’t smoke." }),
+    ]),
+    stage("medicines", D2, "Check what he takes", "His record shows metformin. What do you check?", [
+      q("d:pharmacy", "distractor", "Ask which pharmacy he uses", "Administrative.", { say: "The one on my road." }),
+      q("d:meds", "key", "What medicines do you take, including anything you buy?", "This is the key question. Metformin for type 2 diabetes is the fact that takes priority at step one.", { action: "meds", say: "Just the metformin, every day. Nothing else, and nothing from the chemist." }),
+      q("d:allergy", "useful", "Any allergies or reactions to medicines?", "Useful to record before a first prescription.", { action: "allergy", say: "None that I know of." }),
+      q("d:liquid", "distractor", "Ask whether he would prefer a liquid", "Not relevant to the choice.", { say: "Tablets are fine." }),
+      q("d:formulary", "useful", "Check the local formulary for first-line choices", "Useful. Suitability for the patient comes first, then the formulary.", { action: "formulary", result: "Illustrative formulary: losartan is the listed ARB and ramipril the listed ACE inhibitor. Check your own ICB formulary." }),
+    ]),
+    stage("readings", D2, "Check his readings", "Clinic BP was 164/100. What do you look at?", [
+      q("d:repeat", "distractor", "Repeat the clinic reading until it falls", "Repeating until you like the number is not a valid measurement.", { result: "Third reading: 160/98 mmHg." }),
+      q("d:abpm", "key", "Review his ambulatory monitoring result", "This is the key check. A daytime average of 150/95 or more is stage 2.", { action: "home", result: "Daytime ambulatory average 156/96 mmHg." }),
+      q("d:legs", "distractor", "Measure blood pressure in his legs", "Not indicated here.", { result: "No leg cuff is available in the room today." }),
+      q("d:exam", "useful", "Examine him: pulse, standing blood pressure and fundi", "Useful. No postural drop and normal fundi.", { action: "examination", result: "Pulse regular. Standing 160/98 mmHg at one minute. Fundi normal." }),
+    ]),
+    stage("results", D2, "Check results and history", "Before you close, what else do you need to see?", [
+      q("d:cxr", "distractor", "Request a chest X-ray", "Not part of the assessment for hypertension.", { result: "Chest X-ray requested. There is no result today." }),
+      q("d:bloods", "key", "Check kidney function, HbA1c, urine and ECG", "This is the key check. Normal kidney function and potassium allow an ARB.", { action: "bloods", result: "eGFR 82, potassium 4.2, sodium 140 mmol/L. Urine ACR 1.2 mg/mmol. HbA1c 52 on metformin. ECG normal." }),
+      q("d:ultrasound", "distractor", "Request a renal ultrasound", "Nothing calls for it.", { result: "Not requested: kidney function and urine are normal." }),
+      q("d:history", "useful", "Review his other conditions", "Useful. No kidney or cardiovascular disease.", { action: "history", result: "Type 2 diabetes for three years, on metformin. No kidney disease, cardiovascular disease or heart failure." }),
+    ]),
+  ],
+  record: {
+    appointment: { time: "09:30", reason: "New hypertension: treatment discussion" },
+    problems: ["Type 2 diabetes", "Hypertension (new)"], medicines: [{ name: "Metformin 500 mg tablets", directions: "One twice daily" }], medicinesNote: "Prescribed items only.",
+    results: [{ when: "Two weeks ago", text: "Baseline bloods, urine ACR and ECG reported" }],
+    letters: abpmLetter("156/96", "him"),
+    observations: [{ when: "Three weeks ago", text: "Clinic BP 164/100 mmHg" }],
+  },
+  observations: { bp: { systolic: 164, diastolic: 100, heartRate: 78, recorded: "Reading taken by the healthcare assistant today: 164/100 mmHg, seated.", arm: "His upper arm measures 33 cm round.", positions: positions("his"), cuffs: cuffs("large") }, body: { weightKg: 90, heightM: 1.8 } },
+  cues: [{ id: "why", raisedBy: "d:origin", followUp: "d:why", missed: "The patient asked whether his background changes his treatment. You moved on without exploring it.", practise: "Explain why you ask, that it rests on what he tells you, and how diabetes and family origin together decide the choice." }],
+  plan: [
+    plan("lifestyle-only", "Lifestyle advice alone, review in three months", "weak", "Stage 2 hypertension with diabetes needs the offer of drug treatment as well."),
+    plan("arb", "Offer an ARB as step one", "right", "With type 2 diabetes and his family origin, an ARB is the preferred first choice."),
+    plan("no-bloods", "Start it with no blood test afterwards", "unsafe", "A rise in creatinine or potassium would go unnoticed."),
+    plan("bloods", "Check U&Es one to two weeks after starting", "right", "Kidney function and potassium are checked after starting and after each dose change.", true),
+    plan("screening", "Check his annual urine ACR and eye screening are up to date", "right", "Both matter more now that he has hypertension as well as diabetes."),
+    plan("no-review", "Put the medicine on repeat with no review", "unsafe", "Nobody would check that it works or that he tolerates it."),
+    plan("review", "Review blood pressure in four weeks", "right", "A first prescription is reviewed at about four weeks.", true),
+    plan("ccb", "Offer a calcium channel blocker as step one", "weak", "It would lower his blood pressure, but with diabetes an ARB comes first."),
+  ],
+  safetyNet: [net.vague, net.sick, net.redflags, net.none, plan("dizzy", "Dizzy or faint: contact us", "right", "It could mean his blood pressure is running too low.")],
+  rubric: { concerns: { full: ["d:why"], partial: ["d:origin"] }, serious: { full: ["d:symptoms"], partial: ["d:exam"] }, history: ["d:meds", "d:allergy", "d:history"] },
+  learnMore: [NG136, BHF_HOME],
+};
+
+const W = "context-age-58-assessment";
+const contextAge58: ClinicVisit = {
+  pilot: pilotOf(
+    decision(W, ["symptoms", "home", "bloods"], [
+      opt("a", "Stage 2 hypertension: calcium channel blocker first", "best", "A daytime average of 156/96 is stage 2, so treatment is offered. At 55 or over without type 2 diabetes, a calcium channel blocker is step one, whatever the family origin.", STEP1, "You offer the step-one choice for her age."),
+      opt("b", "Stage 2 hypertension: ACE inhibitor first", "acceptable", "Treatment is right, but an ACE inhibitor is the first choice under 55. At 58 without diabetes, a calcium channel blocker is preferred.", STEP1, "A less effective first choice for her age."),
+      opt("c", "Stage 1 hypertension: lifestyle advice only", "unsafe", "Her ambulatory average is above the stage 2 threshold of 150/95. Lifestyle advice alone leaves it untreated.", DX, "Stage 2 hypertension is left untreated."),
+      opt("d", "Stage 2, but repeat the monitoring first", "acceptable", "The ambulatory result is valid and clearly stage 2. Repeating it only delays treatment.", DX, "Treatment is delayed for no gain."),
+    ]),
+    [
+      { id: "symptoms", why: "No red-flag symptoms, so this is a planned decision." },
+      { id: "home", why: "A daytime ambulatory average of 156/96 is stage 2." },
+      { id: "bloods", why: "An HbA1c of 38 means no type 2 diabetes, so her age decides step one." },
+    ],
+    "You correctly identified stage 2 hypertension and that her age decides step one.",
+    "Yes, your age does change it. Your monitor confirms your blood pressure needs treating, and from 55 onwards, for people without diabetes, a tablet called a calcium channel blocker works best as the first choice, whatever your background. It can cause ankle swelling, flushing or headaches; tell us if it does. Cutting down on salty sauces will help too. We will check your blood pressure in four weeks.",
+  ),
+  stages: [
+    stage("ask", W, "Ask the patient", "She asks whether her age changes the tablet. What do you ask?", [
+      q("w:job", "distractor", "What do you do for work?", "Background. It does not decide the treatment.", { say: "I run a small café." }),
+      q("w:why", "useful", "What would you like to understand about the choice of tablet?", "Useful. She wants to know what decides it and how long it is for.", { action: "adherence", say: "Whether it’s my age that decides it, and whether I’d be on it for life.", after: "w:symptoms" }),
+      q("w:symptoms", "key", "Any headaches, chest pain, breathlessness or vision problems?", "This is the key question. No red-flag symptoms, so this is a planned decision, and she has told you what she wants to know.", { action: "symptoms", say: "No, I feel well. I just want to know why I’d get one tablet and not another at my age." }),
+      q("w:sleep", "distractor", "How are you sleeping?", "Not what decides today’s question.", { say: "Fine." }),
+      q("w:origin", "useful", "How would you describe your family origin?", "Useful to record in her own words. At 55 or over without type 2 diabetes it does not change step one.", { action: "family-origin", say: "Chinese. I’d say East Asian." }),
+      q("w:lifestyle", "useful", "Tell me about salt, exercise and smoking", "Useful. Soy sauce most days is a lot of salt.", { action: "lifestyle", say: "I swim twice a week and I don’t smoke. I cook with soy sauce most days." }),
+    ]),
+    stage("medicines", W, "Check what she takes", "Her record shows no repeat medicines. What do you check?", [
+      q("w:pharmacy", "distractor", "Ask which pharmacy she uses", "Administrative.", { say: "The one next to the café." }),
+      q("w:meds", "key", "Do you take any medicines, or anything you buy yourself?", "This is the key question. Nothing she takes raises blood pressure or would interact.", { action: "meds", say: "Nothing at all. No painkillers or supplements." }),
+      q("w:allergy", "useful", "Any allergies or reactions to medicines?", "Useful to record before a first prescription.", { action: "allergy", say: "None that I know of." }),
+      q("w:liquid", "distractor", "Ask whether she would prefer a liquid", "Not relevant to the choice.", { say: "Tablets are fine." }),
+      q("w:formulary", "useful", "Check the local formulary for first-line choices", "Useful. Suitability for the patient comes first, then the formulary.", { action: "formulary", result: "Illustrative formulary: amlodipine is listed as a first-line calcium channel blocker. Check your own ICB formulary." }),
+    ]),
+    stage("readings", W, "Check her readings", "Clinic BP was 164/100. What do you look at?", [
+      q("w:repeat", "distractor", "Repeat the clinic reading until it falls", "Repeating until you like the number is not a valid measurement.", { result: "Third reading: 160/98 mmHg." }),
+      q("w:abpm", "key", "Review her ambulatory monitoring result", "This is the key check. A daytime average of 150/95 or more is stage 2.", { action: "home", result: "Daytime ambulatory average 156/96 mmHg." }),
+      q("w:legs", "distractor", "Measure blood pressure in her legs", "Not indicated here.", { result: "No leg cuff is available in the room today." }),
+      q("w:exam", "useful", "Examine her: pulse, standing blood pressure and fundi", "Useful. No postural drop and normal fundi.", { action: "examination", result: "Pulse regular. Standing 160/98 mmHg at one minute. Fundi normal." }),
+    ]),
+    stage("results", W, "Check results and history", "Before you close, what else do you need to see?", [
+      q("w:cxr", "distractor", "Request a chest X-ray", "Not part of the assessment for hypertension.", { result: "Chest X-ray requested. There is no result today." }),
+      q("w:bloods", "key", "Check kidney function, HbA1c, urine and ECG", "This is the key check. No diabetes, so her age decides step one.", { action: "bloods", result: stage2Results }),
+      q("w:ultrasound", "distractor", "Request a renal ultrasound", "Nothing calls for it.", { result: "Not requested: kidney function and urine are normal." }),
+      q("w:history", "useful", "Review her other conditions", "Useful. Nothing else changes the choice.", { action: "history", result: "No type 2 diabetes, kidney disease, cardiovascular disease or heart failure." }),
+    ]),
+  ],
+  record: {
+    appointment: { time: "14:00", reason: "New hypertension: treatment discussion" },
+    problems: ["Hypertension (new)"], medicines: [], medicinesNote: "No repeat medicines.",
+    results: [{ when: "Two weeks ago", text: "Baseline bloods, urine ACR and ECG reported" }],
+    letters: abpmLetter("156/96", "her"),
+    observations: [{ when: "Three weeks ago", text: "Clinic BP 164/100 mmHg" }],
+  },
+  observations: { bp: { systolic: 164, diastolic: 100, heartRate: 72, recorded: "Reading taken by the healthcare assistant today: 164/100 mmHg, seated.", arm: "Her upper arm measures 27 cm round.", positions: positions("her"), cuffs: cuffs("standard") }, body: { weightKg: 60, heightM: 1.6 } },
+  cues: [{ id: "why", raisedBy: "w:symptoms", followUp: "w:why", missed: "The patient said she wants to know why she would get one tablet and not another. You moved on without exploring it.", practise: "Ask what she wants to understand, then explain that her age decides the first tablet." }],
+  plan: [
+    plan("lifestyle-only", "Lifestyle advice alone, review in three months", "weak", "Stage 2 hypertension needs the offer of drug treatment as well."),
+    plan("ccb", "Offer a calcium channel blocker as step one", "right", "At 55 or over without type 2 diabetes, it is the step-one choice."),
+    plan("accept", "Accept her readings because she is nearly 60", "unsafe", "The same targets apply until 80; leaving stage 2 hypertension untreated risks stroke and heart disease."),
+    plan("explain", "Explain that her age, not her background, decides step one", "right", "It answers the question she asked."),
+    plan("review", "Review blood pressure and side effects in four weeks", "right", "A first prescription is reviewed at about four weeks.", true),
+    plan("no-review", "Put the medicine on repeat with no review", "unsafe", "Nobody would check that it works or that she tolerates it."),
+    plan("home", "Ask her to keep home readings before the review", "right", "Home readings show whether treatment is working.", true),
+    plan("acei", "Offer an ACE inhibitor as step one", "weak", "It would lower her blood pressure, but it is the first choice under 55, not at 58."),
+  ],
+  safetyNet: [net.vague, plan("oedema", "Ankle swelling, flushing or headaches: tell us, there are alternatives", "right", "These are the common side effects of a calcium channel blocker."), net.redflags, net.none, plan("dizzy", "Dizzy or faint: contact us", "right", "It could mean her blood pressure is running too low.")],
+  rubric: { concerns: { full: ["w:why"], partial: ["w:symptoms"] }, serious: { full: ["w:symptoms"], partial: ["w:exam"] }, history: ["w:meds", "w:allergy", "w:history"] },
+  learnMore: [NG136, BHF_HOME],
+};
+
+const L = "context-albuminuria-assessment";
+const contextAlbuminuria: ClinicVisit = {
+  pilot: pilotOf(
+    decision(L, ["family-origin", "home", "bloods"], [
+      opt("a", "Stage 2 with heavy albuminuria: ARB first", "best", "An ACR of 70 or more with diabetes and CKD makes renin-angiotensin blockade the priority, ahead of the age and family-origin rule. For African-Caribbean family origin an ARB is preferred, with a clinic target below 130/80.", CKD, "You put kidney protection first."),
+      opt("b", "Stage 2 at 58: calcium channel blocker first", "unsafe", "That is the rule for her age without diabetes or kidney disease. Applying it here ignores heavy albuminuria and leaves her kidneys unprotected.", CKD, "Her kidneys go unprotected."),
+      opt("c", "Stage 2 with diabetes: ACE inhibitor first", "acceptable", "Renin-angiotensin blockade is the right class. For African-Caribbean family origin an ARB is preferred over an ACE inhibitor.", STEP1, "A reasonable but less preferred choice."),
+      opt("d", "Kidney disease: refer before treating", "acceptable", "Referral may be reasonable, but starting an ARB is done in primary care and should not wait for a clinic appointment.", CKD, "Kidney protection is delayed."),
+    ]),
+    [
+      { id: "family-origin", why: "She describes her family origin as African-Caribbean, which makes an ARB preferred over an ACE inhibitor." },
+      { id: "home", why: "A daytime ambulatory average of 156/96 is stage 2." },
+      { id: "bloods", why: "A confirmed ACR of 85 with diabetes and CKD makes renin-angiotensin blockade the priority and lowers the target." },
+    ],
+    "You correctly put her albuminuric kidney disease ahead of the age and family-origin rule.",
+    "Yes, they are linked: high blood pressure strains the kidneys, and kidneys under strain leak protein. That changes which tablet is best. The usual rule for your age would be a different tablet, but with protein in the urine the priority is one that protects the kidneys, called an ARB. We aim lower than usual, below 130 over 80. I’ll check a blood test a week or two after you start. There is also a diabetes tablet that protects the kidneys, which we should talk about.",
+  ),
+  stages: [
+    stage("ask", L, "Ask the patient", "She asks whether the protein and her blood pressure are linked. What do you ask?", [
+      q("l:job", "distractor", "What do you do for work?", "Background. It does not decide the treatment.", { say: "I’m a care assistant." }),
+      q("l:linked", "useful", "What have you been told about the protein in your urine?", "Useful. She needs the link explained, and what it means for her kidneys.", { action: "adherence", say: "Only that it’s there. I take my metformin every day. Is it my kidneys?", after: "l:origin" }),
+      origin("l:origin", "Jamaican; I’d say African-Caribbean. Are the protein and my blood pressure linked?", "This is the key question. Her family origin decides between an ARB and an ACE inhibitor. Never infer it from appearance."),
+      q("l:sleep", "distractor", "How are you sleeping?", "Not what decides today’s question.", { say: "Fine." }),
+      q("l:symptoms", "useful", "Any swelling, breathlessness or trouble passing urine?", "Useful. No symptoms.", { action: "symptoms", say: "No swelling, no breathlessness, no trouble passing water. I feel well." }),
+      q("l:lifestyle", "useful", "Tell me about diet, exercise and smoking", "Useful. Salt from processed food is something she can change.", { action: "lifestyle", say: "A lot of processed food and not much exercise. I don’t smoke." }),
+    ]),
+    stage("medicines", L, "Check what she takes", "Her record shows metformin. What do you check?", [
+      q("l:pharmacy", "distractor", "Ask which pharmacy she uses", "Administrative.", { say: "The one by the bus station." }),
+      q("l:meds", "key", "Check what she takes and whether she has ever had an ACE inhibitor or ARB", "This is the key check. She has never had the medicine that protects the kidneys.", { action: "meds", result: "Metformin daily. She has never had an ACE inhibitor or ARB. She buys no anti-inflammatory painkillers." }),
+      q("l:allergy", "useful", "Any allergies or reactions to medicines?", "Useful to record before a first prescription.", { action: "allergy", say: "None that I know of." }),
+      q("l:liquid", "distractor", "Ask whether she would prefer a liquid", "Not relevant to the choice.", { say: "Tablets are fine." }),
+      q("l:formulary", "useful", "Check the local formulary for CKD with albuminuria", "Useful. Suitability for the patient comes first, then the formulary.", { action: "formulary", result: "Illustrative formulary: losartan is the listed ARB for CKD with albuminuria. Check your own ICB formulary." }),
+    ]),
+    stage("readings", L, "Check her readings", "Clinic BP was 164/100. What do you look at?", [
+      q("l:repeat", "distractor", "Repeat the clinic reading until it falls", "Repeating until you like the number is not a valid measurement.", { result: "Third reading: 160/98 mmHg." }),
+      q("l:abpm", "key", "Review her ambulatory monitoring result", "This is the key check. A daytime average of 150/95 or more is stage 2.", { action: "home", result: "Daytime ambulatory average 156/96 mmHg." }),
+      q("l:legs", "distractor", "Measure blood pressure in her legs", "Not indicated here.", { result: "No leg cuff is available in the room today." }),
+      q("l:exam", "useful", "Check her pulse, ankles and standing blood pressure", "Useful. No oedema and no postural drop.", { action: "examination", result: "Pulse regular. Standing 160/98 mmHg; no postural drop. No oedema." }),
+    ]),
+    stage("results", L, "Check results and history", "Before you close, what else do you need to see?", [
+      q("l:cxr", "distractor", "Request a chest X-ray", "Nothing calls for it.", { result: "Chest X-ray requested. There is no result today." }),
+      q("l:bloods", "key", "Check her urine ACR, kidney function and potassium", "This is the key check. An ACR of 70 or more changes both the medicine and the target.", { action: "bloods", result: "Urine ACR 85 mg/mmol, confirmed on a second sample. eGFR 48, creatinine 126 µmol/L. Potassium 4.4, sodium 138 mmol/L." }),
+      q("l:biopsy", "distractor", "Request a kidney biopsy", "That is a specialist decision, and nothing here calls for it.", { result: "Not requested." }),
+      q("l:history", "useful", "Review her other conditions", "Useful. Ten years of diabetes is why the albuminuria matters so much.", { action: "history", result: "Type 2 diabetes for 10 years, on metformin. No cardiovascular disease or heart failure." }),
+    ]),
+  ],
+  record: {
+    appointment: { time: "15:50", reason: "Protein in urine and high blood pressure" },
+    problems: ["Type 2 diabetes", "CKD stage 3a", "Hypertension (new)"], medicines: [{ name: "Metformin 500 mg tablets", directions: "One twice daily" }], medicinesNote: "Prescribed items only.",
+    results: [{ when: "Three months ago", text: "eGFR 50, urine ACR 80 mg/mmol" }],
+    letters: abpmLetter("156/96", "her"),
+    observations: [{ when: "Three weeks ago", text: "Clinic BP 164/100 mmHg" }],
+  },
+  observations: { bp: { systolic: 164, diastolic: 100, heartRate: 80, recorded: "Reading taken by the healthcare assistant today: 164/100 mmHg, seated.", arm: "Her upper arm measures 34 cm round.", positions: positions("her"), cuffs: cuffs("large") }, body: { weightKg: 84, heightM: 1.62 } },
+  cues: [{ id: "linked", raisedBy: "l:origin", followUp: "l:linked", missed: "The patient asked whether the protein and her blood pressure are linked. You moved on without exploring it.", practise: "Ask what she has been told, then explain how blood pressure and the kidneys affect each other." }],
+  plan: [
+    plan("three-months", "Recheck in three months", "weak", "Too slow: she has stage 2 hypertension and heavy albuminuria."),
+    plan("arb", "Offer an ARB as step one", "right", "With an ACR of 70 or more it protects her kidneys, and it is preferred for her family origin."),
+    plan("ccb", "Start a calcium channel blocker and leave the urine result", "unsafe", "It ignores the albuminuria, so kidney damage continues."),
+    plan("bloods", "Check U&Es one to two weeks after starting", "right", "Kidney function and potassium are checked after starting and after each dose increase.", true),
+    plan("target", "Aim for a clinic blood pressure below 130/80", "right", "That is the target when the ACR is 70 or more."),
+    plan("no-bloods", "Start it with no blood test until the annual review", "unsafe", "A rise in creatinine or potassium would go unnoticed."),
+    plan("review", "Recheck blood pressure in four weeks", "right", "It shows whether the new medicine is bringing her towards target.", true),
+    plan("refer", "Refer to the kidney clinic and wait", "weak", "Referral may be reasonable, but the ARB should start now."),
+  ],
+  safetyNet: [net.vague, net.sick, plan("dizzy", "Dizzy or faint on the new tablet: contact us", "right", "It could mean her blood pressure is running too low."), net.none, net.redflags],
+  rubric: { concerns: { full: ["l:linked"], partial: ["l:origin"] }, serious: { full: ["l:symptoms"], partial: ["l:exam"] }, history: ["l:meds", "l:allergy", "l:history"] },
+  learnMore: [NG136, { title: "Chronic kidney disease: assessment and management (NG203)", source: "NICE", url: "https://www.nice.org.uk/guidance/ng203" }],
+};
+
+export const clinicVisits: Record<string, ClinicVisit> = { foundation, intermediate, advanced, "first-prescription": firstPrescription, "young-adult": youngAdult, "step-two": stepTwo, "ace-renal": aceRenal, "severe-bp": severeBp, "pregnancy-planning": pregnancyPlanning, frailty, "resistant-ckd": resistantCkd, "amlodipine-oedema": oedema, "albuminuric-ckd": albuminuricCkd, "supply-shortage": supplyShortage, "pregnancy-26": pregnancy26, "carehome-dysphagia": dysphagia, "context-black-48": contextBlack48, "context-south-asian-48": contextSouthAsian48, "context-black-diabetes": contextBlackDiabetes, "context-age-58": contextAge58, "context-albuminuria": contextAlbuminuria };

@@ -110,7 +110,7 @@ export const patientRecords: Record<string, PatientRecord> = {
  * compulsory. Measuring BP asks for the position and cuff first, then the learner reads the cuff sounds.
  */
 export interface VisitObservations {
-  bp: { systolic: number; diastolic: number; heartRate: number; recorded: string; arm: string; positions: { id: string; text: string; right?: boolean }[]; cuffs: { id: string; text: string; right?: boolean }[] };
+  bp: { systolic: number; diastolic: number; heartRate: number; recorded: string; /** True where today’s reading is itself a finding the assessment rests on. */ shapesDecision?: boolean; arm: string; positions: { id: string; text: string; right?: boolean }[]; cuffs: { id: string; text: string; right?: boolean }[] };
   body: { weightKg: number; heightM: number };
 }
 export const visitObservations: Record<string, VisitObservations> = {
@@ -330,6 +330,12 @@ type DecisionRecord = CaseProgress["decisionRecords"][number];
  * Asking everything earns gathering credit only. Efficiency (lower-relevance and repeated questions) and
  * time are reported for evaluation and never change a score.
  */
+/** Today's clinic reading, offered as a finding at the close of every clinic visit. */
+export const CLINIC_READING = "clinic:reading";
+export function clinicReadingItem(caseId: string): CoachItem | undefined {
+  const bp = visitObservations[caseId]?.bp;
+  return bp ? { id: CLINIC_READING, label: `Today’s clinic reading: ${bp.systolic}/${bp.diastolic} mmHg`, kind: bp.shapesDecision ? "key" : "useful", response: "", result: bp.recorded } : undefined;
+}
 export function reviewDialogue(caseId: string, pilot: AssessmentPilot, record: DecisionRecord): DialogueReview {
   const order = [...new Set((coachStages[caseId] ?? []).map((s) => s.decisionId))];
   const bank = (coachStages[caseId] ?? []).filter((s) => order.indexOf(s.decisionId) <= order.indexOf(record.decisionId)).flatMap((s) => s.bank);
@@ -337,7 +343,7 @@ export function reviewDialogue(caseId: string, pilot: AssessmentPilot, record: D
   const essential = (pilot.essential[record.decisionId] ?? []).map((e) => e.id);
   const keys = essential.map((id) => bank.find((i) => i.kind === "key" && i.actionId === id)).filter((i): i is CoachItem => Boolean(i));
   const keysAsked = keys.filter((k) => asked.includes(k)), keysMissed = keys.filter((k) => !asked.includes(k));
-  const linked = (record.reasoning ?? []).flatMap((r) => { const item = asked.find((i) => i.id === r.itemId); if (!item) return []; const want = item.actionId ? expectedBearing(caseId, pilot, record.decisionId, record.optionId, item.actionId) : undefined; return [{ item, bearing: r.bearing, key: Boolean(want), right: want === "either" || want === r.bearing }]; });
+  const linked = (record.reasoning ?? []).flatMap((r) => { if (r.itemId === CLINIC_READING) { const reading = clinicReadingItem(caseId); return reading ? [{ item: reading, bearing: r.bearing, key: reading.kind === "key", right: reading.kind === "key" }] : []; } const item = asked.find((i) => i.id === r.itemId); if (!item) return []; const want = item.actionId ? expectedBearing(caseId, pilot, record.decisionId, record.optionId, item.actionId) : undefined; return [{ item, bearing: r.bearing, key: Boolean(want), right: want === "either" || want === r.bearing }]; });
   const right = linked.filter((l) => l.key && l.right).length, wrong = linked.filter((l) => !l.right).length;
   const reasoning: ReasoningLevel = right === 0 ? "not-shown" : wrong === 0 ? "shown" : "partly";
   return { keysAsked, keysMissed, classificationCorrect: pilot.decisions.find((d) => d.id === record.decisionId)?.options.find((o) => o.id === record.optionId)?.quality === "best", reasoning, linked, lowerRelevance: asked.filter((i) => i.kind === "distractor"), repeated: bank.filter((i) => (record.repeats ?? []).includes(i.id)), seconds: record.seconds, confidence: record.confidence, needs: record.needs };

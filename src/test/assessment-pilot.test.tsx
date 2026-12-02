@@ -40,7 +40,7 @@ describe("Guided / Assessment pilot on case 4: content and pass rule", () => {
   });
   it("is a draft pilot on case 4 only; learners keep the current case", () => {
     expect(ASSESSMENT_PILOT_RELEASE.status).toBe("draft");
-    expect(Object.keys(assessmentPilots)).toEqual(["complex", "foundation", "intermediate", "advanced", "first-prescription", "young-adult", "step-two", "ace-renal", "severe-bp", "pregnancy-planning", "frailty", "resistant-ckd", "amlodipine-oedema", "albuminuric-ckd", "supply-shortage", "pregnancy-26", "carehome-dysphagia", "context-black-48", "context-south-asian-48"]);
+    expect(Object.keys(assessmentPilots)).toEqual(["complex", "foundation", "intermediate", "advanced", "first-prescription", "young-adult", "step-two", "ace-renal", "severe-bp", "pregnancy-planning", "frailty", "resistant-ckd", "amlodipine-oedema", "albuminuric-ckd", "supply-shortage", "pregnancy-26", "carehome-dysphagia", "context-black-48", "context-south-asian-48", "context-black-diabetes", "context-age-58", "context-albuminuria"]);
     expect(assessmentPilotFor("complex", false)).toBeUndefined();
     expect(assessmentPilotFor("complex", true)).toBe(pilot);
   });
@@ -227,7 +227,7 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Resistant hypertension remains unconfirmed" }));
     // Only what was actually asked can be named as the finding
     const shaped = screen.getByRole("combobox", { name: "Finding that shaped your decision" });
-    expect(within(shaped).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choose from what you found", "Does high blood pressure run in your family?", "How often do you manage to take each tablet?", "How long have you had high blood pressure?", "Do you take anything you buy yourself, such as painkillers?", "Look at her home BP diary and how she measures", "Check kidney function, potassium and sodium"]);
+    expect(within(shaped).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choose from what you found", "Today’s clinic reading: 166/92 mmHg", "Does high blood pressure run in your family?", "How often do you manage to take each tablet?", "How long have you had high blood pressure?", "Do you take anything you buy yourself, such as painkillers?", "Look at her home BP diary and how she measures", "Check kidney function, potassium and sodium"]);
     fireEvent.change(shaped, { target: { value: "med:otc" } });
     expect(r.container.querySelector("[data-shaped-answer]")!.textContent).toMatch(/Only ibuprofen, for my knee/);
     // The plan and the safety-net advice are chosen by tapping; nothing has to be typed
