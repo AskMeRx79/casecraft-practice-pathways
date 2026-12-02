@@ -1,5 +1,8 @@
 import { useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { PrescriptionPaper } from "./PrescriptionPaper";
+import { prescribingSummary } from "./PrescribingDebrief";
+import type { PrescribingAttempt } from "@/lib/prescribing";
 import { monographById } from "@/lib/data";
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronRight, ClipboardList, ExternalLink, FlaskConical, Link2, Pencil, Plus, Search, ShieldCheck, Trash2, User, X } from "lucide-react";
 import { emptyFollowUp, followUpComplete, followUpFields, followUpHow, followUpWhat, followUpWhen, followUpWho, resourcesFor, safetyRows, statusLabel, type FollowUp, type PlanResource } from "@/lib/care-plan";
@@ -125,6 +128,7 @@ export function PrescriptionSteps({ c, catalogue, practice = "practice", onConti
   const setFollowUps = (items: FollowUp[]) => save({ ...d, followUps: items, ...followUpFields(items) });
   const resources = catalogue ? resourcesFor(d.followUps) : [];
   const screens = catalogue ? [...padSteps, "Review"] : [...padSteps];
+  const prescriberLine = [state.settings.learnerName || "You", state.settings.profession || "Prescriber in training"].join(" · ");
   const submit = () => {
     const base: PrescriptionDraft = { ...d, indication: d.indication || `Hypertension: ${c.title}`, route: "oral" };
     // Catalogue mode: record what the learner chose. The marking still requires the BNF/SPC check; it does not approve a dose.
@@ -163,6 +167,7 @@ export function PrescriptionSteps({ c, catalogue, practice = "practice", onConti
       </ol>}
       </>}
       {!(onContinue && last && showFeedback) && <>
+      <div className={cn(catalogue && mode === "prescribe" && "grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]")}>
       <DecisionCard>
         {step === 0 && catalogue && <div data-catalogue-rx data-rx-mode={mode}>
           <div className="mx-auto grid max-w-md grid-cols-2 overflow-hidden rounded-xl border" role="tablist" aria-label="Prescribe or not">
@@ -291,17 +296,66 @@ export function PrescriptionSteps({ c, catalogue, practice = "practice", onConti
 
         <div className="mt-5 flex flex-wrap justify-between gap-2">
           <Button variant="outline" disabled={step === 0} onClick={() => go(step - 1)}><ArrowLeft aria-hidden />Back</Button>
-          {step < screens.length - 1 ? <Button onClick={() => go(step + 1)}>{catalogue && step === 3 ? "Review care plan" : catalogue ? `Next: ${["Safety", "Follow-up", "Counselling"][step]}` : `Next: ${padSteps[step + 1]}`}<ArrowRight aria-hidden /></Button> : <Button onClick={submit}>Submit plan<ShieldCheck aria-hidden /></Button>}
+          {step < screens.length - 1 ? <Button onClick={() => go(step + 1)}>{catalogue && step === 3 ? "Review care plan" : catalogue ? `Next: ${["Safety", "Follow-up", "Counselling"][step]}` : `Next: ${padSteps[step + 1]}`}<ArrowRight aria-hidden /></Button> : <Button onClick={submit}>{catalogue && rx ? "Sign and submit" : "Submit plan"}<ShieldCheck aria-hidden /></Button>}
         </div>
-      </DecisionCard></>}
+      </DecisionCard>
+      {catalogue && mode === "prescribe" && <aside className="lg:sticky lg:top-4" aria-label="Your prescription so far"><PrescriptionPaper c={c} medicine={med?.name} product={rx ? product : undefined} prescriber={prescriberLine} caption="Updates as you choose. Not a valid prescription." /></aside>}
+      </div></>}
 
-      {last && showFeedback && <div ref={resultRef} tabIndex={-1} className="scroll-mt-4 space-y-4" data-pad-result>
+      {last && showFeedback && !catalogue && <div ref={resultRef} tabIndex={-1} className="scroll-mt-4 space-y-4" data-pad-result>
         <PrescribingDebrief attempt={last} number={attempts.length} onRetry={() => { setShowFeedback(false); go(0); }} />
         {last.draft.product && last.draft.drug !== "none" && (() => { const q = quantityCheck(last.draft.product!); return <div className="rounded-xl border bg-card p-3 text-sm" data-rx-recorded><p className="font-bold text-navy">What you prescribed</p><p className="mt-1">{describeProduct(catalogueMedicine(last.draft.drug)?.name ?? last.draft.drug, last.draft.product!)}</p>{q && <p className={cn("mt-1 font-semibold", q.ok ? "text-success-strong" : "text-destructive")} data-quantity-check={q.ok ? "ok" : "mismatch"}>{q.ok ? "Quantity matches the dose, frequency and duration." : `Quantity does not match: this dose, frequency and duration need ${q.needed}.`}</p>}<p className="mt-1 text-xs text-muted-foreground">Strength and dose are recorded for your supervisor. They are not marked automatically yet.</p></div>; })()}
         {catalogue && practice === "assessment" && <ResourceCards items={resourcesFor(last.draft.followUps)} />}
         {onContinue ? <Button size="lg" onClick={onContinue}>Finish the case<ArrowRight aria-hidden /></Button> : <Button asChild><Link to="/passport">Continue to Skills Passport</Link></Button>}
         <details><summary className="cursor-pointer text-sm font-bold">Attempt history ({attempts.length})</summary>{attempts.map((a, i) => <p className="mt-2 text-xs" key={`${a.at}-${i}`}>{i + 1} · {a.at} · {a.result.passed ? "safe" : "not passed"} · {a.draft.plan} / {a.draft.drug} · {a.result.critical.length} critical omissions</p>)}</details>
       </div>}
+      {last && showFeedback && catalogue && <div ref={resultRef} tabIndex={-1} className="scroll-mt-4" data-pad-result>
+        <RxFeedback c={c} attempt={last} attempts={attempts} signedBy={state.settings.learnerName || "Signed"} prescriber={prescriberLine} resources={practice === "assessment" ? resourcesFor(last.draft.followUps) : []} onRetry={() => { setShowFeedback(false); go(0); }} onContinue={onContinue} />
+      </div>}
     </section>
+  );
+}
+
+const choiceHeading = { correct: "Medicine choice suits this patient", "no-drug-correct": "Right not to start a new medicine", unsafe: "Unsafe choice: do not prescribe", review: "Medicine choice needs review", incorrect: "A different choice fits this patient better" } as const;
+/** "Safety checks: Safety check: allergy" reads better as "Safety check: allergy". */
+const tidy = (text: string) => { const parts = text.split(": "); return parts.length > 2 ? parts.slice(1).join(": ") : text; };
+
+/**
+ * Feedback on the prescription in the same three cards as the consultation debrief: the medicine choice, what to
+ * correct, and what to practise next, with the signed prescription alongside. Draft pilot (catalogue page only).
+ */
+function RxFeedback({ c, attempt, attempts, signedBy, prescriber, resources, onRetry, onContinue }: { c: PathwayCase; attempt: PrescribingAttempt; attempts: PrescribingAttempt[]; signedBy: string; prescriber: string; resources: ReturnType<typeof resourcesFor>; onRetry: () => void; onContinue?: () => void }) {
+  const { choice, confirmed, passed, items } = prescribingSummary(attempt);
+  const good = choice.status === "correct" || choice.status === "no-drug-correct";
+  const unsafe = choice.status === "unsafe";
+  const top = items.slice(0, 3), other = items.slice(3);
+  const product = attempt.draft.product, prescribed = Boolean(product && attempt.draft.drug !== "none");
+  const name = catalogueMedicine(attempt.draft.drug)?.name ?? attempt.draft.drug;
+  const q = prescribed ? quantityCheck(product!) : undefined;
+  const practise = top.find((t) => t.detail && t.detail !== t.text)?.detail;
+  return (
+    <div className={cn("grid items-start gap-5", prescribed && "lg:grid-cols-[minmax(0,1fr)_22rem]")} data-rx-feedback={passed ? "passed" : "corrections"}>
+      <section className="space-y-4" aria-label="Prescription feedback">
+        <h2 className="text-2xl font-extrabold">Prescription feedback</h2>
+        <div className={cn("rounded-xl border p-4", good ? "border-success bg-success-soft" : unsafe ? "border-destructive bg-destructive-soft" : "border-warning bg-warning-soft")} data-card="medicine" data-choice={choice.status}>
+          <p className={cn("flex items-center gap-2 text-xl font-extrabold", good ? "text-success-strong" : unsafe ? "text-destructive" : "text-navy")}>{good ? <CheckCircle2 className="size-6" aria-hidden /> : <ShieldCheck className="size-6" aria-hidden />}{choiceHeading[choice.status]}</p>
+          <p className="mt-1">{choice.why}</p>
+          {!good && <p className="mt-1"><span className="font-semibold">Recommended: </span>{choice.recommended}</p>}
+        </div>
+        {passed ? <div className="rounded-xl border border-success bg-success-soft p-4" data-card="checks"><p className="flex items-center gap-2 text-xl font-extrabold text-success-strong"><CheckCircle2 className="size-6" aria-hidden />All training checks passed</p><p className="mt-1">This is practice evidence, not clinical approval or a prescription to sign.</p></div>
+          : top.length > 0 && <div className="rounded-xl border border-warning bg-warning-soft p-4" data-card="checks"><p className="text-xl font-extrabold text-navy">{top.length === 1 ? "One thing to correct" : `${top.length === 2 ? "Two" : "Three"} things to correct${other.length ? " first" : ""}`}</p><ul className="mt-1 list-disc space-y-1 pl-5">{top.map((t) => <li key={t.key}>{tidy(t.text)}</li>)}</ul></div>}
+        {!passed && practise && <div className="rounded-xl bg-primary-soft p-4" data-card="practise"><p className="text-xl font-extrabold text-primary">Practise next</p><p className="mt-1">{practise}</p></div>}
+        {prescribed && <div className="rounded-xl border bg-card p-4 text-sm" data-rx-recorded><p className="font-bold text-navy">What you prescribed</p><p className="mt-1">{describeProduct(name, product!)}</p>{q && <p className={cn("mt-1 font-semibold", q.ok ? "text-success-strong" : "text-destructive")} data-quantity-check={q.ok ? "ok" : "mismatch"}>{q.ok ? "Quantity matches the dose, frequency and duration." : `Quantity does not match: this dose, frequency and duration need ${q.needed}.`}</p>}<p className="mt-1 text-muted-foreground">Strength and dose are recorded for your supervisor. They are not marked automatically yet.</p></div>}
+        {resources.length > 0 && <ResourceCards items={resources} />}
+        <div className="flex flex-wrap items-center gap-2">{onContinue ? <Button size="lg" onClick={onContinue}>Finish the case<ArrowRight aria-hidden /></Button> : <Button asChild size="lg"><Link to="/passport">Continue to Skills Passport</Link></Button>}<Button size="lg" variant="outline" onClick={onRetry}>Correct and resubmit</Button></div>
+        <details className="text-sm" data-rx-all-checks><summary className="cursor-pointer font-semibold text-primary">All checks and references</summary>
+          {other.length > 0 && <ul className="mt-2 list-disc space-y-1 pl-5">{other.map((t) => <li key={t.key}>{tidy(t.text)}</li>)}</ul>}
+          {!confirmed && <p className="mt-2 text-muted-foreground">The medicine choice is not confirmed, so this attempt cannot pass.</p>}
+          <ul className="mt-2 space-y-1">{choice.evidence.map((e) => <li key={e.url}><a className="font-semibold text-primary underline" href={e.url} target="_blank" rel="noreferrer">{e.title}</a></li>)}</ul>
+          <p className="mt-2 text-muted-foreground">Attempt {attempts.length} of this prescription. Earlier attempts are kept for your supervisor.</p>
+        </details>
+      </section>
+      {prescribed && <PrescriptionPaper c={c} medicine={name} product={product} signedBy={signedBy} prescriber={prescriber} caption="What you signed." className="lg:sticky lg:top-4" />}
+    </div>
   );
 }

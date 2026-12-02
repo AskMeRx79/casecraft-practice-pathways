@@ -8,8 +8,8 @@ import { Button } from './ui/button';
 import { DrugChoiceVerdict } from './DrugChoiceVerdict';
 import { lipidRxFor } from '@/lib/lipid-prescribing';
 
-export function PrescribingDebrief({ attempt, number, onRetry }: { attempt: PrescribingAttempt; number: number; onRetry: () => void }) {
-  const ref = useRef<HTMLElement>(null);
+/** What an attempt amounts to: the medicine verdict, whether it passed, and the corrections in priority order. */
+export function prescribingSummary(attempt: PrescribingAttempt) {
   // Old attempts are preserved; a derived verdict never rewrites their recorded result.
   const choice = attempt.result.drugChoice ?? assessDrugChoice(scenarioFor(attempt.caseId), attempt.draft, attempt.sought);
   const confirmed = isDrugChoiceConfirmed(choice);
@@ -21,6 +21,12 @@ export function PrescribingDebrief({ attempt, number, onRetry }: { attempt: Pres
   const seen=new Set<string>();
   const items = [...standalone, ...actionable].sort((a,b) => Number(b.critical) - Number(a.critical)).filter(item=>{const field=item.text.split(': ').slice(1).join(': ')||item.text;if(seen.has(field))return false;seen.add(field);return true;});
   if (!confirmed && !items.length) items.push({ key: 'choice', text: 'Resolve the drug-choice review before approval.', detail: choice.why, critical: false });
+  return { choice, confirmed, passed, corrections, items };
+}
+
+export function PrescribingDebrief({ attempt, number, onRetry }: { attempt: PrescribingAttempt; number: number; onRetry: () => void }) {
+  const ref = useRef<HTMLElement>(null);
+  const { choice, confirmed, passed, corrections, items } = prescribingSummary(attempt);
   const top = items.slice(0,3), other = items.slice(3);
   useEffect(() => { ref.current?.focus(); ref.current?.scrollIntoView?.({ block: 'start', behavior: 'instant' }); }, [attempt]);
   return <section ref={ref} tabIndex={-1} aria-label="Prescribing Debrief" aria-live="polite" aria-atomic="true" className="space-y-4 text-sm leading-relaxed">

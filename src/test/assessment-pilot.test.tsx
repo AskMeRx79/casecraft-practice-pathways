@@ -267,7 +267,7 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     expect(debrief.querySelector("[data-coach-summary]")!.textContent).toBe("You found 4 of 4 key questions in 6 picks, 2 of them unhelpful.");
     // Replaying and following up the ankle swelling makes the consultation complete
     fireEvent.click(within(screen.getByRole("list", { name: "Case steps" })).getByRole("button", { name: "Finish" }));
-    fireEvent.click(screen.getByRole("button", { name: /Replay/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Try this case again/ }));
     fireEvent.click(screen.getByRole("button", { name: "Call the patient in" }));
     fireEvent.click(screen.getByRole("button", { name: /Start the consultation/ }));
     expect(screen.queryByRole("button", { name: "Tell me more about the ankle swelling" })).toBeNull();

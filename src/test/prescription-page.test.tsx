@@ -92,20 +92,36 @@ describe("Prescription on its own page (draft pilot, case 4)", () => {
     fireEvent.click(within(pad).getByRole("checkbox"));
     fireEvent.change(within(pad).getByLabelText("Your reason"), { target: { value: "Fourth-line agent for resistant hypertension." } });
     for (const next of [/Next: Safety/, /Next: Follow-up/, /Next: Counselling/, /Review care plan/]) fireEvent.click(screen.getByRole("button", { name: next }));
-    fireEvent.click(screen.getByRole("button", { name: /Submit plan/ }));
+    // The prescription is written on green paper beside the form as the learner chooses
+    const paper = r.container.querySelector("[data-prescription-paper]") as HTMLElement;
+    expect(paper.getAttribute("data-signed")).toBe("no");
+    expect(paper.querySelector("[data-paper-item]")!.textContent).toMatch(/Spironolactone 25 mg tablets.*Take one tablet each morning\..*Supply: 30 tablets \(28 days\)/);
+    expect(paper.textContent).toMatch(/TRAINING SIMULATION/);
+    fireEvent.click(screen.getByRole("button", { name: /Sign and submit/ }));
     // The result replaces the form on the same page
     expect(screen.queryByRole("list", { name: "Prescribing steps" })).toBeNull();
     const result = r.container.querySelector("[data-pad-result]") as HTMLElement;
-    expect(within(result).getByText(/UNSAFE/)).toBeVisible();
+    // Feedback in the same cards as the consultation debrief, in sentence case, with the signed prescription alongside
+    expect(within(result).getByRole("heading", { name: "Prescription feedback" })).toBeVisible();
+    expect(result.querySelector("[data-card='medicine']")!.getAttribute("data-choice")).toBe("unsafe");
+    expect(within(result).getByText("Unsafe choice: do not prescribe")).toBeVisible();
+    expect(result.textContent).not.toMatch(/REVIEW REQUIRED|NEEDS CORRECTIONS|Safety checks: Safety check/);
+    expect(result.querySelector("[data-prescription-paper]")!.getAttribute("data-signed")).toBe("yes");
+    expect(within(result).getByRole("button", { name: "Correct and resubmit" })).toBeVisible();
     const recorded = result.querySelector("[data-rx-recorded]") as HTMLElement;
     expect(recorded.textContent).toContain("Spironolactone tablets 25 mg · one tablet once daily · 28 days · 30 tablets");
     expect(recorded.querySelector("[data-quantity-check]")!.textContent).toBe("Quantity does not match: this dose, frequency and duration need 28.");
     expect(recorded.textContent).toContain("not marked automatically yet");
     // Revise goes back to the form; Finish goes to the last page
     fireEvent.click(within(result).getByRole("button", { name: /Finish the case/ }));
-    expect(screen.getByRole("heading", { name: "Structured debrief" })).toBeVisible();
+    // The finish page: one summary with the score, what to take away, and one main next step
+    expect(screen.getByRole("heading", { name: "Case complete" })).toBeVisible();
     expect(screen.queryByRole("region", { name: "Simulated prescription pad" })).toBeNull();
-    expect(screen.getByRole("button", { name: /Replay/ })).toBeVisible();
+    const finish = r.container.querySelector("[data-case-finish]") as HTMLElement;
+    expect(finish.querySelector("[data-finish-score]")!.textContent).toMatch(/^\d+ \/ 14$/);
+    expect(finish.querySelector("[data-finish-row='prescription']")!.getAttribute("data-ok")).toBe("no");
+    expect(within(finish).getByText("Prescription needs correcting")).toBeVisible();
+    expect(within(finish).getByRole("button", { name: /Try this case again/ })).toBeVisible();
   });
   it("the pad has a Prescribe / Do not prescribe switch; not prescribing asks for a reason and what you will do instead", async () => {
     const r = await start();
