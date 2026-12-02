@@ -32,12 +32,13 @@ export function CoachedConsultation({ c, stages, picks, onPick, voice, single, s
             <h3 className="flex items-center gap-2 text-lg font-bold">{st.complete && !silent && <CheckCircle2 className="size-5 text-success-strong" aria-hidden />}{stage.title}</h3>
             <p className="mt-1 text-sm text-muted-foreground">{stage.intro}</p>
             <div className="mt-3 grid gap-2">
-              {stage.bank.filter((item) => !item.after || picks.includes(item.after)).map((item) => {
+              {stage.bank.filter((item) => !item.after).flatMap((item) => [item, ...stage.bank.filter((f) => f.after === item.id && picks.includes(item.id))]).map((item) => {
                 const done = picks.includes(item.id);
                 // The coach quotes the case finding only where the item has no reply or plain result of its own
                 const finding = item.say || item.result ? undefined : item.actionId ? c.actions.find((a) => a.id === item.actionId)?.finding : undefined;
                 return (
-                  <div key={item.id} data-coach-item={item.id} data-item-kind={done && !silent ? item.kind : undefined} data-asked={done ? "yes" : undefined}>
+                  <div key={item.id} data-coach-item={item.id} data-item-kind={done && !silent ? item.kind : undefined} data-asked={done ? "yes" : undefined} data-follow-up={item.after ? "yes" : undefined} className={cn(item.after && !done && "rounded-lg border-l-4 border-primary pl-2")}>
+                    {item.after && !done && <p className="mb-1 text-xs font-bold uppercase tracking-wide text-primary" aria-live="polite">New question you can ask</p>}
                     <Button variant="outline" disabled={done && !silent} aria-label={done && silent ? `Ask again: ${item.label}` : undefined} onClick={() => { if (done) onRepeat?.(item); else onPick(item); if (item.say) voice?.play(`coach:${c.id}:${item.id}`, item.say); }} className={cn("h-auto w-full justify-start whitespace-normal rounded-lg border-border/70 p-3 text-left font-medium shadow-none", hint === stage.id && item.kind === "key" && !done && !silent && "border-primary ring-2 ring-primary/50", done && silent && "text-muted-foreground")}>{done && silent && <CheckCircle2 className="size-4 shrink-0" aria-hidden />}{item.label}</Button>
                     {done && item.say && <div className="mt-1 flex items-start gap-1 rounded-2xl rounded-tl-sm border bg-card p-3" data-patient-reply={item.id}><p className="flex-1 text-sm font-semibold text-navy">“{item.say}”</p><ListenButton compact clipId={`coach:${c.id}:${item.id}`} text={item.say} label="Hear it again" /></div>}
                     {done && (Boolean(item.result) || (silent && !item.say)) && <p aria-live="polite" className="mt-1 rounded-lg border bg-card p-3 text-sm" data-neutral-result={item.id}><span className="block text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Result</span>{item.result ?? neutralAnswer(c, item)}</p>}
