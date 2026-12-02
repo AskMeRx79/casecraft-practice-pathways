@@ -287,5 +287,6 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     // Followed up the cue and asked the key questions, but named no finding
     expect((second.querySelector("[data-card='consultation']") as HTMLElement).getAttribute("data-complete")).toBe("yes");
     expect(second.querySelector("[data-card='practise']")!.textContent).toBe("Practise nextName the finding that shaped your decision.");
-  });
+  // Two full consultations in one walk-through: allow for slower build machines (about 2 s locally, over 5 s in CI).
+  }, 30000);
 });
