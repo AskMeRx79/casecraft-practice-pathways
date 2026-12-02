@@ -107,8 +107,9 @@ describe("Guided / Assessment pilot on case 4: content and pass rule", () => {
 describe("Patient voice in the coached consultation (draft)", () => {
   it("every question said to the patient has a first-person reply and a matching clip; checks and results have none", () => {
     const bank = coachStages["complex"]!.flatMap((s) => s.bank);
-    // The opening question is new and has a written reply only; its clip is still to be recorded
+    // The opening question keeps its reply with the item, not in coachReplies
     const spoken = bank.filter((i) => i.say && i.id !== "ask:reason");
+    expect(getClip("coach:complex:ask:reason")?.matches).toBe(bank.find((i) => i.id === "ask:reason")!.say);
     expect(spoken.map((i) => i.id).sort()).toEqual(Object.keys(coachReplies).sort());
     expect(spoken).toHaveLength(11);
     // Helpful and unhelpful questions are both voiced

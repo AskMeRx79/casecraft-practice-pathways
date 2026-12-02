@@ -5,6 +5,7 @@ import { hypertensionCases } from "@/lib/data";
 import { clinicVisits } from "@/lib/clinic-visits";
 import { assessmentPilotFor, bmi, pilotCase, reviewDialogue, rubricScores, consultationSummary } from "@/lib/assessment-pilot";
 import { scenarioFor } from "@/lib/prescribing";
+import { clipUrl, getClip } from "@/lib/voice";
 import { CLINIC_READING, clinicReadingItem, takeAways } from "@/lib/assessment-pilot";
 import { topicCases } from "@/lib/case-list";
 const hypertensionCasesAll = topicCases.hypertension;
@@ -181,5 +182,12 @@ describe("Clinic visits rolled out beyond case 4 (draft): each case opens and ru
     expect(alt.ref!.url).toBe("https://doi.org/10.1016/j.clinthera.2009.08.010");
     expect(alt.response).toMatch(/thiazide-like diuretic/);
     expect(clinicVisits["amlodipine-oedema"]!.learnMore.map((l) => l.url)).toContain(alt.ref!.url);
+  });
+  it("cases 1 to 3: every reply the patient says aloud has a clip made from the exact on-screen text", () => {
+    for (const id of ["foundation", "intermediate", "advanced"]) {
+      const spoken = clinicVisits[id]!.stages.flatMap((st) => st.bank).filter((i) => i.say);
+      expect(spoken.length, id).toBeGreaterThanOrEqual(8);
+      for (const i of spoken) { const clip = getClip(`coach:${id}:${i.id}`); expect(clip?.matches, `${id} ${i.id}`).toBe(i.say); expect(clipUrl(clip!), `${id} ${i.id}`).toBeTruthy(); }
+    }
   });
 });
