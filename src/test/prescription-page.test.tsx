@@ -20,7 +20,9 @@ describe("Flexylen medicine catalogue (draft)", () => {
     expect(RX_PAGE_RELEASE.status).toBe("draft");
     expect(rxPageFor("complex", true)).toBe(true);
     expect(rxPageFor("complex", false)).toBe(false);
-    expect(rxPageFor("foundation", true)).toBe(false);
+    expect(rxPageFor("foundation", true)).toBe(true);
+    expect(rxPageFor("foundation", false)).toBe(false);
+    expect(rxPageFor("young-adult", true)).toBe(false);
   });
   it("predictive search ranks only by what is typed: starts-with first, then contains", () => {
     expect(searchCatalogue("aml").map((m) => m.name)).toEqual(["Amlodipine"]);

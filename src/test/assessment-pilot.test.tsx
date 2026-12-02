@@ -40,7 +40,7 @@ describe("Guided / Assessment pilot on case 4: content and pass rule", () => {
   });
   it("is a draft pilot on case 4 only; learners keep the current case", () => {
     expect(ASSESSMENT_PILOT_RELEASE.status).toBe("draft");
-    expect(Object.keys(assessmentPilots)).toEqual(["complex"]);
+    expect(Object.keys(assessmentPilots)).toEqual(["complex", "foundation", "intermediate", "advanced"]);
     expect(assessmentPilotFor("complex", false)).toBeUndefined();
     expect(assessmentPilotFor("complex", true)).toBe(pilot);
   });
@@ -235,7 +235,7 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     const plan = screen.getByRole("group", { name: "What would you do next?" });
     expect(within(plan).getAllByRole("checkbox")).toHaveLength(8);
     for (const name of ["Swap the ibuprofen for a safer painkiller", "Repeat kidney bloods (U&Es) this week", "Deal with the side effects behind her missed doses"]) fireEvent.click(within(plan).getByRole("checkbox", { name }));
-    fireEvent.click(within(screen.getByRole("group", { name: "What do you tell her to look out for?" })).getByRole("checkbox", { name: "Come back if anything changes" }));
+    fireEvent.click(within(screen.getByRole("group", { name: "What do you tell the patient to look out for?" })).getByRole("checkbox", { name: "Come back if anything changes" }));
     expect(screen.getByLabelText("Note for your supervisor")).not.toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Submit decision" }));
     // Straight to a short debrief: the decision, the consultation, and what to practise

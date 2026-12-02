@@ -142,7 +142,7 @@ describe("Coached consultation: observations and legacy attempts", () => {
     expect(score({ asked: [], netPicks: ["dizzy", "sick", "none"] })["safety-netting"]).toBe(0);
     // A typed note never changes a score
     expect(score({ asked: [], plan: "Repeat bloods, home readings, call us if dizzy." })).toMatchObject({ monitoring: 0, "safety-netting": 0, documentation: 0 });
-    expect(rubricScores("foundation", pilot, rec({}))).toBeUndefined();
+    expect(rubricScores("no-such-case", pilot, rec({}))).toBeUndefined();
     expect(rubricNotAssessed).toContain("Tidies the medication screen");
     // The lists mix right, weak and unsafe choices and do not open with a right one
     for (const list of [closePlan["complex"]!, closeSafetyNet["complex"]!]) { expect(new Set(list.map((o) => o.quality))).toEqual(new Set(["right", "weak", "unsafe"])); expect(list[0]!.quality).not.toBe("right"); for (const o of list) expect(o.why.length).toBeGreaterThan(20); }

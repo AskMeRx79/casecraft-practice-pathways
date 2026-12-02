@@ -33,7 +33,7 @@ function LetterDocument({ letter, patient, onBack }: { letter: ClinicLetter; pat
 
 /** The patient's record as the clinician sees it: letters, results, medicines and earlier observations. */
 export function PatientRecordView({ c, record }: { c: PathwayCase; record: PatientRecord }) {
-  const [tab, setTab] = useState<(typeof recordTabs)[number]["id"]>("letters");
+  const [tab, setTab] = useState<(typeof recordTabs)[number]["id"]>(record.letters.length ? "letters" : "results");
   const [letter, setLetter] = useState<string | null>(null);
   const open = record.letters.find((l) => l.id === letter);
   return (
@@ -46,6 +46,7 @@ export function PatientRecordView({ c, record }: { c: PathwayCase; record: Patie
         {recordTabs.map(({ id, label, Icon }) => <Button key={id} role="tab" size="sm" aria-selected={tab === id} variant={tab === id ? "default" : "ghost"} onClick={() => { setTab(id); setLetter(null); }}><Icon aria-hidden />{label}</Button>)}
       </div>
       <div className="p-3 text-sm" role="tabpanel">
+        {tab === "letters" && record.letters.length === 0 && <p className="text-muted-foreground">No letters on record.</p>}
         {tab === "letters" && (open ? <LetterDocument letter={open} patient={`${c.patient.name}, ${c.patient.age}`} onBack={() => setLetter(null)} /> : <ul className="space-y-2">{record.letters.map((l) => <li key={l.id}><button type="button" className="flex w-full items-center gap-3 rounded-lg border p-3 text-left" onClick={() => setLetter(l.id)}><FileText className="size-4 shrink-0 text-primary" aria-hidden /><span className="flex-1"><span className="block font-semibold text-navy">{l.title}</span><span className="block text-xs text-muted-foreground">{l.date}</span></span><ArrowRight className="size-4 text-muted-foreground" aria-hidden /></button></li>)}</ul>)}
         {tab === "results" && <ul className="space-y-2">{record.results.map((r) => <li key={r.when} className="flex flex-wrap justify-between gap-2"><span className="text-muted-foreground">{r.when}</span><span className="font-semibold text-navy">{r.text}</span></li>)}</ul>}
         {tab === "medicines" && <><ul className="divide-y">{record.medicines.map((m) => <li key={m.name} className="flex flex-wrap justify-between gap-2 py-2"><span className="font-semibold text-navy">{m.name}</span><span className="text-muted-foreground">{m.directions}</span></li>)}</ul><p className="mt-2 text-xs text-muted-foreground">{record.medicinesNote}</p></>}
@@ -62,6 +63,8 @@ export function PatientRecordView({ c, record }: { c: PathwayCase; record: Patie
 export function ObservationsPanel({ c, taken, onChange, silent }: { c: PathwayCase; taken: ObservationsTaken; onChange: (o: ObservationsTaken) => void; silent?: boolean }) {
   const v = visitObservations[c.id];
   const [measuring, setMeasuring] = useState(false);
+  const male = c.patient.sex.toLowerCase().startsWith("m");
+  const obj = male ? "him" : "her", poss = male ? "his" : "her";
   if (!v) return null;
   const tech = bpTechnique(c.id, taken);
   const Choice = ({ legend, options, value, onPick }: { legend: string; options: { id: string; text: string; right?: boolean }[]; value?: string; onPick: (id: string) => void }) => <fieldset className="mt-3"><legend className="text-sm font-semibold">{legend}</legend><div className="mt-1 space-y-1" role="radiogroup" aria-label={legend}>{options.map((o) => <button key={o.id} type="button" role="radio" aria-checked={value === o.id} onClick={() => onPick(o.id)} className={cn("block w-full rounded-lg border p-2 text-left text-sm", value === o.id ? "border-primary bg-primary-soft font-semibold" : "border-border/70")}>{o.text}{!silent && value === o.id && <span className={cn("ml-2 text-xs font-bold", o.right ? "text-success-strong" : "text-destructive")}>{o.right ? "✓ Right" : "Try another"}</span>}</button>)}</div></fieldset>;
@@ -75,10 +78,10 @@ export function ObservationsPanel({ c, taken, onChange, silent }: { c: PathwayCa
         {!measuring && <div className="mt-2 flex flex-wrap gap-2"><Button size="sm" onClick={() => setMeasuring(true)}>{taken.sys !== undefined ? "Measure again" : "Measure now"}</Button>{!taken.bpRecorded && <Button size="sm" variant="outline" onClick={() => onChange({ ...taken, bpRecorded: true })}>Review the recorded reading</Button>}</div>}
         {measuring && <div data-bp-measure>
           <p className="mt-2 text-muted-foreground">{v.bp.arm}</p>
-          <Choice legend="How do you position her?" options={v.bp.positions} value={taken.position} onPick={(id) => onChange({ ...taken, position: id })} />
+          <Choice legend={`How do you position ${obj}?`} options={v.bp.positions} value={taken.position} onPick={(id) => onChange({ ...taken, position: id })} />
           <Choice legend="Which cuff?" options={v.bp.cuffs} value={taken.cuff} onPick={(id) => onChange({ ...taken, cuff: id })} />
           {taken.position && taken.cuff && <div className="mt-3"><KorotkoffTrainer hideAnswer={silent} fixed={{ id: c.id, label: c.patient.name, systolic: v.bp.systolic, diastolic: v.bp.diastolic, heartRate: v.bp.heartRate }} onReading={(r) => { onChange({ ...taken, sys: r.sys, dia: r.dia }); }} /></div>}
-          {!silent && tech?.measured && <p className={cn("mt-2 font-semibold", tech.reading ? "text-success-strong" : "text-destructive")} data-bp-feedback>{tech.reading ? "Within 4 mmHg of her true reading." : `More than 4 mmHg out. Her reading is ${tech.actual}.`}</p>}
+          {!silent && tech?.measured && <p className={cn("mt-2 font-semibold", tech.reading ? "text-success-strong" : "text-destructive")} data-bp-feedback>{tech.reading ? `Within 4 mmHg of ${poss} true reading.` : `More than 4 mmHg out. The true reading is ${tech.actual}.`}</p>}
           {!silent && <details className="mt-3"><summary className="cursor-pointer font-semibold text-primary">Show me how</summary><div className="mt-2"><TechniqueCards ids={["seated"]} /></div></details>}
           <Button className="mt-3" size="sm" variant="ghost" onClick={() => setMeasuring(false)}>Done</Button>
         </div>}
@@ -134,7 +137,7 @@ export function CoachedFlow({ c, record, image, stages, picks, onPick, voice, fi
           <div className="flex flex-1 flex-col justify-center p-5">
             <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{c.patient.name} sits down and says</p>
             <p className="mt-2 text-xl font-bold leading-snug text-navy">“{c.opening}”</p>
-            <ListenButton clipId={`case:${c.id}`} text={c.opening} label="Hear her again" />
+            <ListenButton clipId={`case:${c.id}`} text={c.opening} label="Hear it again" />
           </div>
         </div>
         <Button size="lg" onClick={() => go(silent ? 0 : firstOpen === -1 ? "decide" : firstOpen)}>Start the consultation<ArrowRight aria-hidden /></Button>

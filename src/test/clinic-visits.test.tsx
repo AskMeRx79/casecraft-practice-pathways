@@ -1,0 +1,133 @@
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { AppProvider, loadSavedState, SEED_CLEANUP } from "@/lib/store";
+import { hypertensionCases } from "@/lib/data";
+import { clinicVisits } from "@/lib/clinic-visits";
+import { assessmentPilotFor, bmi, pilotCase, reviewDialogue, rubricScores, consultationSummary } from "@/lib/assessment-pilot";
+import { scenarioFor } from "@/lib/prescribing";
+import { CaseRunner } from "@/components/CaseRunner";
+
+const h = vi.hoisted(() => ({ saved: undefined as unknown }));
+vi.mock("@/lib/idb", () => ({ idbGet: async () => h.saved, idbSet: async () => undefined }));
+vi.mock("@tanstack/react-router", () => ({ Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a> }));
+beforeEach(() => { h.saved = loadSavedState({ migrations: [SEED_CLEANUP], role: "supervisor" }); localStorage.clear(); vi.stubGlobal("Audio", class { volume = 1; play() { return Promise.resolve(); } pause() { /* no-op */ } }); });
+const words = (t: string) => t.trim().split(/\s+/).length;
+const ids = Object.keys(clinicVisits);
+
+describe("Clinic visits rolled out beyond case 4 (draft): content", () => {
+  it("batch 1 covers cases 1 to 3 and stays a draft for educators", () => {
+    expect(ids).toEqual(["foundation", "intermediate", "advanced"]);
+    for (const id of ids) { expect(assessmentPilotFor(id, false), id).toBeUndefined(); expect(assessmentPilotFor(id, true), id).toBe(clinicVisits[id]!.pilot); }
+  });
+  it.each(ids)("%s: four stages, one key question each, not listed first, with distractors and a reply or result for everything", (id) => {
+    const v = clinicVisits[id]!, c = hypertensionCases.find((x) => x.id === id)!;
+    expect(v.stages).toHaveLength(4);
+    const bank = v.stages.flatMap((s) => s.bank);
+    expect(new Set(bank.map((i) => i.id)).size).toBe(bank.length);
+    for (const st of v.stages) {
+      expect(st.decisionId).toBe(v.pilot.decisions[0]!.id);
+      expect(st.bank.filter((i) => i.kind === "key"), st.id).toHaveLength(1);
+      expect(st.bank.filter((i) => i.kind === "distractor").length, st.id).toBeGreaterThanOrEqual(2);
+      expect(st.bank[0]!.kind, st.id).not.toBe("key");
+      for (const i of st.bank) {
+        expect(i.say || i.result, i.id).toBeTruthy();
+        expect(i.response.length, i.id).toBeGreaterThan(10);
+        if (i.say) expect(words(i.say), i.id).toBeLessThanOrEqual(32);
+        if (i.actionId) expect(c.actions.some((a) => a.id === i.actionId), i.id).toBe(true);
+        if (i.after) expect(st.bank.some((x) => x.id === i.after), i.id).toBe(true);
+        // A plain result never carries the coach's interpretation
+        if (i.result) expect(i.result, i.id).not.toMatch(/key (question|check)|useful|not helpful|points to|rules out|you should/i);
+      }
+    }
+  });
+  it.each(ids)("%s: one assessment with one best answer; the findings it rests on are all key questions", (id) => {
+    const v = clinicVisits[id]!, d = v.pilot.decisions[0]!;
+    expect(v.pilot.decisions).toHaveLength(1);
+    expect(d.prompt).toBe("What is your assessment?");
+    expect(d.options).toHaveLength(4);
+    expect(d.options.filter((o) => o.quality === "best")).toHaveLength(1);
+    for (const o of d.options) { expect(words(o.text), o.id).toBeLessThanOrEqual(10); expect(words(o.feedback), o.id).toBeLessThanOrEqual(50); expect(o.source).toMatch(/NICE NG136/); }
+    const keys = v.stages.flatMap((s) => s.bank).filter((i) => i.kind === "key").map((i) => i.actionId);
+    const essential = v.pilot.essential[d.id]!;
+    expect(essential.length).toBeGreaterThanOrEqual(3);
+    for (const e of essential) { expect(keys, e.id).toContain(e.id); expect(e.why.length).toBeGreaterThan(30); }
+    expect([...d.requires].sort()).toEqual(essential.map((e) => e.id).sort());
+    expect(v.pilot.correctLine).toMatch(/^You correctly/);
+  });
+  it.each(ids)("%s: everything the prescription marking needs can be found in the consultation", (id) => {
+    const reachable = clinicVisits[id]!.stages.flatMap((s) => s.bank).map((i) => i.actionId).filter(Boolean);
+    for (const need of scenarioFor(id)!.required) expect(reachable, `${id}: ${need}`).toContain(need);
+  });
+  it.each(ids)("%s: closing choices mix right, weak and unsafe; cues and scoring point at real questions", (id) => {
+    const v = clinicVisits[id]!, bank = v.stages.flatMap((s) => s.bank).map((i) => i.id);
+    for (const list of [v.plan, v.safetyNet]) { expect(new Set(list.map((o) => o.quality))).toEqual(new Set(["right", "weak", "unsafe"])); expect(list[0]!.quality).not.toBe("right"); for (const o of list) expect(o.why.length).toBeGreaterThan(20); }
+    expect(v.plan).toHaveLength(8); expect(v.safetyNet).toHaveLength(5);
+    expect(v.plan.filter((o) => o.monitoring)).toHaveLength(2);
+    expect(v.plan.filter((o) => o.monitoring).every((o) => o.quality === "right")).toBe(true);
+    for (const cue of v.cues) { expect(bank).toContain(cue.raisedBy); expect(bank).toContain(cue.followUp); expect(cue.missed).toMatch(/^The patient said/); }
+    for (const x of [...v.rubric.concerns.full, ...v.rubric.concerns.partial, ...v.rubric.serious.full, ...v.rubric.serious.partial, ...v.rubric.history]) expect(bank, x).toContain(x);
+    expect(v.rubric.history).toHaveLength(3);
+  });
+  it.each(ids)("%s: the record is fictional and consistent with the case", (id) => {
+    const v = clinicVisits[id]!, c = pilotCase(hypertensionCases.find((x) => x.id === id)!, v.pilot);
+    for (const l of v.record.letters) { expect(`${l.address.join(" ")} ${l.to}`).toMatch(/fictional.*fictional/); expect(l.recommendations.length).toBeGreaterThan(0); }
+    const clinic = c.initialFacts.find((f) => /BP/.test(f.label))!.value;
+    expect(clinic).toContain(`${v.observations.bp.systolic}/${v.observations.bp.diastolic}`);
+    expect(v.observations.bp.recorded).toContain(`${v.observations.bp.systolic}/${v.observations.bp.diastolic}`);
+    expect(v.observations.bp.positions.filter((x) => x.right)).toHaveLength(1);
+    expect(v.observations.bp.cuffs.filter((x) => x.right)).toHaveLength(1);
+    expect(bmi(v.observations.body)).toBeGreaterThan(17);
+    expect(v.observations.bp.arm).toMatch(c.patient.sex === "Male" ? /^His/ : /^Her/);
+  });
+  it.each(ids)("%s: asking only the key questions and choosing well scores the decision right and leaves the cue to practise", (id) => {
+    const v = clinicVisits[id]!, d = v.pilot.decisions[0]!;
+    const keys = v.stages.flatMap((s) => s.bank).filter((i) => i.kind === "key");
+    const essentialKey = keys.find((k) => v.pilot.essential[d.id]!.some((e) => e.id === k.actionId))!;
+    const record = { decisionId: d.id, optionId: d.options.find((o) => o.quality === "best")!.id, sought: [], at: "2026-12-02T10:00:00.000Z", mode: "guided" as const, dialogue: true, asked: keys.map((k) => k.id), reasoning: [{ itemId: essentialKey.id, bearing: "supports" as const }], planPicks: v.plan.filter((o) => o.quality === "right").map((o) => o.id), netPicks: v.safetyNet.filter((o) => o.quality === "right").map((o) => o.id) };
+    const review = reviewDialogue(id, v.pilot, record);
+    expect(review).toMatchObject({ classificationCorrect: true, reasoning: "shown" });
+    expect(review.keysMissed).toEqual([]);
+    const summary = consultationSummary(id, review, record.asked);
+    expect(summary.complete).toBe(false);
+    expect(summary.gaps).toEqual(v.cues.map((q) => q.missed));
+    const rubric = rubricScores(id, v.pilot, record)!;
+    expect(Object.fromEntries(rubric.rows.map((r) => [r.id, r.score]))).toMatchObject({ documentation: 2, monitoring: 2, management: 2, "safety-netting": 2 });
+  });
+});
+
+describe("Clinic visits rolled out beyond case 4 (draft): each case opens and runs to the debrief", () => {
+  it.each(ids)("%s", async (id) => {
+    const c = hypertensionCases.find((x) => x.id === id)!, v = clinicVisits[id]!;
+    const r = render(<AppProvider><CaseRunner c={c} /></AppProvider>);
+    await screen.findByRole("heading", { name: c.title });
+    expect(r.container.querySelector("[data-appointment]")!.textContent).toContain(v.record.appointment.reason);
+    fireEvent.click(screen.getByRole("button", { name: "Call the patient in" }));
+    expect(screen.getByText(`“${c.opening}”`)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /Start the consultation/ }));
+    for (const [n, st] of v.stages.entries()) {
+      const key = st.bank.find((i) => i.kind === "key")!;
+      fireEvent.click(screen.getByRole("button", { name: key.label }));
+      if (key.say) expect(r.container.querySelector(`[data-patient-reply='${key.id}']`)!.textContent).toContain(key.say);
+      if (key.result) expect(r.container.querySelector(`[data-neutral-result='${key.id}']`)!.textContent).toContain(key.result);
+      // A follow-up appears once the patient has raised it
+      for (const f of st.bank.filter((i) => i.after === key.id)) expect(screen.getByRole("button", { name: f.label })).toBeVisible();
+      fireEvent.click(screen.getByRole("button", { name: n < v.stages.length - 1 ? /^Next:/ : /Go to the decision/ }));
+    }
+    const d = v.pilot.decisions[0]!;
+    fireEvent.click(screen.getByRole("radio", { name: d.options.find((o) => o.quality === "best")!.text }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Finding that shaped your decision" }), { target: { value: v.stages[0]!.bank.find((i) => i.kind === "key")!.id } });
+    const planGroup = screen.getByRole("group", { name: "What would you do next?" });
+    for (const o of v.plan.filter((x) => x.quality === "right")) fireEvent.click(within(planGroup).getByRole("checkbox", { name: o.text }));
+    const netGroup = screen.getByRole("group", { name: "What do you tell the patient to look out for?" });
+    for (const o of v.safetyNet.filter((x) => x.quality === "right")) fireEvent.click(within(netGroup).getByRole("checkbox", { name: o.text }));
+    fireEvent.click(screen.getByRole("button", { name: "Submit decision" }));
+    const debrief = screen.getByRole("region", { name: "Assessment debrief" });
+    expect(debrief.querySelector("[data-card='decision']")!.textContent).toBe(`Assessment correct${v.pilot.correctLine}`);
+    expect(debrief.querySelector("[data-card='consultation']")!.textContent).toBe(`Consultation incomplete${v.cues[0]!.missed}`);
+    expect(debrief.querySelector("[data-rubric-row='management']")!.getAttribute("data-rubric-score")).toBe("2");
+    expect(debrief.querySelector("[data-rubric-row='monitoring']")!.getAttribute("data-rubric-score")).toBe("2");
+    // The prescription has its own page after the debrief
+    fireEvent.click(screen.getByRole("button", { name: /Continue to the prescription/ }));
+    expect(screen.getByRole("region", { name: "Simulated prescription pad" })).toBeVisible();
+  }, 30000);
+});

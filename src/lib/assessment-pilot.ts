@@ -5,6 +5,8 @@
 import type { Decision, PathwayCase } from "./data";
 import type { CaseProgress } from "./store";
 import type { ReleaseSwitch } from "./topics";
+import { clinicVisits } from "./clinic-visits";
+const fromVisits = <T,>(pick: (v: (typeof clinicVisits)[string]) => T): Record<string, T> => Object.fromEntries(Object.entries(clinicVisits).map(([id, v]) => [id, pick(v)]));
 
 /** RELEASE SWITCH. While draft, only the educator view gets the pilot; learners keep the current case. */
 export const ASSESSMENT_PILOT_RELEASE = { status: "draft" } as ReleaseSwitch;
@@ -50,7 +52,7 @@ const complex: AssessmentPilot = {
   modelExplanation: "Your tablets can only work on the days you take them, and the swollen ankles and night-time trips to the toilet have understandably made that hard. The ibuprofen for your knee also pushes blood pressure up and is putting a strain on your kidneys. So before adding another tablet, I’d like to change the ibuprofen for something safer, sort out those side effects, repeat your kidney blood test this week and get a week of proper home readings. Then we’ll know what your blood pressure really is and what you actually need.",
 };
 
-export const assessmentPilots: Record<string, AssessmentPilot> = { complex };
+export const assessmentPilots: Record<string, AssessmentPilot> = { complex, ...fromVisits((v) => v.pilot) };
 // ---- The patient record shown before the consultation (DRAFT — pending clinical review) ----
 /** A simulated clinic letter, laid out as the document a GP practice would receive. Entirely fictional. */
 export interface ClinicLetter { id: string; title: string; from: string; department: string; address: string[]; date: string; to: string; diagnoses: string[]; examination: string[]; results: string[]; recommendations: string[] }
@@ -100,6 +102,7 @@ export const patientRecords: Record<string, PatientRecord> = {
     }],
     observations: [{ when: "Three months ago", text: "Clinic BP 162/90 mmHg · weight 78 kg" }],
   },
+  ...fromVisits((v) => v.record),
 };
 
 /**
@@ -117,6 +120,7 @@ export const visitObservations: Record<string, VisitObservations> = {
       cuffs: [{ id: "small", text: "Small adult cuff (arm 17 to 22 cm)" }, { id: "standard", text: "Standard adult cuff (arm 22 to 32 cm)" }, { id: "large", text: "Large adult cuff (arm 32 to 42 cm)", right: true }] },
     body: { weightKg: 78, heightM: 1.62 },
   },
+  ...fromVisits((v) => v.observations),
 };
 export const bmi = (b: { weightKg: number; heightM: number }) => Math.round((b.weightKg / (b.heightM * b.heightM)) * 10) / 10;
 export interface ObservationsTaken { bpRecorded?: boolean; position?: string; cuff?: string; sys?: number; dia?: number; body?: boolean }
@@ -133,6 +137,7 @@ export const learnMore: Record<string, { title: string; source: string; url: str
     { title: "Hypertension in adults: diagnosis and management (NG136)", source: "NICE", url: "https://www.nice.org.uk/guidance/ng136" },
     { title: "How to measure your blood pressure at home", source: "British Heart Foundation", url: "https://www.bhf.org.uk/informationsupport/heart-matters-magazine/medical/tests/blood-pressure-measuring-at-home" },
   ],
+  ...fromVisits((v) => v.learnMore),
 };
 
 // ---- Coached mode (replaces Guided in the pilot): a question bank per stage, with an immediate response ----
@@ -197,6 +202,7 @@ export const coachStages: Record<string, CoachStage[]> = {
       item("res:lifestyle", "useful", "Ask about salt, alcohol and what matters to her", "Useful. High-salt convenience meals add to the problem, and she wants fewer side effects.", "lifestyle"),
     ] },
   ],
+  ...fromVisits((v) => v.stages),
 };
 /** Picks so far against a stage: which items are answered, whether the key ones are found, and the unhelpful count. */
 export function stageState(stage: CoachStage, picks: string[]) {
@@ -343,6 +349,7 @@ export const dialogueOutcome = (r: DialogueReview): DecisionOutcome => !r.classi
 export interface ConsultationCue { id: string; raisedBy: string; followUp: string; missed: string; practise: string }
 export const consultationCues: Record<string, ConsultationCue[]> = {
   complex: [{ id: "ankles", raisedBy: "ask:adherence", followUp: "ask:ankles", missed: "The patient mentioned ankle swelling. You moved on without exploring it.", practise: "Ask when it started, whether one or both legs are affected, and what other symptoms came with it. Review her medicines and the renal trend." }],
+  ...fromVisits((v) => v.cues),
 };
 /** The consultation as the debrief describes it: what was missed (cues not followed up, important questions not asked) and what to practise. */
 export function consultationSummary(caseId: string, review: DialogueReview, asked: string[]) {
@@ -365,6 +372,7 @@ export const closePlan: Record<string, CloseOption[]> = {
     { id: "home", text: "Arrange a week of structured home readings", quality: "right", monitoring: true, why: "Her true blood pressure is not known until she measures properly while taking her tablets." },
     { id: "refer", text: "Refer to the hypertension clinic and change nothing meanwhile", quality: "weak", why: "Referral may be reasonable, but the ibuprofen and falling eGFR cannot wait for a clinic appointment." },
   ],
+  ...fromVisits((v) => v.plan),
 };
 export const closeSafetyNet: Record<string, CloseOption[]> = {
   complex: [
@@ -374,6 +382,7 @@ export const closeSafetyNet: Record<string, CloseOption[]> = {
     { id: "none", text: "No advice needed today", quality: "unsafe", why: "Her kidney function is falling and her treatment is changing; she needs to know when to seek help." },
     { id: "chest", text: "Chest pain or breathlessness: call 999", quality: "right", why: "She has had a heart attack before." },
   ],
+  ...fromVisits((v) => v.safetyNet),
 };
 
 // ---- Consultation rubric (DRAFT — pending clinical review) ----
@@ -391,6 +400,7 @@ const rubricConfig: Record<string, RubricConfig> = {
     serious: { full: ["ask:symptoms"], partial: ["ask:ankles", "obs:standing"] },
     history: ["ask:adherence", "med:otc", "med:reconcile"],
   },
+  ...fromVisits((v) => v.rubric),
 };
 /** Scores the consultation against the form. Returns undefined for a case without a configuration. */
 export function rubricScores(caseId: string, pilot: AssessmentPilot, record: CaseProgress["decisionRecords"][number]): { rows: RubricRow[]; total: number; max: number } | undefined {
@@ -409,13 +419,13 @@ export function rubricScores(caseId: string, pilot: AssessmentPilot, record: Cas
   const manage = quality === "unsafe" || !quality || count(planPicks, "unsafe") ? 0 : quality === "best" && count(planPicks, "right") >= 2 ? 2 : 1;
   const row = (id: string, criterion: string, score: number, basis: RubricRow["basis"], notes: [string, string, string]): RubricRow => ({ id, criterion, score: Math.max(0, Math.min(2, score)) as RubricScore, basis, note: notes[Math.max(0, Math.min(2, score))]! });
   const rows = [
-    row("concerns", "Elicits the reason for the visit and the patient’s concerns", any(cfg.concerns.full) ? 2 : any(cfg.concerns.partial) ? 1 : 0, "questions", ["You did not ask what matters to her.", "You touched on her concerns but did not ask what matters to her.", "You asked what matters to her."]),
+    row("concerns", "Elicits the reason for the visit and the patient’s concerns", any(cfg.concerns.full) ? 2 : any(cfg.concerns.partial) ? 1 : 0, "questions", ["You did not ask about the patient’s concerns.", "You touched on the patient’s concerns but did not explore them.", "You explored the patient’s concerns."]),
     row("serious", "Identifies emergency or serious situations", any(cfg.serious.full) ? 2 : any(cfg.serious.partial) ? 1 : 0, "questions", ["You did not ask about red-flag symptoms.", "You checked part of this; ask directly about red-flag symptoms.", "You asked about red-flag symptoms."]),
-    row("history", "Takes an appropriate history", hist >= cfg.history.length ? 2 : hist > 0 ? 1 : 0, "questions", ["You did not explore her medicines.", "You covered some of her medicines history: what she takes, what she buys and how she takes it.", "You covered what she takes, what she buys and how she takes it."]),
+    row("history", "Takes an appropriate history", hist >= cfg.history.length ? 2 : hist > 0 ? 1 : 0, "questions", ["You did not take a medicines or background history.", "You covered part of the history that matters here.", "You covered the history that matters here."]),
     row("documentation", "Records an appropriate level of detail", doc >= 3 ? 2 : doc > 0 ? 1 : 0, "choices", ["You recorded no finding, plan or safety-net advice.", "Your record is missing the finding, the plan or the safety-net advice.", "You recorded the finding, the plan and the safety-net advice."]),
-    row("monitoring", "Carries out or plans appropriate monitoring", mon, "choices", ["Your plan includes no monitoring.", "Your plan includes blood tests or home readings, but not both.", "Your plan includes blood tests and home readings."]),
-    row("management", "Makes safe and appropriate management decisions", manage, "decision", ["Your assessment or your plan includes something unsafe.", "Safe, but your assessment or plan misses part of what she needs.", "Your assessment and plan are safe and appropriate."]),
-    row("safety-netting", "Gives adequate safety-netting", net, "choices", ["You gave no usable advice on when to seek help.", "Your safety-netting is thin or not specific.", "You told her what to look for and what to do."]),
+    row("monitoring", "Carries out or plans appropriate monitoring", mon, "choices", ["Your plan includes no monitoring.", "Your plan includes part of the monitoring needed.", "Your plan includes the monitoring needed."]),
+    row("management", "Makes safe and appropriate management decisions", manage, "decision", ["Your assessment or your plan includes something unsafe.", "Safe, but your assessment or plan misses part of what the patient needs.", "Your assessment and plan are safe and appropriate."]),
+    row("safety-netting", "Gives adequate safety-netting", net, "choices", ["You gave no usable advice on when to seek help.", "Your safety-netting is thin or not specific.", "You told the patient what to look for and what to do."]),
   ];
   return { rows, total: rows.reduce((n, r) => n + r.score, 0), max: rows.length * 2 };
 }
