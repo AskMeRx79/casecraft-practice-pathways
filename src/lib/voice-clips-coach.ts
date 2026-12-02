@@ -3,6 +3,7 @@
 import type { VoiceClip } from "./voice";
 
 export const coachClips: VoiceClip[] = [
+  {"id": "coach:complex:ask:ankles", "kind": "patient", "file": "htn-complex-coach-ask-ankles.mp3", "voice": "Esjai (mature South London woman)", "model": "eleven_v4", "generated": "2026-12-02", "matches": "It started a few months ago. Both ankles, and they’re worse by the evening. I’m not short of breath or anything."},
   {"id": "coach:complex:ask:family", "kind": "patient", "file": "htn-complex-coach-ask-family.mp3", "voice": "Esjai (mature South London woman)", "model": "eleven_v4", "generated": "2026-11-30", "matches": "My mum had it, yes. Most of my family do."},
   {"id": "coach:complex:ask:adherence", "kind": "patient", "file": "htn-complex-coach-ask-adherence.mp3", "voice": "Esjai (mature South London woman)", "model": "eleven_v4", "generated": "2026-11-30", "matches": "Honestly? I skip the amlodipine when my ankles swell up. And the water tablet has me up all night, so I leave that one too. Probably three doses a week."},
   {"id": "coach:complex:ask:duration", "kind": "patient", "file": "htn-complex-coach-ask-duration.mp3", "voice": "Esjai (mature South London woman)", "model": "eleven_v4", "generated": "2026-11-30", "matches": "Oh, years now. Since well before my heart attack."},

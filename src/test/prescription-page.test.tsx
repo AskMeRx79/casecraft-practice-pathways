@@ -50,7 +50,7 @@ describe("Prescription on its own page (draft pilot, case 4)", () => {
   const start = async () => { asRole("supervisor"); const r = render(<AppProvider><CaseRunner c={complex} /></AppProvider>); await screen.findByRole("region", { name: "Assessment debrief" }); return r; };
   it("the end of the case is three pages: debrief, prescription, finish", async () => {
     const r = await start();
-    expect(within(screen.getByRole("list", { name: "Case steps" })).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["✓ Decision 1", "✓ Decision 2", "Debrief", "Prescription", "Finish"]);
+    expect(within(screen.getByRole("list", { name: "Case steps" })).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["✓ Decision 1", "Debrief", "Prescription", "Finish"]);
     // Debrief page: no pad and no wrap-up
     expect(screen.queryByRole("region", { name: "Simulated prescription pad" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Structured debrief" })).toBeNull();

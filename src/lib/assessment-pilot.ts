@@ -19,6 +19,8 @@ export interface AssessmentPilot {
   /** What each decision is called in results, e.g. "Classification" or "Action". */
   nouns: Record<string, string>;
   explainPrompt: string;
+  /** One line for the debrief when the decision is right. */
+  correctLine: string;
   modelExplanation: string;
 }
 
@@ -27,17 +29,11 @@ const opt = (id: string, text: string, quality: "best" | "acceptable" | "unsafe"
 
 const complex: AssessmentPilot = {
   decisions: [
-    { id: "c4-evidence", prompt: "Which classification is best supported at this point?", context: "Decide what the findings show before deciding what to do.", requires: ["adherence", "otc", "home"], evidence: ["nice-ng136"], options: [
+    { id: "c4-evidence", prompt: "What is your assessment?", context: "Close the consultation with your assessment.", requires: ["adherence", "otc", "home"], evidence: ["nice-ng136"], options: [
       opt("a", "Resistant hypertension remains unconfirmed", "best", "Resistant hypertension needs BP above target on optimal tolerated doses with adherence confirmed. She misses about three doses a week, takes regular ibuprofen and her home diary is incomplete, so resistance is not established.", src.step4, "You look for the reversible causes first."),
-      opt("b", "Resistant hypertension is confirmed", "unsafe", "Three medicines are prescribed, but she is not taking them all, and an NSAID is raising her BP. Labelling this resistant leads straight to a fourth drug she may not need.", src.step4, "The wrong label drives hazardous escalation."),
-      opt("c", "White-coat hypertension is the best explanation", "acceptable", "Her readings are unreliable, but home values reach 174/98, so this is not simply a clinic effect. It also leaves the missed doses and the NSAID unexplained.", "NICE NG136 · measuring blood pressure", "Part of the picture is missed."),
-      opt("d", "Secondary hypertension is the best explanation", "acceptable", "Snoring and falling kidney function deserve attention, but missed doses and an NSAID are simpler explanations to deal with before attributing her BP to a secondary cause.", src.step4, "A likelier cause is left in place."),
-    ] },
-    { id: "c4-action", prompt: "What do you do next?", context: "Choose the action that follows from your assessment.", requires: ["bloods", "otc", "adherence"], evidence: ["nice-ng136"], options: [
-      opt("a", "Stop the ibuprofen, address the side effects behind missed doses and repeat U&Es this week", "best", "Each step removes a reversible cause. eGFR has fallen from 49 to 38 with potassium 5.2 on an NSAID, ACE inhibitor and diuretic, so kidney function needs rechecking within days. Then arrange structured home readings.", src.aki, "BP is reassessed on a safer regimen she can take."),
-      opt("b", "Add spironolactone as a fourth medicine and review her blood pressure in a month", "unsafe", "With potassium 5.2 and eGFR 38, spironolactone risks dangerous hyperkalaemia. NICE considers it only when potassium is 4.5 mmol/L or less, and only once resistance is confirmed.", src.step4, "Hyperkalaemia and kidney injury become more likely."),
-      opt("c", "Refer to the hypertension clinic and leave her treatment unchanged in the meantime", "acceptable", "Specialist input is reasonable with her kidney function and history, but the ibuprofen and falling eGFR cannot wait for a clinic appointment. Act on them now and refer alongside.", src.step4, "The kidney risk continues while she waits."),
-      opt("d", "Increase the indapamide dose and recheck her blood pressure in a month", "unsafe", "She already skips indapamide because of nocturia, and her sodium is 133 with a falling eGFR. More diuretic adds harm without fixing why her BP is high.", src.aki, "Sodium and kidney function worsen."),
+      opt("b", "Confirmed resistant hypertension", "unsafe", "Three medicines are prescribed, but she is not taking them all, and an NSAID is raising her BP. Labelling this resistant leads straight to a fourth drug she may not need.", src.step4, "The wrong label drives hazardous escalation."),
+      opt("c", "White-coat effect", "acceptable", "Her readings are unreliable, but home values reach 174/98, so this is not simply a clinic effect. It also leaves the missed doses and the NSAID unexplained.", "NICE NG136 · measuring blood pressure", "Part of the picture is missed."),
+      opt("d", "Suspected secondary hypertension", "acceptable", "Snoring and falling kidney function deserve attention, but missed doses and an NSAID are simpler explanations to deal with before attributing her BP to a secondary cause.", src.step4, "A likelier cause is left in place."),
     ] },
   ],
   essential: {
@@ -46,15 +42,11 @@ const complex: AssessmentPilot = {
       { id: "otc", why: "Regular ibuprofen raises blood pressure and blunts her medicines. It only comes to light if you ask about over-the-counter analgesics." },
       { id: "home", why: "Her home readings range from 126/76 to 174/98 with gaps, so her true blood pressure is not yet known." },
     ],
-    "c4-action": [
-      { id: "bloods", why: "eGFR has fallen from 49 to 38 with potassium 5.2. This rules out spironolactone and makes an early repeat of U&Es essential." },
-      { id: "otc", why: "The ibuprofen is the most easily reversible cause, and with an ACE inhibitor and diuretic it is harming her kidneys." },
-      { id: "adherence", why: "Ankle swelling and nocturia are why she misses doses. The plan only works if it deals with them." },
-    ],
   },
-  reflectionPrompt: "Which finding most influenced your decision, and why?",
-  nouns: { "c4-evidence": "Classification", "c4-action": "Action" },
-  explainPrompt: "She asks again: “I’m taking all these tablets. Why is my blood pressure still high?” What do you tell her?",
+  reflectionPrompt: "Which finding shaped your decision?",
+  nouns: { "c4-evidence": "BP decision" },
+  explainPrompt: "What would you do next?",
+  correctLine: "You correctly kept resistant hypertension unconfirmed.",
   modelExplanation: "Your tablets can only work on the days you take them, and the swollen ankles and night-time trips to the toilet have understandably made that hard. The ibuprofen for your knee also pushes blood pressure up and is putting a strain on your kidneys. So before adding another tablet, I’d like to change the ibuprofen for something safer, sort out those side effects, repeat your kidney blood test this week and get a week of proper home readings. Then we’ll know what your blood pressure really is and what you actually need.",
 };
 
@@ -146,13 +138,14 @@ export const learnMore: Record<string, { title: string; source: string; url: str
 // ---- Coached mode (replaces Guided in the pilot): a question bank per stage, with an immediate response ----
 export type CoachKind = "key" | "useful" | "distractor";
 /** One thing the learner can ask or check. Key and useful items open a real finding; distractors only respond. */
-export interface CoachItem { id: string; label: string; kind: CoachKind; actionId?: string; response: string; /** What a check or test shows, stated plainly with no interpretation (DRAFT). Used when the coach is silent. */ result?: string; /** What the patient says in reply (DRAFT). Only for things said to her; checks and results have none. */ say?: string }
+export interface CoachItem { id: string; label: string; kind: CoachKind; actionId?: string; response: string; /** A follow-up that is only offered once this other item has been asked (the patient raised it). */ after?: string; /** What a check or test shows, stated plainly with no interpretation (DRAFT). Used when the coach is silent. */ result?: string; /** What the patient says in reply (DRAFT). Only for things said to her; checks and results have none. */ say?: string }
 export interface CoachStage { id: string; decisionId: string; title: string; intro: string; bank: CoachItem[] }
 const item = (id: string, kind: CoachKind, label: string, response: string, actionId?: string): CoachItem => ({ id, kind, label, response, ...(actionId ? { actionId } : {}), ...(coachReplies[id] ? { say: coachReplies[id] } : {}), ...(coachResults[id] ? { result: coachResults[id] } : {}) });
 
 /** The patient's spoken replies in case 4 (DRAFT — pending clinical review). Every question put to her gets one, helpful or not, so the voice never gives the answer away. */
 export const coachReplies: Record<string, string> = {
   "ask:family": "My mum had it, yes. Most of my family do.",
+  "ask:ankles": "It started a few months ago. Both ankles, and they’re worse by the evening. I’m not short of breath or anything.",
   "ask:adherence": "Honestly? I skip the amlodipine when my ankles swell up. And the water tablet has me up all night, so I leave that one too. Probably three doses a week.",
   "ask:duration": "Oh, years now. Since well before my heart attack.",
   "ask:symptoms": "I get a bit dizzy when I stand up sometimes. No chest pain, no bad headaches, and my breathing and eyesight are fine.",
@@ -178,6 +171,7 @@ export const coachStages: Record<string, CoachStage[]> = {
   complex: [
     { id: "ask", decisionId: "c4-evidence", title: "Ask the patient", intro: "She tells you she takes a lot of tablets. What do you ask?", bank: [
       item("ask:family", "distractor", "Does high blood pressure run in your family?", "Reasonable at diagnosis, but it does not explain why her blood pressure is high on three medicines today."),
+      { ...item("ask:ankles", "useful", "Tell me more about the ankle swelling", "Useful. Both ankles, worse by the evening and no breathlessness fit a side effect of amlodipine more than her heart."), after: "ask:adherence" },
       item("ask:adherence", "key", "How often do you manage to take each tablet?", "This is the key question. She misses about three doses a week because of side effects, so you cannot call this resistant until she is taking them.", "adherence"),
       item("ask:duration", "distractor", "How long have you had high blood pressure?", "Background only. It will not tell you why treatment is failing now."),
       item("ask:symptoms", "useful", "Any dizziness, chest pain, breathlessness or severe headache?", "A good safety check. No urgent symptoms, but she is sometimes dizzy on standing: remember that before adding treatment.", "symptoms"),
@@ -195,7 +189,7 @@ export const coachStages: Record<string, CoachStage[]> = {
       item("obs:standing", "useful", "Measure her blood pressure standing", "Useful. It falls to 148/84 with mild dizziness, so take care before adding treatment.", "standing"),
       item("obs:legs", "distractor", "Measure blood pressure in both legs", "Not indicated here. It will not explain poor control on treatment."),
     ] },
-    { id: "results", decisionId: "c4-action", title: "Check results and causes", intro: "Before you act, what do you need to see?", bank: [
+    { id: "results", decisionId: "c4-evidence", title: "Check results and causes", intro: "Before you close, what else do you need to see?", bank: [
       item("res:cxr", "distractor", "Request a chest X-ray", "No symptom or sign calls for it, and it will not guide your next step."),
       item("res:secondary", "useful", "Ask about snoring, daytime sleepiness and other secondary causes", "Useful. Snoring and sleepiness suggest sleep apnoea, worth pursuing once the reversible causes are dealt with.", "secondary"),
       item("res:bloods", "key", "Check kidney function, potassium and sodium", "This is the key check. eGFR has fallen from 49 to 38 with potassium 5.2, which rules out spironolactone and needs an early repeat.", "bloods"),
@@ -343,3 +337,85 @@ export function reviewDialogue(caseId: string, pilot: AssessmentPilot, record: D
   return { keysAsked, keysMissed, classificationCorrect: pilot.decisions.find((d) => d.id === record.decisionId)?.options.find((o) => o.id === record.optionId)?.quality === "best", reasoning, linked, lowerRelevance: asked.filter((i) => i.kind === "distractor"), repeated: bank.filter((i) => (record.repeats ?? []).includes(i.id)), seconds: record.seconds, confidence: record.confidence, needs: record.needs };
 }
 export const dialogueOutcome = (r: DialogueReview): DecisionOutcome => !r.classificationCorrect ? "not-correct" : r.keysMissed.length === 0 && r.reasoning === "shown" ? "correct-complete" : "correct-incomplete";
+
+// ---- Cues the patient raises (DRAFT — pending clinical review) ----
+/** Something the patient mentions that a careful clinician follows up. Missing it makes the consultation incomplete. */
+export interface ConsultationCue { id: string; raisedBy: string; followUp: string; missed: string; practise: string }
+export const consultationCues: Record<string, ConsultationCue[]> = {
+  complex: [{ id: "ankles", raisedBy: "ask:adherence", followUp: "ask:ankles", missed: "The patient mentioned ankle swelling. You moved on without exploring it.", practise: "Ask when it started, whether one or both legs are affected, and what other symptoms came with it. Review her medicines and the renal trend." }],
+};
+/** The consultation as the debrief describes it: what was missed (cues not followed up, important questions not asked) and what to practise. */
+export function consultationSummary(caseId: string, review: DialogueReview, asked: string[]) {
+  const cues = (consultationCues[caseId] ?? []).filter((q) => asked.includes(q.raisedBy) && !asked.includes(q.followUp));
+  const gaps = [...cues.map((q) => q.missed), ...(review.keysMissed.length ? [`You did not ask: ${review.keysMissed.map((k) => k.label).join("; ")}.`] : [])];
+  const practise = [...cues.map((q) => q.practise), ...(review.keysMissed.length ? ["Ask the questions you missed before you decide."] : []), ...(review.reasoning !== "shown" ? ["Name the finding that shaped your decision."] : [])];
+  return { complete: gaps.length === 0, gaps, practise };
+}
+
+// ---- Closing the consultation by choosing, not typing (DRAFT — pending clinical review) ----
+export interface CloseOption { id: string; text: string; quality: "right" | "unsafe" | "weak"; monitoring?: boolean; why: string }
+export const closePlan: Record<string, CloseOption[]> = {
+  complex: [
+    { id: "recheck", text: "Recheck her blood pressure in three months", quality: "weak", why: "Too slow: her kidney function has fallen and a reversible cause is in play." },
+    { id: "nsaid", text: "Swap the ibuprofen for a safer painkiller", quality: "right", why: "The ibuprofen raises blood pressure and, with an ACE inhibitor and diuretic, is harming her kidneys." },
+    { id: "spiro", text: "Add spironolactone as a fourth medicine", quality: "unsafe", why: "With potassium 5.2 and eGFR 38, spironolactone risks dangerous hyperkalaemia." },
+    { id: "bloods", text: "Repeat kidney bloods (U&Es) this week", quality: "right", monitoring: true, why: "eGFR has fallen from 49 to 38 with potassium 5.2, so it needs rechecking within days." },
+    { id: "sideeffects", text: "Deal with the side effects behind her missed doses", quality: "right", why: "Ankle swelling and night-time trips to the toilet are why she misses doses." },
+    { id: "indapamide", text: "Increase the indapamide", quality: "unsafe", why: "She already skips it, and her sodium is 133 with a falling eGFR." },
+    { id: "home", text: "Arrange a week of structured home readings", quality: "right", monitoring: true, why: "Her true blood pressure is not known until she measures properly while taking her tablets." },
+    { id: "refer", text: "Refer to the hypertension clinic and change nothing meanwhile", quality: "weak", why: "Referral may be reasonable, but the ibuprofen and falling eGFR cannot wait for a clinic appointment." },
+  ],
+};
+export const closeSafetyNet: Record<string, CloseOption[]> = {
+  complex: [
+    { id: "vague", text: "Come back if anything changes", quality: "weak", why: "Not specific: she does not know what to look for or what to do." },
+    { id: "dizzy", text: "Dizzy, faint or a fall: contact us the same day", quality: "right", why: "Her blood pressure drops on standing and her treatment is changing." },
+    { id: "sick", text: "Vomiting, diarrhoea or not drinking: call us before taking your tablets", quality: "right", why: "Dehydration on an ACE inhibitor and diuretic with falling kidney function risks acute kidney injury." },
+    { id: "none", text: "No advice needed today", quality: "unsafe", why: "Her kidney function is falling and her treatment is changing; she needs to know when to seek help." },
+    { id: "chest", text: "Chest pain or breathlessness: call 999", quality: "right", why: "She has had a heart attack before." },
+  ],
+};
+
+// ---- Consultation rubric (DRAFT — pending clinical review) ----
+// The relevant parts of the practice's consultation assessment form (criteria scored 0, 1 or 2), applied to
+// what the simulation can observe: the questions asked, the decision, and the words the learner wrote.
+// Everything is scored from choices the learner made; nothing depends on typed text.
+export type RubricScore = 0 | 1 | 2;
+export interface RubricRow { id: string; criterion: string; score: RubricScore; note: string; basis: "questions" | "decision" | "choices" }
+/** Criteria on the form that the simulation cannot observe, so they are not scored here. */
+export const rubricNotAssessed = ["Information is accurate", "Moves the medication review date forward", "Tidies the medication screen", "Uses the clinical system templates"];
+interface RubricConfig { concerns: { full: string[]; partial: string[] }; serious: { full: string[]; partial: string[] }; history: string[] }
+const rubricConfig: Record<string, RubricConfig> = {
+  complex: {
+    concerns: { full: ["res:lifestyle"], partial: ["ask:fourth", "ask:ankles"] },
+    serious: { full: ["ask:symptoms"], partial: ["ask:ankles", "obs:standing"] },
+    history: ["ask:adherence", "med:otc", "med:reconcile"],
+  },
+};
+/** Scores the consultation against the form. Returns undefined for a case without a configuration. */
+export function rubricScores(caseId: string, pilot: AssessmentPilot, record: CaseProgress["decisionRecords"][number]): { rows: RubricRow[]; total: number; max: number } | undefined {
+  const cfg = rubricConfig[caseId];
+  if (!cfg) return undefined;
+  const asked = record.asked ?? [];
+  const any = (ids: string[]) => ids.some((id) => asked.includes(id));
+  const quality = pilot.decisions.find((d) => d.id === record.decisionId)?.options.find((o) => o.id === record.optionId)?.quality;
+  const hist = cfg.history.filter((id) => asked.includes(id)).length;
+  const planPicks = (closePlan[caseId] ?? []).filter((o) => (record.planPicks ?? []).includes(o.id));
+  const netPicks = (closeSafetyNet[caseId] ?? []).filter((o) => (record.netPicks ?? []).includes(o.id));
+  const count = (list: CloseOption[], q: CloseOption["quality"]) => list.filter((o) => o.quality === q).length;
+  const mon = planPicks.filter((o) => o.monitoring).length;
+  const net = count(netPicks, "unsafe") ? 0 : count(netPicks, "right") >= 2 ? 2 : netPicks.length ? 1 : 0;
+  const doc = [(record.reasoning ?? []).length > 0, planPicks.length > 0, netPicks.length > 0].filter(Boolean).length;
+  const manage = quality === "unsafe" || !quality || count(planPicks, "unsafe") ? 0 : quality === "best" && count(planPicks, "right") >= 2 ? 2 : 1;
+  const row = (id: string, criterion: string, score: number, basis: RubricRow["basis"], notes: [string, string, string]): RubricRow => ({ id, criterion, score: Math.max(0, Math.min(2, score)) as RubricScore, basis, note: notes[Math.max(0, Math.min(2, score))]! });
+  const rows = [
+    row("concerns", "Elicits the reason for the visit and the patient’s concerns", any(cfg.concerns.full) ? 2 : any(cfg.concerns.partial) ? 1 : 0, "questions", ["You did not ask what matters to her.", "You touched on her concerns but did not ask what matters to her.", "You asked what matters to her."]),
+    row("serious", "Identifies emergency or serious situations", any(cfg.serious.full) ? 2 : any(cfg.serious.partial) ? 1 : 0, "questions", ["You did not ask about red-flag symptoms.", "You checked part of this; ask directly about red-flag symptoms.", "You asked about red-flag symptoms."]),
+    row("history", "Takes an appropriate history", hist >= cfg.history.length ? 2 : hist > 0 ? 1 : 0, "questions", ["You did not explore her medicines.", "You covered some of her medicines history: what she takes, what she buys and how she takes it.", "You covered what she takes, what she buys and how she takes it."]),
+    row("documentation", "Records an appropriate level of detail", doc >= 3 ? 2 : doc > 0 ? 1 : 0, "choices", ["You recorded no finding, plan or safety-net advice.", "Your record is missing the finding, the plan or the safety-net advice.", "You recorded the finding, the plan and the safety-net advice."]),
+    row("monitoring", "Carries out or plans appropriate monitoring", mon, "choices", ["Your plan includes no monitoring.", "Your plan includes blood tests or home readings, but not both.", "Your plan includes blood tests and home readings."]),
+    row("management", "Makes safe and appropriate management decisions", manage, "decision", ["Your assessment or your plan includes something unsafe.", "Safe, but your assessment or plan misses part of what she needs.", "Your assessment and plan are safe and appropriate."]),
+    row("safety-netting", "Gives adequate safety-netting", net, "choices", ["You gave no usable advice on when to seek help.", "Your safety-netting is thin or not specific.", "You told her what to look for and what to do."]),
+  ];
+  return { rows, total: rows.reduce((n, r) => n + r.score, 0), max: rows.length * 2 };
+}

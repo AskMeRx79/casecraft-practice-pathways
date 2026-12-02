@@ -32,7 +32,7 @@ export function CoachedConsultation({ c, stages, picks, onPick, voice, single, s
             <h3 className="flex items-center gap-2 text-lg font-bold">{st.complete && !silent && <CheckCircle2 className="size-5 text-success-strong" aria-hidden />}{stage.title}</h3>
             <p className="mt-1 text-sm text-muted-foreground">{stage.intro}</p>
             <div className="mt-3 grid gap-2">
-              {stage.bank.map((item) => {
+              {stage.bank.filter((item) => !item.after || picks.includes(item.after)).map((item) => {
                 const done = picks.includes(item.id);
                 const finding = item.actionId ? c.actions.find((a) => a.id === item.actionId)?.finding : undefined;
                 return (
