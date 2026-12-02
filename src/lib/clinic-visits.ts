@@ -733,4 +733,222 @@ const pregnancyPlanning: ClinicVisit = {
   learnMore: [NG136, { title: "Hypertension in pregnancy: diagnosis and management (NG133)", source: "NICE", url: "https://www.nice.org.uk/guidance/ng133" }],
 };
 
-export const clinicVisits: Record<string, ClinicVisit> = { foundation, intermediate, advanced, "first-prescription": firstPrescription, "young-adult": youngAdult, "step-two": stepTwo, "ace-renal": aceRenal, "severe-bp": severeBp, "pregnancy-planning": pregnancyPlanning };
+
+// ---------------------------------------------------------------- Case 11: Falls, Frailty and Treatment Burden
+const T = "frailty-assessment";
+const POSTURAL = "NICE NG136 · postural hypotension and frailty";
+const frailty: ClinicVisit = {
+  pilot: pilotOf(
+    decision(T, ["symptoms", "examination", "bloods"], [
+      opt("a", "Postural hypotension with falls from over-treatment", "best", "His blood pressure falls 30 mmHg on standing with dizziness, he has fallen twice, and his sodium and potassium are low on a diuretic. At 88 and frail, his treatment is doing more harm than good.", POSTURAL, "You reduce his treatment, guided by the standing reading."),
+      opt("b", "Well controlled: no change needed", "unsafe", "The seated reading looks fine, but he drops to 102/62 on standing and is falling. Leaving three medicines unchanged leaves the cause in place.", POSTURAL, "He falls again."),
+      opt("c", "Falls from frailty alone", "acceptable", "Frailty contributes, and a falls assessment is right. But a 30 mmHg postural drop on three antihypertensives is a cause you can remove today.", POSTURAL, "A reversible cause is left in place."),
+      opt("d", "Kidney function is the main problem", "acceptable", "His eGFR has fallen and needs rechecking, but the falls and the postural drop are what put him at risk today.", POSTURAL, "The immediate risk is missed."),
+    ]),
+    [
+      { id: "symptoms", why: "Dizziness on standing and two falls this month show his treatment is harming him." },
+      { id: "examination", why: "A fall from 132/74 to 102/62 on standing, with dizziness, is postural hypotension." },
+      { id: "bloods", why: "Low sodium and potassium with a falling eGFR point to the diuretic." },
+    ],
+    "You correctly recognised postural hypotension and falls from too much treatment.",
+    "Your blood pressure sitting down looks fine, but when you stand it drops a long way, and that is what is making you dizzy and causing the falls. Your blood tests show the water tablet is upsetting your salts as well. So I agree with your daughter: you are on more than you need. I’d like to cut back, starting with the water tablet, then check your blood test and standing blood pressure in a week or two, and ask the falls team to see you. Get up slowly, and keep drinking through the day.",
+  ),
+  stages: [
+    stage("ask", T, "Ask the patient", "He has had two falls this month. What do you ask?", [
+      q("t:job", "distractor", "What did you do for a living?", "Background. It does not explain the falls.", { say: "I drove buses for forty years." }),
+      q("t:wants", "useful", "What matters most to you about your tablets?", "Useful. He wants fewer tablets, which fits what is safest for him.", { action: "adherence", say: "My daughter does the box and I take the lot each morning. Fewer would suit me fine.", after: "t:symptoms" }),
+      q("t:symptoms", "key", "What happens before you fall?", "This is the key question. Dizziness on standing and two falls point to a drop in blood pressure when he stands.", { action: "symptoms", say: "I go dizzy when I stand, mornings mostly. I bruised my hip but didn’t hit my head. I’d sooner take fewer tablets, if I’m honest." }),
+      q("t:sleep", "distractor", "How do you sleep?", "Not what decides today’s question.", { say: "Not badly, once I’m off." }),
+      q("t:fluids", "useful", "How much do you drink in a day?", "Useful. Drinking little on a diuretic makes a postural drop more likely.", { action: "lifestyle", say: "Not much. I don’t want to be up to the toilet all night." }),
+      q("t:mobility", "useful", "How do you get about at home?", "Useful. Frailty and memory problems change the balance of benefit and harm from treatment.", { action: "history", say: "With my stick. I’m slower than I was, and my memory’s not what it was." }),
+    ]),
+    stage("medicines", T, "Check his medicines", "He is prescribed three blood pressure medicines. What do you check?", [
+      q("t:brand", "distractor", "Ask whether the tablets are hard to swallow", "Not the problem here.", { say: "No, they go down all right." }),
+      q("t:meds", "key", "Go through each medicine and how he takes them", "This is the key check. He takes all three every morning, so the postural drop is happening on full treatment.", { action: "meds", result: "Ramipril, amlodipine and indapamide, all in the morning from a weekly box his daughter fills. He buys no painkillers." }),
+      q("t:allergy", "useful", "Any allergies or reactions to medicines?", "Useful to record before changing his medicines.", { action: "allergy", say: "None." }),
+      q("t:another", "distractor", "Ask whether he would take another tablet", "Adding treatment is the opposite of what he needs.", { say: "No thank you. I’ve enough." }),
+      q("t:pathway", "useful", "Check the local guidance on blood pressure treatment in frailty", "Useful. It supports reducing treatment when there are falls.", { action: "formulary", result: "Illustrative local guidance: in frailty, review antihypertensives when there is postural hypotension or falls. Check your own ICB guidance." }),
+    ]),
+    stage("readings", T, "Check his readings", "Seated BP is 132/74. What do you measure?", [
+      q("t:seated", "distractor", "Repeat the seated reading", "It tells you nothing new. The question is what happens when he stands.", { result: "Seated 130/74 mmHg." }),
+      q("t:standing", "key", "Measure his blood pressure standing, at one minute", "This is the key check. A fall of 30 mmHg with dizziness is postural hypotension.", { action: "examination", result: "Seated 132/74. Standing 102/62 at one minute, with dizziness. Pulse 64, regular." }),
+      q("t:legs", "distractor", "Measure blood pressure in his legs", "Not indicated here.", { result: "No leg cuff is available in the room today." }),
+      q("t:previous", "useful", "Look at his readings over the past year", "Useful. He has been well below target for a year, so there is room to reduce.", { action: "home", result: "No home readings. Clinic BP has been below 140/80 for the past year." }),
+    ]),
+    stage("results", T, "Check results", "Before you close, what else do you need to see?", [
+      q("t:lipids", "distractor", "Check his cholesterol", "It will not change today’s plan.", { result: "Lipids requested. There is no result today." }),
+      q("t:bloods", "key", "Check kidney function, sodium and potassium", "This is the key check. Low sodium and potassium with a falling eGFR point to the diuretic.", { action: "bloods", result: "Sodium 130, potassium 3.3 mmol/L. eGFR 44 (was 52)." }),
+      q("t:ct", "distractor", "Request a CT head", "Nothing calls for it.", { result: "Not requested: no head injury, blackout or new neurological signs." }),
+    ]),
+  ],
+  record: {
+    appointment: { time: "10:40", reason: "Falls and medication review" },
+    problems: ["Hypertension", "Moderate frailty"],
+    medicines: [{ name: "Ramipril 5 mg capsules", directions: "One daily" }, { name: "Amlodipine 5 mg tablets", directions: "One daily" }, { name: "Indapamide 2.5 mg tablets", directions: "One each morning" }],
+    medicinesNote: "Prescribed items only.",
+    results: [{ when: "Six months ago", text: "eGFR 52, sodium 134, potassium 3.8 mmol/L" }, { when: "Since then", text: "No blood tests on record" }],
+    letters: [],
+    observations: [{ when: "Three months ago", text: "Clinic BP 134/76 mmHg" }],
+  },
+  observations: { bp: { systolic: 132, diastolic: 74, heartRate: 64, recorded: "Reading taken by the healthcare assistant today: 132/74 mmHg, seated.", arm: "His upper arm measures 25 cm round.", positions: positions("his"), cuffs: cuffs("standard") }, body: { weightKg: 62, heightM: 1.68 } },
+  cues: [{ id: "wants", raisedBy: "t:symptoms", followUp: "t:wants", missed: "The patient said he would sooner take fewer tablets. You moved on without exploring it.", practise: "Ask what matters to him and his daughter, and agree the goals of treatment together." }],
+  plan: [
+    plan("three-months", "Review again in three months", "weak", "Too slow: he is dizzy now and has fallen twice."),
+    plan("reduce", "Reduce his treatment, starting with the indapamide", "right", "The diuretic is the likely cause of the drop and the low sodium and potassium."),
+    plan("add", "Add treatment to lower his seated reading", "unsafe", "His standing blood pressure is already low; more treatment risks another fall."),
+    plan("bloods", "Repeat U&Es in one to two weeks", "right", "Sodium, potassium and kidney function need rechecking after the change.", true),
+    plan("standing", "Recheck lying and standing blood pressure in one to two weeks", "right", "It shows whether the change has worked.", true),
+    plan("annual", "Leave his treatment until the annual review", "unsafe", "He would go on falling for months."),
+    plan("falls", "Refer for a falls assessment", "right", "Two falls in a month in a frail man need a full assessment."),
+    plan("stop-all", "Stop all three medicines today", "weak", "Stopping everything at once risks a rebound rise; reduce in steps and review."),
+  ],
+  safetyNet: [net.vague, plan("fall", "A fall, a blackout or a head injury: call 999 or 111", "right", "He is at risk of another fall."), net.sick, net.none, plan("worse", "Dizziness getting worse: contact us the same day", "right", "It would mean the change has not been enough.")],
+  rubric: { concerns: { full: ["t:wants"], partial: ["t:symptoms"] }, serious: { full: ["t:symptoms"], partial: ["t:standing"] }, history: ["t:meds", "t:fluids", "t:mobility"] },
+  learnMore: [NG136],
+};
+
+// ---------------------------------------------------------------- Case 12: True Resistance, CKD and Diabetes
+const K = "resistant-ckd-assessment";
+const STEP4 = "NICE NG136 · step 4 and resistant hypertension";
+const resistantCkd: ClinicVisit = {
+  pilot: pilotOf(
+    decision(K, ["adherence", "meds", "home"], [
+      opt("a", "True resistant hypertension: needs specialist input", "best", "Ambulatory monitoring confirms she is above target on three medicines at full dose, with adherence checked and nothing interfering. That is true resistance, and her kidney function and potassium make step 4 a specialist decision.", STEP4, "You confirm resistance and seek advice."),
+      opt("b", "Not resistant: clinic readings are unreliable", "unsafe", "Her ambulatory average of 154/90 on treatment confirms the clinic readings. Dismissing them leaves resistant hypertension untreated in someone with diabetes and kidney disease.", STEP4, "Resistant hypertension is left untreated."),
+      opt("c", "Probably resistant: check for a postural drop first", "acceptable", "Checking standing blood pressure is right before adding treatment, and hers shows no drop. The diagnosis itself is already confirmed.", STEP4, "A confirmed diagnosis is delayed."),
+      opt("d", "Poor adherence is the likely cause", "acceptable", "It is the first thing to check. Here she takes all three daily, and pharmacy records and a pill count agree, so adherence is not the explanation.", "NICE NG136 · supporting adherence", "The real problem is not addressed."),
+    ]),
+    [
+      { id: "adherence", why: "She takes all three every morning, so missed doses do not explain it." },
+      { id: "meds", why: "All three are at full dose, records and a pill count agree, and nothing she buys interferes." },
+      { id: "home", why: "A daytime ambulatory average of 154/90 on treatment confirms it is not a clinic effect." },
+    ],
+    "You correctly confirmed true resistant hypertension that needs specialist input.",
+    "You are right: you are taking everything properly, and your blood pressure is still too high. The monitor confirms it, so this is not you doing anything wrong. The usual next tablet is not safe for you because of your kidneys and your potassium, so I want specialist advice on the best fourth medicine. Meanwhile I’ll repeat your kidney tests, check you are on the treatments that protect your kidneys, and ask you to keep home readings.",
+  ),
+  stages: [
+    stage("ask", K, "Ask the patient", "She says she takes all three every day. What do you ask?", [
+      q("k:when", "distractor", "How long have you had high blood pressure?", "Background only.", { say: "Fifteen years or so." }),
+      q("k:worry", "useful", "That sounds frustrating. What worries you most?", "Useful. Her fear about her kidneys tells you what she needs explained.", { say: "That I’ll end up on dialysis like my sister. I’m doing everything I’m told.", after: "k:adherence" }),
+      q("k:adherence", "key", "Do you manage to take all three every day?", "This is the key question. She takes them reliably, so missed doses are not the cause.", { action: "adherence", say: "Every morning, all three. I never miss. I don’t know what more I can do." }),
+      q("k:breakfast", "distractor", "What did you have for breakfast?", "It does not explain a sustained ambulatory average.", { say: "Just toast." }),
+      q("k:symptoms", "useful", "Any headaches, chest pain, breathlessness, swelling or dizziness?", "Useful. No symptoms and no dizziness on standing.", { action: "symptoms", say: "No, none of those. No swollen ankles, and I’m not dizzy." }),
+      q("k:lifestyle", "useful", "Tell me about salt, exercise and smoking", "Useful. She has already made the changes she can.", { action: "lifestyle", say: "I’ve cut the salt down, I walk twenty minutes a day and I don’t smoke." }),
+    ]),
+    stage("medicines", K, "Check her medicines", "She is prescribed three blood pressure medicines. What do you check?", [
+      q("k:brand", "distractor", "Ask whether she wants a different brand", "Brand is not the question.", { say: "I don’t mind which make." }),
+      q("k:meds", "key", "Check the doses, the pharmacy record and anything she buys", "This is the key check. Full doses, verified adherence and nothing interfering are what make this true resistance.", { action: "meds", result: "Ramipril 10 mg, amlodipine 10 mg and indapamide 2.5 mg daily. Pharmacy records and a pill count agree. She buys no anti-inflammatory painkillers." }),
+      q("k:allergy", "useful", "Any allergies or reactions to medicines?", "Useful to record before a fourth medicine.", { action: "allergy", say: "None that I know of." }),
+      q("k:liquid", "distractor", "Ask whether she would prefer a liquid", "Not relevant to the choice.", { say: "Tablets are fine." }),
+      q("k:pathway", "useful", "Check the local pathway for resistant hypertension", "Useful. It tells you where to seek advice.", { action: "formulary", result: "Illustrative local pathway: confirmed resistant hypertension with CKD is referred for specialist advice. Check your own ICB pathway." }),
+    ]),
+    stage("readings", K, "Check her readings", "Clinic BP is 168/94. What do you look at?", [
+      q("k:repeat", "distractor", "Repeat the clinic reading until it settles", "Repeating until the number falls is not a valid measurement.", { result: "Third clinic reading: 166/92 mmHg." }),
+      q("k:abpm", "key", "Review her ambulatory monitoring result", "This is the key check. An ambulatory average above target on treatment confirms it is not a clinic effect.", { action: "home", result: "Daytime ambulatory average 154/90 mmHg on treatment." }),
+      q("k:legs", "distractor", "Measure blood pressure in her legs", "Not indicated here.", { result: "No leg cuff is available in the room today." }),
+      q("k:exam", "useful", "Check her standing blood pressure, pulse and ankles", "Useful. No postural drop, so adding treatment is safe from that point of view.", { action: "examination", result: "Standing 162/90 mmHg; no postural drop. No oedema. Pulse 74, regular." }),
+    ]),
+    stage("results", K, "Check results and history", "Before you close, what else do you need to see?", [
+      q("k:cxr", "distractor", "Request a chest X-ray", "Nothing calls for it.", { result: "Chest X-ray requested. There is no result today." }),
+      q("k:bloods", "key", "Check kidney function, potassium, urine and HbA1c", "This is the key check. An eGFR of 34 and potassium of 4.9 decide which fourth medicine is safe.", { action: "bloods", result: "eGFR 34, potassium 4.9, sodium 135 mmol/L. Urine ACR 45 mg/mmol. HbA1c 58." }),
+      q("k:echo", "distractor", "Request an echocardiogram", "Not indicated today.", { result: "Not requested: she has no symptoms or signs of heart failure." }),
+      q("k:history", "useful", "Review her other conditions and secondary causes", "Useful. Nothing suggests another secondary cause beyond her kidney disease.", { action: "history", result: "Type 2 diabetes for 12 years. CKD stage 3b with albuminuria. No snoring or daytime sleepiness. No liquorice." }),
+    ]),
+  ],
+  record: {
+    appointment: { time: "11:50", reason: "Blood pressure above target on three medicines" },
+    problems: ["Hypertension", "Type 2 diabetes", "CKD stage 3b"],
+    medicines: [{ name: "Ramipril 10 mg capsules", directions: "One daily" }, { name: "Amlodipine 10 mg tablets", directions: "One daily" }, { name: "Indapamide 2.5 mg tablets", directions: "One each morning" }],
+    medicinesNote: "Blood pressure medicines only are shown.",
+    results: [{ when: "Three months ago", text: "eGFR 36, urine ACR 42 mg/mmol" }],
+    letters: abpmLetter("154/90", "her"),
+    observations: [{ when: "Three months ago", text: "Clinic BP 164/92 mmHg" }],
+  },
+  observations: { bp: { systolic: 168, diastolic: 94, heartRate: 74, recorded: "Reading taken by the healthcare assistant today: 168/94 mmHg, seated.", arm: "Her upper arm measures 34 cm round.", positions: positions("her"), cuffs: cuffs("large") }, body: { weightKg: 82, heightM: 1.6 } },
+  cues: [{ id: "worry", raisedBy: "k:adherence", followUp: "k:worry", missed: "The patient said she does not know what more she can do. You moved on without exploring it.", practise: "Acknowledge her effort, ask what worries her, and explain that the next step is the treatment, not her." }],
+  plan: [
+    plan("three-months", "Recheck in three months", "weak", "Too slow: resistance is confirmed and her kidneys are at risk."),
+    plan("advice", "Seek specialist advice on a fourth medicine", "right", "With eGFR 34 and potassium 4.9, the choice at step 4 needs specialist input."),
+    plan("spiro", "Add spironolactone today", "unsafe", "Spironolactone is considered only when potassium is 4.5 or below; at 4.9 with eGFR 34 it risks dangerous hyperkalaemia."),
+    plan("bloods", "Repeat U&Es and urine ACR", "right", "Her kidney function and albuminuria need following closely.", true),
+    plan("protect", "Check she has been offered an SGLT2 inhibitor and a statin", "right", "Both protect the heart and kidneys in diabetes with CKD."),
+    plan("arb", "Add an angiotensin receptor blocker to the ramipril", "unsafe", "An ACE inhibitor and an ARB together risk hyperkalaemia and kidney injury."),
+    plan("home", "Keep home readings while advice is awaited", "right", "They show whether her blood pressure is changing while she waits.", true),
+    plan("salt", "Tell her to cut her salt further", "weak", "She has already cut it down; it will not close this gap."),
+  ],
+  safetyNet: [net.vague, net.redflags, net.sick, net.none, plan("clinic", "If you have not heard from the specialist in four weeks: contact us", "right", "It makes sure the request is not lost.")],
+  rubric: { concerns: { full: ["k:worry"], partial: ["k:adherence"] }, serious: { full: ["k:symptoms"], partial: ["k:exam"] }, history: ["k:meds", "k:allergy", "k:history"] },
+  learnMore: [NG136, { title: "Chronic kidney disease: assessment and management (NG203)", source: "NICE", url: "https://www.nice.org.uk/guidance/ng203" }],
+};
+
+// ---------------------------------------------------------------- Case 13: Ankle Swelling and Missed Doses
+const O = "amlodipine-oedema-assessment";
+const oedema: ClinicVisit = {
+  pilot: pilotOf(
+    decision(O, ["symptoms", "meds", "examination"], [
+      opt("a", "Amlodipine oedema causing missed doses", "best", "Swelling in both ankles began after the dose rose to 10 mg, with no breathlessness, raised neck veins or calf pain. It is a dose-related side effect, and it is why he misses doses.", TX, "You change the treatment so he can take it."),
+      opt("b", "Heart failure: start a loop diuretic", "unsafe", "His neck veins are not raised, his chest is clear and he is not breathless. A loop diuretic treats the wrong cause and adds harm.", TX, "A side effect is treated with another medicine."),
+      opt("c", "Unclear: needs an echocardiogram first", "acceptable", "An echocardiogram is reasonable if the picture is uncertain. Here the timing, the symmetry and the normal examination already give the answer.", TX, "The change he needs is delayed."),
+      opt("d", "Treatment failure: add a second medicine", "acceptable", "His readings are above target, but mainly because he misses doses. Adding a medicine without dealing with the swelling leaves the reason in place.", "NICE NG136 · supporting adherence", "He goes on missing doses."),
+    ]),
+    [
+      { id: "symptoms", why: "Both ankles, since the dose went up, with no breathlessness or calf pain, fits a side effect of amlodipine." },
+      { id: "meds", why: "The swelling began after amlodipine was increased from 5 mg to 10 mg." },
+      { id: "examination", why: "Symmetrical pitting oedema with normal neck veins, a clear chest and soft calves makes heart failure and DVT unlikely." },
+    ],
+    "You correctly linked the swelling to the amlodipine and the missed doses to the swelling.",
+    "Thank you for being straight with me about missing doses; that helps. The swelling is a known side effect of the higher dose of amlodipine. Your heart, kidneys and legs check out fine, so it is the tablet, not something more serious. Rather than add a water tablet, I’d like to change your treatment to something that will not do this, so you can take it every day. We will check your home readings in four weeks.",
+  ),
+  stages: [
+    stage("ask", O, "Ask the patient", "He says his ankles have swollen and he does not always take it. What do you ask?", [
+      q("o:when", "distractor", "When were you diagnosed?", "Background only.", { say: "Three years back." }),
+      q("o:missed", "useful", "How often do you miss it?", "Useful. Three missed doses a week explains the readings, and he wants an alternative.", { action: "adherence", say: "Three days a week, maybe. I’d take something that didn’t do this.", after: "o:swelling" }),
+      q("o:swelling", "key", "Tell me about the swelling", "This is the key question. Both ankles, since the dose increase, with no breathlessness or calf pain, fits amlodipine.", { action: "symptoms", say: "Both ankles, since the dose went up. Worse by evening. I’m not breathless and my calves don’t hurt. I skip it some days." }),
+      q("o:sleep", "distractor", "How are you sleeping?", "Not what decides today’s question.", { say: "Fine." }),
+      q("o:work", "useful", "What is your day like at work?", "Useful. Standing all day makes the swelling worse.", { action: "lifestyle", say: "I’m on my feet all day in the warehouse. I’m not that careful with salt." }),
+    ]),
+    stage("medicines", O, "Check his medicines", "He is prescribed amlodipine 10 mg. What do you check?", [
+      q("o:brand", "distractor", "Ask whether he wants a different brand", "A different brand of the same medicine will do the same.", { say: "Would that help? I doubt it." }),
+      q("o:meds", "key", "Check the dose, when it changed and anything he buys", "This is the key check. The swelling began after the dose was doubled.", { action: "meds", result: "Amlodipine increased from 5 mg to 10 mg two months ago. He buys no anti-inflammatory painkillers." }),
+      q("o:allergy", "useful", "Any allergies or reactions to medicines?", "Useful to record before changing his treatment.", { action: "allergy", say: "No allergies." }),
+      q("o:liquid", "distractor", "Ask whether he would prefer a liquid", "Not relevant to the choice.", { say: "Tablets are fine." }),
+      q("o:formulary", "useful", "Check the local formulary for alternatives", "Useful. Suitability for the patient comes first, then the formulary.", { action: "formulary", result: "Illustrative formulary: an ACE inhibitor, an ARB and indapamide are listed alternatives. Check your own ICB formulary." }),
+    ]),
+    stage("readings", O, "Examine him", "Clinic BP is 152/92. What do you check?", [
+      q("o:repeat", "distractor", "Repeat the clinic reading until it settles", "Repeating until the number falls is not a valid measurement.", { result: "Third clinic reading: 150/90 mmHg." }),
+      q("o:exam", "key", "Examine his legs, neck veins, chest and calves", "This is the key check. Symmetrical swelling with normal neck veins, a clear chest and soft calves makes heart failure and DVT unlikely.", { action: "examination", result: "Pitting oedema to mid-shin on both sides. Neck veins not raised. Chest clear. Calves soft. Standing 148/90 mmHg." }),
+      q("o:legs", "distractor", "Measure blood pressure in his legs", "Not indicated here.", { result: "No leg cuff is available in the room today." }),
+      q("o:home", "useful", "Review his home readings", "Useful. Above target, but taken while he misses doses.", { action: "home", result: "Home readings average 146/88 mmHg, with missed doses." }),
+    ]),
+    stage("results", O, "Check results and history", "Before you close, what else do you need to see?", [
+      q("o:cxr", "distractor", "Request a chest X-ray", "Nothing calls for it.", { result: "Chest X-ray requested. There is no result today." }),
+      q("o:bloods", "key", "Check kidney function, electrolytes and urine", "This is the key check. Normal results rule out a kidney cause and leave the alternatives open.", { action: "bloods", result: "eGFR 78, potassium 4.3, sodium 139 mmol/L. Urine ACR normal." }),
+      q("o:ddimer", "distractor", "Request a D-dimer", "Nothing suggests a DVT.", { result: "Not requested: both legs are affected and the calves are soft." }),
+      q("o:history", "useful", "Review his other conditions", "Useful. Nothing else explains the swelling.", { action: "history", result: "No heart failure, kidney disease or liver disease." }),
+    ]),
+  ],
+  record: {
+    appointment: { time: "12:20", reason: "Ankle swelling" },
+    problems: ["Hypertension"], medicines: [{ name: "Amlodipine 10 mg tablets", directions: "One daily" }], medicinesNote: "Prescribed items only.",
+    results: [{ when: "Six months ago", text: "eGFR 80, potassium 4.2 mmol/L" }],
+    letters: [],
+    observations: [{ when: "Two months ago", text: "Clinic BP 156/94 mmHg" }],
+  },
+  observations: { bp: { systolic: 152, diastolic: 92, heartRate: 72, recorded: "Reading taken by the healthcare assistant today: 152/92 mmHg, seated.", arm: "His upper arm measures 31 cm round.", positions: positions("his"), cuffs: cuffs("standard") }, body: { weightKg: 88, heightM: 1.78 } },
+  cues: [{ id: "missed", raisedBy: "o:swelling", followUp: "o:missed", missed: "The patient said he skips his tablet some days. You moved on without exploring it.", practise: "Thank him for saying so, ask how often and why, and agree a plan he can keep to." }],
+  plan: [
+    plan("reassure", "Reassure him that the swelling will settle", "weak", "Dose-related amlodipine oedema does not usually settle while the dose stays the same."),
+    plan("change", "Lower the amlodipine and add an ACE inhibitor or ARB, or switch", "right", "A lower dose with an ACE inhibitor or ARB, or a different class, controls his blood pressure without the swelling."),
+    plan("furosemide", "Add furosemide for the swelling", "unsafe", "A loop diuretic does not treat amlodipine oedema and adds risk."),
+    plan("review", "Review home blood pressure in four weeks", "right", "A change of treatment is reviewed at about four weeks.", true),
+    plan("agree", "Agree the new plan with him so he can take it every day", "right", "He has said he will take something he can tolerate."),
+    plan("regardless", "Tell him to take it every day regardless", "unsafe", "It ignores the side effect, and he will go on missing doses."),
+    plan("bloods", "Check U&Es after starting an ACE inhibitor or diuretic", "right", "Kidney function and electrolytes are checked after starting either.", true),
+    plan("echo", "Arrange an echocardiogram first", "weak", "Nothing on examination suggests heart failure, and it delays the change."),
+  ],
+  safetyNet: [net.vague, plan("urgent", "Breathless, or one leg swollen and painful: seek urgent help", "right", "These would suggest heart failure or a DVT instead of a side effect."), plan("settle", "Swelling not settling in four weeks: tell us", "right", "It should improve once the amlodipine is reduced."), net.none, plan("dizzy", "Dizzy or light-headed on the new tablet: contact us", "right", "It could mean his blood pressure is running too low.")],
+  rubric: { concerns: { full: ["o:missed"], partial: ["o:swelling"] }, serious: { full: ["o:exam"], partial: ["o:swelling"] }, history: ["o:meds", "o:allergy", "o:history"] },
+  learnMore: [NG136, BHF_HOME],
+};
+
+export const clinicVisits: Record<string, ClinicVisit> = { foundation, intermediate, advanced, "first-prescription": firstPrescription, "young-adult": youngAdult, "step-two": stepTwo, "ace-renal": aceRenal, "severe-bp": severeBp, "pregnancy-planning": pregnancyPlanning, frailty, "resistant-ckd": resistantCkd, "amlodipine-oedema": oedema };
