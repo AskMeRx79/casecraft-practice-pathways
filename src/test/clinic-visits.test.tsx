@@ -15,8 +15,8 @@ const words = (t: string) => t.trim().split(/\s+/).length;
 const ids = Object.keys(clinicVisits);
 
 describe("Clinic visits rolled out beyond case 4 (draft): content", () => {
-  it("batch 1 covers cases 1 to 3 and stays a draft for educators", () => {
-    expect(ids).toEqual(["foundation", "intermediate", "advanced"]);
+  it("covers cases 1 to 3 and 5 to 7 so far, and stays a draft for educators", () => {
+    expect(ids).toEqual(["foundation", "intermediate", "advanced", "first-prescription", "young-adult", "step-two"]);
     for (const id of ids) { expect(assessmentPilotFor(id, false), id).toBeUndefined(); expect(assessmentPilotFor(id, true), id).toBe(clinicVisits[id]!.pilot); }
   });
   it.each(ids)("%s: four stages, one key question each, not listed first, with distractors and a reply or result for everything", (id) => {
