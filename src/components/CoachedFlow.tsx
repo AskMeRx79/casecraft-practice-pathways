@@ -140,7 +140,7 @@ export function CoachedFlow({ c, record, image, stages, picks, onPick, voice, fi
             <ListenButton clipId={`case:${c.id}`} text={c.opening} label="Hear it again" />
           </div>
         </div>
-        <Button size="lg" onClick={() => go(silent ? 0 : firstOpen === -1 ? "decide" : firstOpen)}>Start the consultation<ArrowRight aria-hidden /></Button>
+        <div className="flex flex-wrap items-center gap-2">{record && <Button variant="ghost" onClick={() => go("record")}><ArrowLeft aria-hidden />Back to the record</Button>}<Button size="lg" onClick={() => go(silent ? 0 : firstOpen === -1 ? "decide" : firstOpen)}>Start the consultation<ArrowRight aria-hidden /></Button></div>
       </div>}
 
       {typeof step === "number" && (() => { const st = states[step]!; const next = step + 1 < stages.length ? stages[step + 1]! : undefined; return (
@@ -148,7 +148,7 @@ export function CoachedFlow({ c, record, image, stages, picks, onPick, voice, fi
           {silent && stages.length > 1 && <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label="Consultation parts">{stages.map((s, i) => <Button key={s.id} role="tab" size="sm" aria-selected={i === step} variant={i === step ? "default" : "outline"} onClick={() => go(i)}>Part {i + 1}</Button>)}</div>}
           <CoachedConsultation single silent={silent} onRepeat={onRepeat} voice={voice} c={c} stages={[stages[step]!]} picks={picks} onPick={onPick} />
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            {step > 0 && !silent && <Button variant="ghost" onClick={() => go(step - 1)}><ArrowLeft aria-hidden />{stages[step - 1]!.title}</Button>}
+            {step === 0 && !silent && <Button variant="ghost" onClick={() => go("arrive")}><ArrowLeft aria-hidden />Back</Button>}{step > 0 && !silent && <Button variant="ghost" onClick={() => go(step - 1)}><ArrowLeft aria-hidden />Back: {stages[step - 1]!.title}</Button>}
             {silent ? <>{next && <Button variant="outline" onClick={() => go(step + 1)}>Part {step + 2}<ArrowRight aria-hidden /></Button>}<Button size="lg" onClick={() => go("decide")}>Go to the decision<ArrowRight aria-hidden /></Button></> : st.complete ? <Button size="lg" onClick={() => go(next ? step + 1 : "decide")}>{next ? `Next: ${next.title}` : "Go to the decision"}<ArrowRight aria-hidden /></Button> : <span className="text-xs text-muted-foreground">Find the key question to move on.</span>}
           </div>
         </div>); })()}
