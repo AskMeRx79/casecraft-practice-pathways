@@ -5,6 +5,7 @@ import { hypertensionCases } from "@/lib/data";
 import { clinicVisits } from "@/lib/clinic-visits";
 import { assessmentPilotFor, bmi, pilotCase, reviewDialogue, rubricScores, consultationSummary } from "@/lib/assessment-pilot";
 import { scenarioFor } from "@/lib/prescribing";
+import { CLINIC_READING, clinicReadingItem } from "@/lib/assessment-pilot";
 import { topicCases } from "@/lib/case-list";
 const hypertensionCasesAll = topicCases.hypertension;
 import { CaseRunner } from "@/components/CaseRunner";
@@ -136,4 +137,11 @@ describe("Clinic visits rolled out beyond case 4 (draft): each case opens and ru
     fireEvent.click(screen.getByRole("button", { name: /Continue to the prescription/ }));
     expect(screen.getByRole("region", { name: "Simulated prescription pad" })).toBeVisible();
   }, 30000);
+  it("offers today's clinic reading as a finding; it earns reasoning credit in cases 1 and 8 only", () => {
+    const credit = (id: string) => reviewDialogue(id, clinicVisits[id]!.pilot, { decisionId: `${id}-assessment`, optionId: "a", asked: [], reasoning: [{ itemId: CLINIC_READING, bearing: "supports" }] } as never).reasoning;
+    expect(clinicReadingItem("foundation")!.label).toBe("Today’s clinic reading: 154/96 mmHg");
+    expect(credit("foundation")).toBe("shown");
+    expect(credit("severe-bp")).toBe("shown");
+    expect(credit("intermediate")).toBe("not-shown");
+  });
 });

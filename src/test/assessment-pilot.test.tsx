@@ -227,7 +227,7 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Resistant hypertension remains unconfirmed" }));
     // Only what was actually asked can be named as the finding
     const shaped = screen.getByRole("combobox", { name: "Finding that shaped your decision" });
-    expect(within(shaped).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choose from what you found", "Does high blood pressure run in your family?", "How often do you manage to take each tablet?", "How long have you had high blood pressure?", "Do you take anything you buy yourself, such as painkillers?", "Look at her home BP diary and how she measures", "Check kidney function, potassium and sodium"]);
+    expect(within(shaped).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choose from what you found", "Today’s clinic reading: 166/92 mmHg", "Does high blood pressure run in your family?", "How often do you manage to take each tablet?", "How long have you had high blood pressure?", "Do you take anything you buy yourself, such as painkillers?", "Look at her home BP diary and how she measures", "Check kidney function, potassium and sodium"]);
     fireEvent.change(shaped, { target: { value: "med:otc" } });
     expect(r.container.querySelector("[data-shaped-answer]")!.textContent).toMatch(/Only ibuprofen, for my knee/);
     // The plan and the safety-net advice are chosen by tapping; nothing has to be typed

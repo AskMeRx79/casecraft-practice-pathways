@@ -106,7 +106,7 @@ const foundation: ClinicVisit = {
     observations: [{ when: "Two weeks ago", text: "Clinic BP 154/96 mmHg" }],
   },
   observations: {
-    bp: { systolic: 154, diastolic: 96, heartRate: 74, recorded: "Reading taken by the healthcare assistant today: 154/96 mmHg, seated.", arm: "Her upper arm measures 29 cm round.", positions: positions("her"), cuffs: cuffs("standard") },
+    bp: { systolic: 154, diastolic: 96, heartRate: 74, shapesDecision: true, recorded: "Reading taken by the healthcare assistant today: 154/96 mmHg, seated.", arm: "Her upper arm measures 29 cm round.", positions: positions("her"), cuffs: cuffs("standard") },
     body: { weightKg: 74, heightM: 1.65 },
   },
   cues: [{ id: "worry", raisedBy: "f:symptoms", followUp: "f:worry", missed: "The patient said she was worried about being on tablets for life. You moved on without exploring it.", practise: "Ask what worries her about tablets and what she would want to try first." }],
@@ -647,7 +647,7 @@ const severeBp: ClinicVisit = {
     letters: doc("check", "NHS Health Check result", "D. Sample, Practice Nurse", "Health Check clinic", PRACTICE, "Today", ["No long-term conditions recorded"], ["Seated, correct cuff; reading repeated after five minutes"], ["First reading 188/126 mmHg", "Second reading 186/124 mmHg"], ["Passed to the duty prescriber for same-day assessment."]),
     observations: [{ when: "Today", text: "Nurse reading 186/124 mmHg" }],
   },
-  observations: { bp: { systolic: 186, diastolic: 124, heartRate: 78, recorded: "Reading taken by the nurse today: 186/124 mmHg, seated.", arm: "Her upper arm measures 31 cm round.", positions: positions("her"), cuffs: cuffs("standard") }, body: { weightKg: 76, heightM: 1.64 } },
+  observations: { bp: { systolic: 186, diastolic: 124, heartRate: 78, shapesDecision: true, recorded: "Reading taken by the nurse today: 186/124 mmHg, seated.", arm: "Her upper arm measures 31 cm round.", positions: positions("her"), cuffs: cuffs("standard") }, body: { weightKg: 76, heightM: 1.64 } },
   cues: [{ id: "danger", raisedBy: "v:symptoms", followUp: "v:danger", missed: "The patient asked whether it is dangerous. You moved on without exploring her worry.", practise: "Ask what worries her and tell her plainly what the risk is and what would change it." }],
   plan: [
     plan("month", "Routine review in a month", "weak", "Too slow for a reading of 180/120 or more."),
