@@ -73,6 +73,8 @@ describe("Clinic visits rolled out beyond case 4 (draft): content", () => {
   });
   it.each(ids)("%s: the record is fictional and consistent with the case", (id) => {
     const v = clinicVisits[id]!, c = pilotCase(hypertensionCases.find((x) => x.id === id)!, v.pilot);
+    expect(v.record.letters.length).toBeGreaterThan(0);
+    expect(v.learnMore.length).toBe(2);
     for (const l of v.record.letters) { expect(`${l.address.join(" ")} ${l.to}`).toMatch(/fictional.*fictional/); expect(l.recommendations.length).toBeGreaterThan(0); }
     const clinic = c.initialFacts.find((f) => /BP/.test(f.label))!.value;
     // In case 8 he is dehydrated today, so today’s reading is lower than the one that prompted the visit

@@ -38,6 +38,12 @@ const pilotOf = (d: Decision, essential: { id: string; why: string }[], correctL
 const stage = (id: string, decisionId: string, title: string, intro: string, bank: CoachItem[]): CoachStage => ({ id, decisionId, title, intro, bank });
 
 // ---------------------------------------------------------------- Case 1: Newly Raised Blood Pressure
+/** A one-page document for the record, from the practice or a named service. All fictional. */
+const PRACTICE = ["Riverside Medical Practice (fictional)", "2 Example Street, Northfield NF1 0AB"];
+const PHARMACY = ["Northfield Pharmacy (fictional)", "5 Example Parade, Northfield NF1 0AC"];
+const HOSPITAL = ["Northfield General Hospital (fictional)", "1 Example Road, Northfield NF1 0AA"];
+const doc = (id: string, title: string, from: string, department: string, address: string[], date: string, diagnoses: string[], examination: string[], results: string[], recommendations: string[]): PatientRecord["letters"] =>
+  [{ id, title, from, department, address, date, to: "The GP, Riverside Medical Practice (fictional)", diagnoses, examination, results, recommendations }];
 const F = "foundation-assessment";
 const foundation: ClinicVisit = {
   pilot: pilotOf(
@@ -175,7 +181,7 @@ const intermediate: ClinicVisit = {
     medicines: [{ name: "Ramipril 2.5 mg capsules", directions: "One daily" }],
     medicinesNote: "Prescribed items only.",
     results: [{ when: "Twelve months ago", text: "eGFR 79, potassium 4.3 mmol/L" }],
-    letters: [],
+    letters: doc("pharmacy", "Pharmacy blood pressure check", "C. Sample, Pharmacist", "Blood pressure check service", PHARMACY, "Three weeks ago", ["Hypertension, on treatment"], ["Seated reading taken in the consultation room after five minutes’ rest"], ["Pharmacy reading 154/92 mmHg"], ["Asked to take home readings for a week and bring them to his review."]),
     observations: [{ when: "Six months ago", text: "Clinic BP 150/92 mmHg" }],
   },
   observations: {
@@ -253,7 +259,7 @@ const advanced: ClinicVisit = {
     medicines: [{ name: "Ramipril 5 mg capsules", directions: "One daily" }, { name: "Amlodipine 5 mg tablets", directions: "One daily" }, { name: "Indapamide 2.5 mg tablets", directions: "One each morning" }],
     medicinesNote: "Prescribed items only.",
     results: [{ when: "Four months ago", text: "eGFR 58, sodium 136, potassium 4.0 mmol/L" }, { when: "Since then", text: "No blood tests on record" }],
-    letters: [],
+    letters: doc("review", "Annual review summary", "D. Sample, Practice Nurse", "Long-term conditions clinic", PRACTICE, "Four months ago", ["Hypertension, on three medicines"], ["Seated blood pressure only; standing blood pressure not recorded"], ["Seated 148/82 mmHg", "Blood tests taken at this visit"], ["Routine review with the prescriber in four months."]),
     observations: [{ when: "Four months ago", text: "Seated BP 148/82 mmHg" }],
   },
   observations: {
@@ -279,7 +285,7 @@ const advanced: ClinicVisit = {
     plan("worse", "Dizziness getting worse: contact us the same day", "right", "It would mean the change has not been enough."),
   ],
   rubric: { concerns: { full: ["a:fluids"], partial: ["a:falls"] }, serious: { full: ["a:falls"], partial: ["a:symptoms"] }, history: ["a:meds", "a:fluids", "a:symptoms"] },
-  learnMore: [NG136],
+  learnMore: [NG136, { title: "Low blood pressure (hypotension)", source: "NHS", url: "https://www.nhs.uk/conditions/low-blood-pressure-hypotension/" }],
 };
 
 
@@ -495,7 +501,7 @@ const stepTwo: ClinicVisit = {
     appointment: { time: "15:30", reason: "Blood pressure review" },
     problems: ["Hypertension"], medicines: [{ name: "Ramipril 5 mg capsules", directions: "One daily" }], medicinesNote: "Prescribed items only.",
     results: [{ when: "Six months ago", text: "eGFR 78, potassium 4.3 mmol/L (before ramipril)" }],
-    letters: [],
+    letters: doc("nms", "New Medicine Service summary", "C. Sample, Pharmacist", "New Medicine Service", PHARMACY, "Five months ago", ["Hypertension: ramipril started"], ["Follow-up call four weeks after the first supply"], ["No cough or dizziness reported at that time"], ["Advised to keep home readings and attend his practice review."]),
     observations: [{ when: "Six months ago", text: "Clinic BP 162/98 mmHg" }],
   },
   observations: { bp: { systolic: 158, diastolic: 96, heartRate: 68, recorded: "Reading taken by the healthcare assistant today: 158/96 mmHg, seated.", arm: "His upper arm measures 30 cm round.", positions: positions("his"), cuffs: cuffs("standard") }, body: { weightKg: 86, heightM: 1.75 } },
@@ -567,7 +573,7 @@ const aceRenal: ClinicVisit = {
     appointment: { time: "16:00", reason: "Abnormal kidney result" },
     problems: ["Hypertension", "Osteoarthritis of the knees"], medicines: [{ name: "Ramipril 2.5 mg capsules", directions: "One daily (started two weeks ago)" }], medicinesNote: "Prescribed items only.",
     results: [{ when: "Two weeks ago", text: "Creatinine 100 µmol/L, eGFR 60 (before ramipril)" }, { when: "Yesterday", text: "Repeat U&Es reported: see the consultation" }],
-    letters: [],
+    letters: doc("physio", "Physiotherapy discharge summary", "E. Sample, Physiotherapist", "Musculoskeletal Physiotherapy", HOSPITAL, "Three months ago", ["Osteoarthritis of both knees"], ["Reduced knee flexion; walking unaided"], ["Completed a six-week exercise programme"], ["Continue home exercises.", "Pain relief to be discussed with the pharmacist or GP."]),
     observations: [{ when: "Last week", text: "Clinic BP 142/86 mmHg" }],
   },
   observations: { bp: { systolic: 118, diastolic: 70, heartRate: 96, recorded: "Reading taken by the healthcare assistant today: 118/70 mmHg, lying.", arm: "His upper arm measures 28 cm round.", positions: positions("his"), cuffs: cuffs("standard") }, body: { weightKg: 80, heightM: 1.72 } },
@@ -638,7 +644,7 @@ const severeBp: ClinicVisit = {
     appointment: { time: "08:50", reason: "Very high reading at a routine check" },
     problems: ["No long-term conditions recorded"], medicines: [], medicinesNote: "No repeat medicines.",
     results: [{ when: "Last three years", text: "No blood tests on record" }],
-    letters: [],
+    letters: doc("check", "NHS Health Check result", "D. Sample, Practice Nurse", "Health Check clinic", PRACTICE, "Today", ["No long-term conditions recorded"], ["Seated, correct cuff; reading repeated after five minutes"], ["First reading 188/126 mmHg", "Second reading 186/124 mmHg"], ["Passed to the duty prescriber for same-day assessment."]),
     observations: [{ when: "Today", text: "Nurse reading 186/124 mmHg" }],
   },
   observations: { bp: { systolic: 186, diastolic: 124, heartRate: 78, recorded: "Reading taken by the nurse today: 186/124 mmHg, seated.", arm: "Her upper arm measures 31 cm round.", positions: positions("her"), cuffs: cuffs("standard") }, body: { weightKg: 76, heightM: 1.64 } },
@@ -655,7 +661,7 @@ const severeBp: ClinicVisit = {
   ],
   safetyNet: [net.vague, plan("999", "Chest pain, breathlessness or confusion: call 999", "right", "These would make it an emergency."), plan("vision", "Severe headache or loss of vision: come back the same day", "right", "These need same-day assessment."), net.none, plan("attend", "If you cannot attend the repeat within seven days: tell us", "right", "The repeat is what keeps this safe.")],
   rubric: { concerns: { full: ["v:danger"], partial: ["v:symptoms"] }, serious: { full: ["v:symptoms"], partial: ["v:exam", "v:phaeo"] }, history: ["v:meds", "v:allergy", "v:phaeo"] },
-  learnMore: [NG136],
+  learnMore: [NG136, BHF_HOME],
 };
 
 // ---------------------------------------------------------------- Case 10: Planning Pregnancy on Ramipril
@@ -713,7 +719,7 @@ const pregnancyPlanning: ClinicVisit = {
     medicines: [{ name: "Ramipril 5 mg capsules", directions: "One daily" }, { name: "Beclometasone 100 microgram inhaler", directions: "Two puffs twice daily" }, { name: "Salbutamol 100 microgram inhaler", directions: "When required" }],
     medicinesNote: "Prescribed items only.",
     results: [{ when: "Three months ago", text: "eGFR 92, potassium 4.2 mmol/L" }],
-    letters: [],
+    letters: doc("asthma", "Asthma review summary", "D. Sample, Practice Nurse", "Respiratory clinic", PRACTICE, "Three months ago", ["Asthma", "Hypertension, on ramipril"], ["Inhaler technique checked"], ["No flare-ups needing steroid tablets in the last year"], ["Continue the preventer inhaler.", "Review in 12 months."]),
     observations: [{ when: "Three months ago", text: "Clinic BP 136/82 mmHg" }],
   },
   observations: { bp: { systolic: 138, diastolic: 84, heartRate: 70, recorded: "Reading taken by the healthcare assistant today: 138/84 mmHg, seated.", arm: "Her upper arm measures 29 cm round.", positions: positions("her"), cuffs: cuffs("standard") }, body: { weightKg: 70, heightM: 1.64 } },
@@ -787,7 +793,7 @@ const frailty: ClinicVisit = {
     medicines: [{ name: "Ramipril 5 mg capsules", directions: "One daily" }, { name: "Amlodipine 5 mg tablets", directions: "One daily" }, { name: "Indapamide 2.5 mg tablets", directions: "One each morning" }],
     medicinesNote: "Prescribed items only.",
     results: [{ when: "Six months ago", text: "eGFR 52, sodium 134, potassium 3.8 mmol/L" }, { when: "Since then", text: "No blood tests on record" }],
-    letters: [],
+    letters: doc("frailty", "Frailty review summary", "D. Sample, Practice Nurse", "Long-term conditions clinic", PRACTICE, "Six months ago", ["Moderate frailty", "Hypertension, on three medicines"], ["Seated blood pressure only; standing blood pressure not recorded", "Lives with his daughter"], ["Blood tests taken at this visit"], ["Routine review with the prescriber."]),
     observations: [{ when: "Three months ago", text: "Clinic BP 134/76 mmHg" }],
   },
   observations: { bp: { systolic: 132, diastolic: 74, heartRate: 64, recorded: "Reading taken by the healthcare assistant today: 132/74 mmHg, seated.", arm: "His upper arm measures 25 cm round.", positions: positions("his"), cuffs: cuffs("standard") }, body: { weightKg: 62, heightM: 1.68 } },
@@ -804,7 +810,7 @@ const frailty: ClinicVisit = {
   ],
   safetyNet: [net.vague, plan("fall", "A fall, a blackout or a head injury: call 999 or 111", "right", "He is at risk of another fall."), net.sick, net.none, plan("worse", "Dizziness getting worse: contact us the same day", "right", "It would mean the change has not been enough.")],
   rubric: { concerns: { full: ["t:wants"], partial: ["t:symptoms"] }, serious: { full: ["t:symptoms"], partial: ["t:standing"] }, history: ["t:meds", "t:fluids", "t:mobility"] },
-  learnMore: [NG136],
+  learnMore: [NG136, { title: "Multimorbidity: clinical assessment and management (NG56)", source: "NICE", url: "https://www.nice.org.uk/guidance/ng56" }],
 };
 
 // ---------------------------------------------------------------- Case 12: True Resistance, CKD and Diabetes
@@ -931,7 +937,7 @@ const oedema: ClinicVisit = {
     appointment: { time: "12:20", reason: "Ankle swelling" },
     problems: ["Hypertension"], medicines: [{ name: "Amlodipine 10 mg tablets", directions: "One daily" }], medicinesNote: "Prescribed items only.",
     results: [{ when: "Six months ago", text: "eGFR 80, potassium 4.2 mmol/L" }],
-    letters: [],
+    letters: doc("change", "Medication change summary", "F. Sample, Clinical Pharmacist", "Hypertension clinic", PRACTICE, "Two months ago", ["Hypertension above target"], ["Clinic blood pressure 156/94 mmHg"], ["Amlodipine increased from 5 mg to 10 mg daily"], ["Review blood pressure in two months."]),
     observations: [{ when: "Two months ago", text: "Clinic BP 156/94 mmHg" }],
   },
   observations: { bp: { systolic: 152, diastolic: 92, heartRate: 72, recorded: "Reading taken by the healthcare assistant today: 152/92 mmHg, seated.", arm: "His upper arm measures 31 cm round.", positions: positions("his"), cuffs: cuffs("standard") }, body: { weightKg: 88, heightM: 1.78 } },
@@ -1006,7 +1012,7 @@ const albuminuricCkd: ClinicVisit = {
     medicines: [{ name: "Amlodipine 5 mg tablets", directions: "One daily" }, { name: "Metformin 500 mg tablets", directions: "One twice daily" }],
     medicinesNote: "Prescribed items only.",
     results: [{ when: "Three months ago", text: "eGFR 50, urine ACR 78 mg/mmol" }],
-    letters: [],
+    letters: doc("diabetes", "Diabetes annual review summary", "D. Sample, Practice Nurse", "Diabetes clinic", PRACTICE, "Three months ago", ["Type 2 diabetes", "CKD stage 3a", "Hypertension"], ["Clinic blood pressure 150/90 mmHg", "Foot check normal"], ["eGFR 50", "Urine ACR 78 mg/mmol"], ["Repeat the urine ACR.", "Blood pressure review with the prescriber."]),
     observations: [{ when: "Three months ago", text: "Clinic BP 150/90 mmHg" }],
   },
   observations: { bp: { systolic: 154, diastolic: 92, heartRate: 76, recorded: "Reading taken by the healthcare assistant today: 154/92 mmHg, seated.", arm: "His upper arm measures 33 cm round.", positions: positions("his"), cuffs: cuffs("large") }, body: { weightKg: 92, heightM: 1.74 } },
@@ -1081,7 +1087,7 @@ const supplyShortage: ClinicVisit = {
     appointment: { time: "09:10", reason: "Medicine out of stock" },
     problems: ["Hypertension"], medicines: [{ name: "Indapamide 1.5 mg modified-release tablets", directions: "One each morning" }], medicinesNote: "Prescribed items only.",
     results: [{ when: "Two months ago", text: "eGFR 70, potassium 4.1, sodium 138 mmol/L" }],
-    letters: [],
+    letters: doc("supply", "Pharmacy supply message", "C. Sample, Pharmacist", "Dispensary", PHARMACY, "Yesterday", ["Hypertension, on indapamide 1.5 mg modified-release"], ["Repeat prescription presented; item could not be supplied"], ["He has three tablets left"], ["Please review and advise on his prescription."]),
     observations: [{ when: "Two months ago", text: "Clinic BP 134/80 mmHg" }],
   },
   observations: { bp: { systolic: 136, diastolic: 82, heartRate: 68, recorded: "Reading taken by the healthcare assistant today: 136/82 mmHg, seated.", arm: "His upper arm measures 30 cm round.", positions: positions("his"), cuffs: cuffs("standard") }, body: { weightKg: 80, heightM: 1.76 } },
@@ -1180,7 +1186,7 @@ const pregnancy26: ClinicVisit = {
   ],
   safetyNet: [net.vague, plan("fit", "A fit, or she becomes drowsy: call 999 at once", "right", "These would mean eclampsia."), plan("bleed", "Bleeding or severe tummy pain: tell us at once", "right", "These could mean placental abruption."), net.none, plan("wait", "Do not drive or go home; wait here with us", "right", "She needs to be watched until the ambulance arrives.")],
   rubric: { concerns: { full: ["e:fear"], partial: ["e:movements"] }, serious: { full: ["e:symptoms"], partial: ["e:exam", "e:movements"] }, history: ["e:meds", "e:allergy", "e:history"] },
-  learnMore: [{ title: "Hypertension in pregnancy: diagnosis and management (NG133)", source: "NICE", url: "https://www.nice.org.uk/guidance/ng133" }],
+  learnMore: [{ title: "Hypertension in pregnancy: diagnosis and management (NG133)", source: "NICE", url: "https://www.nice.org.uk/guidance/ng133" }, { title: "Pre-eclampsia", source: "NHS", url: "https://www.nhs.uk/conditions/pre-eclampsia/" }],
 };
 
 
