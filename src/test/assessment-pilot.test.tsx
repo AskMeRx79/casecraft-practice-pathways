@@ -51,7 +51,7 @@ describe("Guided / Assessment pilot on case 4: content and pass rule", () => {
     expect(d.options.map((o) => o.text)).toEqual(["Resistant hypertension remains unconfirmed", "Confirmed resistant hypertension", "White-coat effect", "Suspected secondary hypertension"]);
     expect(d.options.filter((o) => o.quality === "best")).toHaveLength(1);
     for (const o of d.options) { expect(o.source).toBeTruthy(); expect(words(o.feedback), o.id).toBeLessThanOrEqual(50); expect(o.text).not.toMatch(/[:;]|because|not yet|\b(refer|stop|add|increase|arrange)\b/i); }
-    expect(pilot.reflectionPrompt).toBe("Which finding shaped your decision, and why?");
+    expect(pilot.reflectionPrompt).toBe("Which finding shaped your decision?");
     expect(pilot.explainPrompt).toBe("What would you do next?");
   });
   it("defines essential findings per decision, each a real request with a reason", () => {
@@ -230,8 +230,13 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     expect(within(shaped).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choose from what you found", "Does high blood pressure run in your family?", "How often do you manage to take each tablet?", "How long have you had high blood pressure?", "Do you take anything you buy yourself, such as painkillers?", "Look at her home BP diary and how she measures", "Check kidney function, potassium and sodium"]);
     fireEvent.change(shaped, { target: { value: "med:otc" } });
     expect(r.container.querySelector("[data-shaped-answer]")!.textContent).toMatch(/Only ibuprofen, for my knee/);
-    fireEvent.change(screen.getByLabelText("Your reasoning"), { target: { value: "The ibuprofen could be raising her blood pressure." } });
-    fireEvent.change(screen.getByLabelText("What you would do next"), { target: { value: "Swap the ibuprofen, sort the side effects, repeat bloods this week." } });
+    // The plan and the safety-net advice are chosen by tapping; nothing has to be typed
+    expect(screen.queryByLabelText("Your reasoning")).toBeNull();
+    const plan = screen.getByRole("group", { name: "What would you do next?" });
+    expect(within(plan).getAllByRole("checkbox")).toHaveLength(8);
+    for (const name of ["Swap the ibuprofen for a safer painkiller", "Repeat kidney bloods (U&Es) this week", "Deal with the side effects behind her missed doses"]) fireEvent.click(within(plan).getByRole("checkbox", { name }));
+    fireEvent.click(within(screen.getByRole("group", { name: "What do you tell her to look out for?" })).getByRole("checkbox", { name: "Come back if anything changes" }));
+    expect(screen.getByLabelText("Note for your supervisor")).not.toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Submit decision" }));
     // Straight to a short debrief: the decision, the consultation, and what to practise
     const debrief = screen.getByRole("region", { name: "Assessment debrief" });
@@ -245,16 +250,18 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     // The consultation score from the practice form: one line per criterion, 0 to 2
     const rubric = debrief.querySelector("[data-rubric]") as HTMLElement;
     const got = Object.fromEntries([...rubric.querySelectorAll("[data-rubric-row]")].map((x) => [x.getAttribute("data-rubric-row"), Number(x.getAttribute("data-rubric-score"))]));
-    expect(got).toEqual({ concerns: 0, serious: 0, history: 1, documentation: 1, monitoring: 1, management: 2, "safety-netting": 0 });
-    expect(rubric.querySelector("[data-rubric-total]")!.textContent).toBe("5 / 14");
-    expect(within(rubric).getByText("Your plan gives no advice on when to come back.")).toBeVisible();
+    expect(got).toEqual({ concerns: 0, serious: 0, history: 1, documentation: 2, monitoring: 1, management: 2, "safety-netting": 1 });
+    expect(rubric.querySelector("[data-rubric-total]")!.textContent).toBe("7 / 14");
+    expect(within(rubric).getByText("Your safety-netting is thin or not specific.")).toBeVisible();
     // The detail is one tap away
     const evidence = debrief.querySelector("[data-review-evidence]") as HTMLElement;
     expect(within(evidence).getByText(/Clinical reasoning shown/)).not.toBeVisible();
     fireEvent.click(within(evidence).getByText("Review evidence"));
     expect(within(evidence).getByText(/Clinical reasoning shown/)).toBeVisible();
-    expect(evidence.textContent).toMatch(/Your reason: The ibuprofen could be raising her blood pressure\./);
-    expect(evidence.textContent).toMatch(/Your plan: Swap the ibuprofen/);
+    const picked = evidence.querySelector("[data-picked='Your plan']") as HTMLElement;
+    expect(picked.textContent).toMatch(/Swap the ibuprofen for a safer painkiller\. The ibuprofen raises blood pressure/);
+    expect(picked.textContent).toMatch(/Also worth doing: arrange a week of structured home readings\./);
+    expect(evidence.querySelector("[data-picked='Your safety-net advice']")!.textContent).toMatch(/Come back if anything changes\. Not specific/);
     expect(debrief.querySelector("[data-coach-summary]")!.textContent).toBe("You found 4 of 4 key questions in 6 picks, 2 of them unhelpful.");
     // Replaying and following up the ankle swelling makes the consultation complete
     fireEvent.click(within(screen.getByRole("list", { name: "Case steps" })).getByRole("button", { name: "Finish" }));

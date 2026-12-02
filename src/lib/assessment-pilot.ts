@@ -43,7 +43,7 @@ const complex: AssessmentPilot = {
       { id: "home", why: "Her home readings range from 126/76 to 174/98 with gaps, so her true blood pressure is not yet known." },
     ],
   },
-  reflectionPrompt: "Which finding shaped your decision, and why?",
+  reflectionPrompt: "Which finding shaped your decision?",
   nouns: { "c4-evidence": "BP decision" },
   explainPrompt: "What would you do next?",
   correctLine: "You correctly kept resistant hypertension unconfirmed.",
@@ -352,24 +352,44 @@ export function consultationSummary(caseId: string, review: DialogueReview, aske
   return { complete: gaps.length === 0, gaps, practise };
 }
 
+// ---- Closing the consultation by choosing, not typing (DRAFT — pending clinical review) ----
+export interface CloseOption { id: string; text: string; quality: "right" | "unsafe" | "weak"; monitoring?: boolean; why: string }
+export const closePlan: Record<string, CloseOption[]> = {
+  complex: [
+    { id: "recheck", text: "Recheck her blood pressure in three months", quality: "weak", why: "Too slow: her kidney function has fallen and a reversible cause is in play." },
+    { id: "nsaid", text: "Swap the ibuprofen for a safer painkiller", quality: "right", why: "The ibuprofen raises blood pressure and, with an ACE inhibitor and diuretic, is harming her kidneys." },
+    { id: "spiro", text: "Add spironolactone as a fourth medicine", quality: "unsafe", why: "With potassium 5.2 and eGFR 38, spironolactone risks dangerous hyperkalaemia." },
+    { id: "bloods", text: "Repeat kidney bloods (U&Es) this week", quality: "right", monitoring: true, why: "eGFR has fallen from 49 to 38 with potassium 5.2, so it needs rechecking within days." },
+    { id: "sideeffects", text: "Deal with the side effects behind her missed doses", quality: "right", why: "Ankle swelling and night-time trips to the toilet are why she misses doses." },
+    { id: "indapamide", text: "Increase the indapamide", quality: "unsafe", why: "She already skips it, and her sodium is 133 with a falling eGFR." },
+    { id: "home", text: "Arrange a week of structured home readings", quality: "right", monitoring: true, why: "Her true blood pressure is not known until she measures properly while taking her tablets." },
+    { id: "refer", text: "Refer to the hypertension clinic and change nothing meanwhile", quality: "weak", why: "Referral may be reasonable, but the ibuprofen and falling eGFR cannot wait for a clinic appointment." },
+  ],
+};
+export const closeSafetyNet: Record<string, CloseOption[]> = {
+  complex: [
+    { id: "vague", text: "Come back if anything changes", quality: "weak", why: "Not specific: she does not know what to look for or what to do." },
+    { id: "dizzy", text: "Dizzy, faint or a fall: contact us the same day", quality: "right", why: "Her blood pressure drops on standing and her treatment is changing." },
+    { id: "sick", text: "Vomiting, diarrhoea or not drinking: call us before taking your tablets", quality: "right", why: "Dehydration on an ACE inhibitor and diuretic with falling kidney function risks acute kidney injury." },
+    { id: "none", text: "No advice needed today", quality: "unsafe", why: "Her kidney function is falling and her treatment is changing; she needs to know when to seek help." },
+    { id: "chest", text: "Chest pain or breathlessness: call 999", quality: "right", why: "She has had a heart attack before." },
+  ],
+};
+
 // ---- Consultation rubric (DRAFT — pending clinical review) ----
 // The relevant parts of the practice's consultation assessment form (criteria scored 0, 1 or 2), applied to
 // what the simulation can observe: the questions asked, the decision, and the words the learner wrote.
-// Written answers are checked for length or key words only; a supervisor judges their quality.
+// Everything is scored from choices the learner made; nothing depends on typed text.
 export type RubricScore = 0 | 1 | 2;
-export interface RubricRow { id: string; criterion: string; score: RubricScore; note: string; basis: "questions" | "decision" | "writing" }
+export interface RubricRow { id: string; criterion: string; score: RubricScore; note: string; basis: "questions" | "decision" | "choices" }
 /** Criteria on the form that the simulation cannot observe, so they are not scored here. */
 export const rubricNotAssessed = ["Information is accurate", "Moves the medication review date forward", "Tidies the medication screen", "Uses the clinical system templates"];
-const mentions = (text: string, patterns: RegExp[]) => patterns.filter((p) => p.test(text)).length;
-const words = (t: string) => t.trim().split(/\s+/).filter(Boolean).length;
-interface RubricConfig { concerns: { full: string[]; partial: string[] }; serious: { full: string[]; partial: string[] }; history: string[]; monitoring: RegExp[]; safetyNet: { symptom: RegExp; action: RegExp } }
+interface RubricConfig { concerns: { full: string[]; partial: string[] }; serious: { full: string[]; partial: string[] }; history: string[] }
 const rubricConfig: Record<string, RubricConfig> = {
   complex: {
     concerns: { full: ["res:lifestyle"], partial: ["ask:fourth", "ask:ankles"] },
     serious: { full: ["ask:symptoms"], partial: ["ask:ankles", "obs:standing"] },
     history: ["ask:adherence", "med:otc", "med:reconcile"],
-    monitoring: [/u\s*(&|and)\s*es?|bloods?|blood test|kidney|renal|egfr|potassium/i, /home (bp|blood pressure|reading)|at home|diary|abpm|hbpm/i],
-    safetyNet: { symptom: /dizz|faint|chest pain|breathless|headache|swelling|vomit|unwell|worse/i, action: /come back|call|contact|ring|999|111|urgent|see (me|us|a)|let (me|us) know|straight away/i },
   },
 };
 /** Scores the consultation against the form. Returns undefined for a case without a configuration. */
@@ -379,20 +399,23 @@ export function rubricScores(caseId: string, pilot: AssessmentPilot, record: Cas
   const asked = record.asked ?? [];
   const any = (ids: string[]) => ids.some((id) => asked.includes(id));
   const quality = pilot.decisions.find((d) => d.id === record.decisionId)?.options.find((o) => o.id === record.optionId)?.quality;
-  const plan = record.plan ?? "", reason = record.reflection ?? "";
   const hist = cfg.history.filter((id) => asked.includes(id)).length;
-  const mon = mentions(plan, cfg.monitoring);
-  const net = (cfg.safetyNet.symptom.test(plan) ? 1 : 0) + (cfg.safetyNet.action.test(plan) ? 1 : 0);
-  const doc = (words(reason) >= 6 ? 1 : 0) + (words(plan) >= 12 ? 1 : 0);
+  const planPicks = (closePlan[caseId] ?? []).filter((o) => (record.planPicks ?? []).includes(o.id));
+  const netPicks = (closeSafetyNet[caseId] ?? []).filter((o) => (record.netPicks ?? []).includes(o.id));
+  const count = (list: CloseOption[], q: CloseOption["quality"]) => list.filter((o) => o.quality === q).length;
+  const mon = planPicks.filter((o) => o.monitoring).length;
+  const net = count(netPicks, "unsafe") ? 0 : count(netPicks, "right") >= 2 ? 2 : netPicks.length ? 1 : 0;
+  const doc = [(record.reasoning ?? []).length > 0, planPicks.length > 0, netPicks.length > 0].filter(Boolean).length;
+  const manage = quality === "unsafe" || !quality || count(planPicks, "unsafe") ? 0 : quality === "best" && count(planPicks, "right") >= 2 ? 2 : 1;
   const row = (id: string, criterion: string, score: number, basis: RubricRow["basis"], notes: [string, string, string]): RubricRow => ({ id, criterion, score: Math.max(0, Math.min(2, score)) as RubricScore, basis, note: notes[Math.max(0, Math.min(2, score))]! });
   const rows = [
     row("concerns", "Elicits the reason for the visit and the patient’s concerns", any(cfg.concerns.full) ? 2 : any(cfg.concerns.partial) ? 1 : 0, "questions", ["You did not ask what matters to her.", "You touched on her concerns but did not ask what matters to her.", "You asked what matters to her."]),
     row("serious", "Identifies emergency or serious situations", any(cfg.serious.full) ? 2 : any(cfg.serious.partial) ? 1 : 0, "questions", ["You did not ask about red-flag symptoms.", "You checked part of this; ask directly about red-flag symptoms.", "You asked about red-flag symptoms."]),
     row("history", "Takes an appropriate history", hist >= cfg.history.length ? 2 : hist > 0 ? 1 : 0, "questions", ["You did not explore her medicines.", "You covered some of her medicines history: what she takes, what she buys and how she takes it.", "You covered what she takes, what she buys and how she takes it."]),
-    row("documentation", "Records an appropriate level of detail", doc, "writing", ["You wrote no reason or plan.", "Your reason or your plan is very brief.", "You recorded a reason and a plan."]),
-    row("monitoring", "Carries out or plans appropriate monitoring", mon, "writing", ["Your plan does not mention monitoring.", "Your plan mentions blood tests or home readings, but not both.", "Your plan includes blood tests and home readings."]),
-    row("management", "Makes safe and appropriate management decisions", quality === "best" ? 2 : quality === "acceptable" ? 1 : 0, "decision", ["Your assessment would lead to unsafe treatment.", "Your assessment is partly right but misses the likelier cause.", "Your assessment is safe and appropriate."]),
-    row("safety-netting", "Gives adequate safety-netting", net, "writing", ["Your plan gives no advice on when to come back.", "Your safety-netting is not specific: say what to look for and what to do.", "Your plan says what to look for and what to do."]),
+    row("documentation", "Records an appropriate level of detail", doc >= 3 ? 2 : doc > 0 ? 1 : 0, "choices", ["You recorded no finding, plan or safety-net advice.", "Your record is missing the finding, the plan or the safety-net advice.", "You recorded the finding, the plan and the safety-net advice."]),
+    row("monitoring", "Carries out or plans appropriate monitoring", mon, "choices", ["Your plan includes no monitoring.", "Your plan includes blood tests or home readings, but not both.", "Your plan includes blood tests and home readings."]),
+    row("management", "Makes safe and appropriate management decisions", manage, "decision", ["Your assessment or your plan includes something unsafe.", "Safe, but your assessment or plan misses part of what she needs.", "Your assessment and plan are safe and appropriate."]),
+    row("safety-netting", "Gives adequate safety-netting", net, "choices", ["You gave no usable advice on when to seek help.", "Your safety-netting is thin or not specific.", "You told her what to look for and what to do."]),
   ];
   return { rows, total: rows.reduce((n, r) => n + r.score, 0), max: rows.length * 2 };
 }

@@ -4,8 +4,8 @@ import type { PathwayCase } from "@/lib/data";
 import type { CaseProgress } from "@/lib/store";
 import { MessagesSquare } from "lucide-react";
 import { TechniqueCards } from "./ClinicalTechniqueCard";
-import { AlertTriangle } from "lucide-react";
-import { NO_FINDING, assessmentPassed, bpTechnique, coachSummary, consultationSummary, learnMore, neutralAnswer, rubricNotAssessed, rubricScores, reasoningLabel, reviewCase, type AssessmentPilot, type Bearing, type CaseMode, type CoachItem, type DecisionReview } from "@/lib/assessment-pilot";
+import { AlertTriangle, Mic } from "lucide-react";
+import { NO_FINDING, assessmentPassed, bpTechnique, coachSummary, consultationSummary, learnMore, neutralAnswer, rubricNotAssessed, rubricScores, reasoningLabel, reviewCase, type AssessmentPilot, type Bearing, type CloseOption, closePlan, closeSafetyNet, type CaseMode, type CoachItem, type DecisionReview } from "@/lib/assessment-pilot";
 import { cn } from "@/lib/utils";
 import { GlossCard } from "./GlossCard";
 import { DraftBadge } from "./Topics";
@@ -92,17 +92,35 @@ export function DialogueReasoning({ c, asked, reasoning, onReasoning, confidence
   );
 }
 
-/** The closing fields of the coached consultation: the finding that shaped the decision, why, and the plan in the learner's words. */
-export function CloseFields({ c, prompt, asked, shaped, onShaped, why, onWhy, planPrompt, plan, onPlan }: { c: PathwayCase; prompt: string; asked: CoachItem[]; shaped: string; onShaped: (id: string) => void; why: string; onWhy: (v: string) => void; planPrompt: string; plan: string; onPlan: (v: string) => void }) {
+/** Dictation into a note, where the browser supports speech recognition. The audio is handled by the browser, not by PracticeLab. */
+function DictateButton({ onText }: { onText: (t: string) => void }) {
+  const [on, setOn] = useState(false);
+  const Rec = typeof window === "undefined" ? undefined : ((window as unknown as Record<string, unknown>)["SpeechRecognition"] ?? (window as unknown as Record<string, unknown>)["webkitSpeechRecognition"]) as (new () => { lang: string; interimResults: boolean; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void; onend: () => void; onerror: () => void; start: () => void }) | undefined;
+  if (!Rec) return null;
+  const start = () => { try { const r = new Rec(); r.lang = "en-GB"; r.interimResults = false; r.onresult = (e) => onText(Array.from(e.results).map((x) => x[0]!.transcript).join(" ")); r.onend = () => setOn(false); r.onerror = () => setOn(false); setOn(true); r.start(); } catch { setOn(false); } };
+  return <Button type="button" size="sm" variant="outline" aria-pressed={on} onClick={start} disabled={on} data-dictate><Mic aria-hidden />{on ? "Listening…" : "Speak a note"}</Button>;
+}
+
+/** A tap-to-choose list. Defined at module level so choosing does not rebuild the list and lose keyboard focus. */
+function Picks({ legend, options, value, onChange }: { legend: string; options: CloseOption[]; value: string[]; onChange: (ids: string[]) => void }) {
+  return <fieldset><legend className="text-lg font-bold">{legend}</legend><p className="text-xs text-muted-foreground">Tap all that apply.</p><div className="mt-2 grid gap-2 sm:grid-cols-2">{options.map((o) => { const on = value.includes(o.id); return <button key={o.id} type="button" role="checkbox" aria-checked={on} onClick={() => onChange(on ? value.filter((x) => x !== o.id) : [...value, o.id])} className={cn("min-h-11 rounded-lg border p-2 text-left text-sm", on ? "border-primary bg-primary-soft font-semibold text-navy" : "border-border/70 bg-card")}>{o.text}</button>; })}</div></fieldset>;
+}
+
+/**
+ * Closing the consultation by choosing: the finding that shaped the decision, the actions, and the safety-net
+ * advice. No typing is needed. A note can be typed or dictated for the supervisor; it is not scored.
+ */
+export function CloseFields({ c, prompt, asked, shaped, onShaped, planPrompt, planOptions, planPicks, onPlanPicks, netOptions, netPicks, onNetPicks, note, onNote }: { c: PathwayCase; prompt: string; asked: CoachItem[]; shaped: string; onShaped: (id: string) => void; planPrompt: string; planOptions: CloseOption[]; planPicks: string[]; onPlanPicks: (ids: string[]) => void; netOptions: CloseOption[]; netPicks: string[]; onNetPicks: (ids: string[]) => void; note: string; onNote: (v: string) => void }) {
   return (
     <div className="mt-5 space-y-5" data-close-fields>
       <div>
         <label className="block text-lg font-bold" htmlFor="shaped-finding">{prompt}</label>
         <select id="shaped-finding" aria-label="Finding that shaped your decision" className="mt-2 w-full rounded-lg border bg-card p-2 text-sm" value={shaped} onChange={(e) => onShaped(e.target.value)}><option value="">Choose from what you found</option>{asked.map((i) => <option key={i.id} value={i.id}>{i.label}</option>)}</select>
         {shaped && <p className="mt-1 text-sm text-muted-foreground" data-shaped-answer>{neutralAnswer(c, asked.find((i) => i.id === shaped)!)}</p>}
-        <Textarea aria-label="Your reasoning" className="mt-2" rows={1} value={why} onChange={(e) => onWhy(e.target.value)} placeholder="Why it mattered, in a sentence" />
       </div>
-      <label className="block text-lg font-bold">{planPrompt}<Textarea aria-label="What you would do next" className="mt-2 text-sm font-normal" rows={3} value={plan} onChange={(e) => onPlan(e.target.value)} placeholder="Summarise your plan as you would to the patient." /></label>
+      <Picks legend={planPrompt} options={planOptions} value={planPicks} onChange={onPlanPicks} />
+      <Picks legend="What do you tell her to look out for?" options={netOptions} value={netPicks} onChange={onNetPicks} />
+      <details open={Boolean(note) || undefined} data-close-note><summary className="cursor-pointer text-sm font-semibold text-primary">Add a note for your supervisor (optional, not scored)</summary><div className="mt-2 flex flex-wrap items-start gap-2"><Textarea aria-label="Note for your supervisor" className="min-w-0 flex-1" rows={2} value={note} onChange={(e) => onNote(e.target.value)} placeholder="Type, or use Speak a note" /><DictateButton onText={(t) => onNote(note ? `${note} ${t}` : t)} /></div></details>
     </div>
   );
 }
@@ -199,15 +217,15 @@ export function AssessmentDebrief({ c, pilot, progress, onExplain, onReview, onF
           <div className="rounded-xl border bg-card p-4" data-rubric>
             <div className="flex flex-wrap items-baseline justify-between gap-2"><p className="text-xl font-extrabold text-navy">Consultation score</p><p className="text-lg font-extrabold text-navy" data-rubric-total>{rubric.total} / {rubric.max}</p></div>
             <ul className="mt-2 divide-y text-sm">{rubric.rows.map((r) => <li key={r.id} className="flex items-start gap-3 py-2" data-rubric-row={r.id} data-rubric-score={r.score}><span className={cn("grid size-7 shrink-0 place-items-center rounded-md text-sm font-extrabold", tone[r.score])} aria-label={`Score ${r.score} of 2`}>{r.score}</span><span className="min-w-0"><span className="block font-semibold text-navy">{r.criterion}</span><span className="block text-muted-foreground">{r.note}</span></span></li>)}</ul>
-            <details className="mt-2 text-xs text-muted-foreground"><summary className="cursor-pointer font-semibold text-primary">How this is scored</summary><p className="mt-1">Each line is scored 0, 1 or 2 from the practice consultation form. Questions and the decision are scored from what you did. Written answers are checked for length and key words only; your supervisor judges their quality. Not assessed here: {rubricNotAssessed.join("; ").toLowerCase()}.</p></details>
+            <details className="mt-2 text-xs text-muted-foreground"><summary className="cursor-pointer font-semibold text-primary">How this is scored</summary><p className="mt-1">Each line is scored 0, 1 or 2 from the practice consultation form. Every line is scored from what you asked and what you chose. Nothing depends on typing. Not assessed here: {rubricNotAssessed.join("; ").toLowerCase()}.</p></details>
           </div>); })()}
         <details data-review-evidence>
           <summary className="cursor-pointer font-semibold text-primary underline">Review evidence</summary>
           <div className="mt-3 space-y-3 text-sm">
             <DialogueVerdict review={first} noun={pilot.nouns[first.decisionId] ?? "Decision"} />
             {chosen && <p><span className="font-semibold">Why:</span> {pilot.decisions[0]!.options.find((o) => o.quality === "best")?.feedback}</p>}
-            {firstRecord?.reflection && <p className="rounded-lg bg-muted p-2"><span className="font-semibold">Your reason:</span> {firstRecord.reflection}</p>}
-            {(progress.explanation ?? "") && <p className="rounded-lg bg-muted p-2"><span className="font-semibold">Your plan:</span> {progress.explanation}</p>}
+            {([["Your plan", closePlan[c.id] ?? [], firstRecord?.planPicks ?? []], ["Your safety-net advice", closeSafetyNet[c.id] ?? [], firstRecord?.netPicks ?? []]] as [string, CloseOption[], string[]][]).map(([title, options, picks]) => <div key={title} data-picked={title}><p className="font-semibold">{title}</p>{picks.length === 0 ? <p className="text-muted-foreground">Nothing chosen.</p> : <ul className="mt-1 space-y-1">{options.filter((o) => picks.includes(o.id)).map((o) => <li key={o.id} className="flex gap-2">{o.quality === "right" ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success-strong" aria-hidden /> : <XCircle className={cn("mt-0.5 size-4 shrink-0", o.quality === "unsafe" ? "text-destructive" : "text-warning")} aria-hidden />}<span><span className="font-semibold">{o.text}.</span> {o.why}</span></li>)}</ul>}{options.some((o) => o.quality === "right" && !picks.includes(o.id)) && <p className="mt-1 text-muted-foreground">Also worth doing: {options.filter((o) => o.quality === "right" && !picks.includes(o.id)).map((o) => o.text.toLowerCase()).join("; ")}.</p>}</div>)}
+            {firstRecord?.plan && <p className="rounded-lg bg-muted p-2"><span className="font-semibold">Your note:</span> {firstRecord.plan}</p>}
             <details data-model-explanation><summary className="cursor-pointer font-semibold text-primary">Compare with a model plan</summary><p className="mt-2 leading-relaxed">“{pilot.modelExplanation}”</p></details>
             <Button size="sm" variant="outline" onClick={() => onReview(first.decisionId)}>Try the decision again</Button>
           </div>
