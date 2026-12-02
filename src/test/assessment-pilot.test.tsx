@@ -40,7 +40,7 @@ describe("Guided / Assessment pilot on case 4: content and pass rule", () => {
   });
   it("is a draft pilot on case 4 only; learners keep the current case", () => {
     expect(ASSESSMENT_PILOT_RELEASE.status).toBe("draft");
-    expect(Object.keys(assessmentPilots)).toEqual(["complex", "foundation", "intermediate", "advanced", "first-prescription", "young-adult", "step-two", "ace-renal", "severe-bp", "pregnancy-planning"]);
+    expect(Object.keys(assessmentPilots)).toEqual(["complex", "foundation", "intermediate", "advanced", "first-prescription", "young-adult", "step-two", "ace-renal", "severe-bp", "pregnancy-planning", "frailty", "resistant-ckd", "amlodipine-oedema"]);
     expect(assessmentPilotFor("complex", false)).toBeUndefined();
     expect(assessmentPilotFor("complex", true)).toBe(pilot);
   });
