@@ -87,6 +87,17 @@ export function SafetyNote({ className }: { className?: string }) {
   );
 }
 
+/** Tells a reader from another country which guidance the answers follow. Shown on the home page and every case. */
+export const UK_GUIDANCE_NOTE = "Based on UK guidance (NICE). Thresholds, units and medicines differ in other countries.";
+export function UkGuidanceNote({ className }: { className?: string }) {
+  return (
+    <p className={cn("flex items-start gap-2 text-xs text-muted-foreground", className)} data-uk-guidance>
+      <Globe className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden />
+      {UK_GUIDANCE_NOTE}
+    </p>
+  );
+}
+
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: string }) {
   return (
     <div className="card-surface p-4">
