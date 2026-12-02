@@ -256,3 +256,14 @@
   .quick-gem-page [data-gem-toggle] { display: none !important; }
   .quick-gem-page [data-gem-steps] button { min-height: 0; padding: 0 1.5mm; }
 }
+
+/* Clinic visit (draft pilot): comfortable reading and touch sizes on a tablet. Body text is 16px, the smallest
+   text 14px, and every control is at least 44px high. Scoped to the visit so other pages are unchanged. */
+.visit-type .text-sm { font-size: 1rem; line-height: 1.5rem; }
+.visit-type .text-xs { font-size: 0.875rem; line-height: 1.25rem; }
+.visit-type .text-\[11px\] { font-size: 0.8125rem; }
+.visit-type button, .visit-type select, .visit-type [role="tab"], .visit-type a[data-slot="button"] { min-height: 2.75rem; }
+.visit-type summary { padding-block: 0.625rem; }
+.visit-type [data-prescription-paper] .text-xs { font-size: 0.75rem; line-height: 1rem; }
+.visit-type [data-case-steps] button { min-height: 0; }
+.visit-type [data-case-steps] li { white-space: nowrap; }

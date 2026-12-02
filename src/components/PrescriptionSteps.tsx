@@ -144,7 +144,7 @@ export function PrescriptionSteps({ c, catalogue, practice = "practice", onConti
 
   return (
     <section ref={topRef} tabIndex={-1} className="space-y-5" aria-label="Simulated prescription pad" data-pad-step={step}>
-      <div className="border-y-2 border-destructive py-3 text-center font-extrabold text-destructive">TRAINING SIMULATION — NOT A VALID PRESCRIPTION</div>
+      {!catalogue && <div className="border-y-2 border-destructive py-3 text-center font-extrabold text-destructive">TRAINING SIMULATION — NOT A VALID PRESCRIPTION</div>}
       {catalogue ? <>
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-primary-soft px-4 py-3" data-pad-patient>
           <p className="flex flex-wrap items-center gap-3 font-bold text-navy"><User className="size-5 text-primary" aria-hidden />{c.patient.name} · {c.patient.age}{patientRecords[c.id] && <button type="button" className="border-l pl-3 font-semibold text-primary underline" aria-expanded={viewCase} onClick={() => setViewCase((v) => !v)}>{viewCase ? "Hide case" : "View case"}</button>}</p>
@@ -295,7 +295,7 @@ export function PrescriptionSteps({ c, catalogue, practice = "practice", onConti
         </div>}
 
         <div className="mt-5 flex flex-wrap justify-between gap-2">
-          <Button variant="outline" disabled={step === 0} onClick={() => go(step - 1)}><ArrowLeft aria-hidden />Back</Button>
+          <Button variant="ghost" className="-ml-3" disabled={step === 0} onClick={() => go(step - 1)}><ArrowLeft aria-hidden />Back</Button>
           {step < screens.length - 1 ? <Button onClick={() => go(step + 1)}>{catalogue && step === 3 ? "Review care plan" : catalogue ? `Next: ${["Safety", "Follow-up", "Counselling"][step]}` : `Next: ${padSteps[step + 1]}`}<ArrowRight aria-hidden /></Button> : <Button onClick={submit}>{catalogue && rx ? "Sign and submit" : "Submit plan"}<ShieldCheck aria-hidden /></Button>}
         </div>
       </DecisionCard>
