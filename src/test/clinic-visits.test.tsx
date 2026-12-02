@@ -128,6 +128,8 @@ describe("Clinic visits rolled out beyond case 4 (draft): each case opens and ru
     for (const o of v.plan.filter((x) => x.quality === "right")) fireEvent.click(within(planGroup).getByRole("checkbox", { name: o.text }));
     const netGroup = screen.getByRole("group", { name: "What do you tell the patient to look out for?" });
     for (const o of v.safetyNet.filter((x) => x.quality === "right")) fireEvent.click(within(netGroup).getByRole("checkbox", { name: o.text }));
+    expect(screen.getByRole("button", { name: "Submit decision" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("radio", { name: "Yes: start or change a medicine" }));
     fireEvent.click(screen.getByRole("button", { name: "Submit decision" }));
     const debrief = screen.getByRole("region", { name: "Assessment debrief" });
     expect(debrief.querySelector("[data-card='decision']")!.textContent).toBe(`Assessment correct${v.pilot.correctLine}`);
@@ -189,5 +191,25 @@ describe("Clinic visits rolled out beyond case 4 (draft): each case opens and ru
       expect(spoken.length, id).toBeGreaterThanOrEqual(8);
       for (const i of spoken) { const clip = getClip(`coach:${id}:${i.id}`); expect(clip?.matches, `${id} ${i.id}`).toBe(i.say); expect(clipUrl(clip!), `${id} ${i.id}`).toBeTruthy(); }
     }
+  });
+  it.each([["foundation", true], ["first-prescription", false]] as const)("%s: saying no prescription skips the pad, and the finish page says whether that was right", async (id, right) => {
+    const c = hypertensionCases.find((x) => x.id === id)!, v = clinicVisits[id]!;
+    const r = render(<AppProvider><CaseRunner c={c} /></AppProvider>);
+    await screen.findByRole("heading", { name: c.title });
+    fireEvent.click(screen.getByRole("button", { name: "Call the patient in" }));
+    fireEvent.click(screen.getByRole("button", { name: /Start the consultation/ }));
+    for (const [n, st] of v.stages.entries()) { fireEvent.click(screen.getByRole("button", { name: st.bank.find((i) => i.kind === "key")!.label })); fireEvent.click(screen.getByRole("button", { name: n < v.stages.length - 1 ? /^Next:/ : /Go to the decision/ })); }
+    fireEvent.click(screen.getByRole("radio", { name: v.pilot.decisions[0]!.options.find((o) => o.quality === "best")!.text }));
+    fireEvent.click(screen.getByRole("radio", { name: "No prescription today" }));
+    fireEvent.click(screen.getByRole("button", { name: "Submit decision" }));
+    // No prescription step in the progress chips, and the debrief leads straight to the finish
+    expect(within(r.container.querySelector("[data-case-steps]") as HTMLElement).queryByText(/Prescription/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Continue to the prescription/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Finish the case/ }));
+    const row = r.container.querySelector("[data-finish-row='prescription']") as HTMLElement;
+    expect(row.getAttribute("data-ok")).toBe(right ? "yes" : "no");
+    expect(row.textContent).toMatch(right ? /No prescription today: the right call/ : /This patient needed a prescription today/);
+    if (right) expect(screen.queryByRole("button", { name: "Write the prescription" })).toBeNull();
+    else { fireEvent.click(screen.getByRole("button", { name: "Write the prescription" })); expect(screen.getByRole("region", { name: "Simulated prescription pad" })).toBeVisible(); }
   });
 });
