@@ -1,4 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
+import { UK_GUIDANCE_NOTE } from "./kit";
 import { useEffect, useState, type ReactNode } from "react";
 import { WifiOff, RefreshCw } from "lucide-react";
 import { useApp } from "@/lib/store";
@@ -63,7 +64,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <footer className="mt-10 bg-navy-deep text-navy-foreground">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-xs">
           <Link to="/" aria-label="Flexylen PracticeLab home" className="flex items-center gap-2"><BrandLogo surface="dark" /><span className="text-xs font-semibold">PracticeLab</span></Link>
-          <span className="text-navy-muted">Educational support, not a substitute for clinical judgement · All cases fictional; patient and scene images are AI-generated · Human advisors do not provide emergency clinical support.</span>
+          <span className="text-navy-muted">Educational support, not a substitute for clinical judgement · {UK_GUIDANCE_NOTE} · All cases fictional; patient and scene images are AI-generated · Human advisors do not provide emergency clinical support.</span>
         </div>
       </footer>
       <BottomNav key={hydrated ? "client" : "prerender"} path={path} />

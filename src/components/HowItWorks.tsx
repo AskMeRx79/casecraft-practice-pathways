@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { UkGuidanceNote } from "./kit";
 import { ArrowRight, CircleHelp } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { coreCases, caseUnlocked } from "@/lib/case-list";
@@ -46,6 +47,7 @@ export function WelcomeIntro() {
       <section aria-labelledby="welcome-intro-title">
         <h2 id="welcome-intro-title" className="text-xl font-extrabold">How PracticeLab works</h2>
         <div className="mt-3"><HowItWorksSteps /></div>
+        <UkGuidanceNote className="mt-3" />
         <div className="mt-4 flex flex-wrap gap-2">
           <Button asChild><Link to="/practicelab/hypertension/$caseId" params={{ caseId: firstCase.id }} onClick={dismiss}>Start case 1<ArrowRight /></Link></Button>
           <Button variant="outline" onClick={dismiss}>Got it</Button>
