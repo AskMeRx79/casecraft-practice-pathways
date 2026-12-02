@@ -257,13 +257,20 @@
   .quick-gem-page [data-gem-steps] button { min-height: 0; padding: 0 1.5mm; }
 }
 
-/* Clinic visit (draft pilot): comfortable reading and touch sizes on a tablet. Body text is 16px, the smallest
-   text 14px, and every control is at least 44px high. Scoped to the visit so other pages are unchanged. */
-.visit-type .text-sm { font-size: 1rem; line-height: 1.5rem; }
-.visit-type .text-xs { font-size: 0.875rem; line-height: 1.25rem; }
-.visit-type .text-\[11px\] { font-size: 0.8125rem; }
-.visit-type button, .visit-type select, .visit-type [role="tab"], .visit-type a[data-slot="button"] { min-height: 2.75rem; }
-.visit-type summary { padding-block: 0.625rem; }
-.visit-type [data-prescription-paper] .text-xs { font-size: 0.75rem; line-height: 1rem; }
-.visit-type [data-case-steps] button { min-height: 0; }
-.visit-type [data-case-steps] li { white-space: nowrap; }
+/* Reading and touch sizes for every page: body text is 16px, the smallest text 14px, every control is at least
+   44px high, and running text keeps to a comfortable line length. */
+main .text-sm { font-size: 1rem; line-height: 1.5rem; }
+main .text-xs { font-size: 0.875rem; line-height: 1.25rem; }
+main .text-\[11px\], main .text-\[0\.7rem\] { font-size: 0.8125rem; line-height: 1.125rem; }
+main button:not([role="switch"]):not([data-slot="switch"]):not([data-slot="checkbox"]):not([data-slot="slider-thumb"]), main select, main [role="tab"], main a[data-slot="button"], main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { min-height: 2.75rem; }
+main summary { padding-block: 0.625rem; }
+main p:not([class*="flex"]):not([class*="grid"]), main li > span.block { max-width: 75ch; }
+main [data-prescription-paper] .text-xs { font-size: 0.75rem; line-height: 1rem; }
+main [data-prescription-paper] p { max-width: none; }
+main [data-case-steps] button { min-height: 0; }
+main [data-case-steps] li { white-space: nowrap; }
+
+/* One card style everywhere: a flat surface with the section's coloured top edge, no gloss or lift. */
+.card-surface:not(.monograph-ribbon), .card-surface:not(.monograph-ribbon):is(.gloss-blue,.gloss-gold,.gloss-emerald,.gloss-purple,.gloss-red), .card-surface.gloss-emerald:not(.monograph-ribbon) { background: var(--card); }
+.card-surface:not(.monograph-ribbon)::before, .card-surface:not(.monograph-ribbon)::after { display: none; }
+@media (hover: hover) { .card-surface:hover { transform: none; } }
