@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { CheckCircle2, Lightbulb, Lock, MinusCircle } from "lucide-react";
 import type { PathwayCase } from "@/lib/data";
-import { neutralAnswer, stageState, type CoachItem, type CoachStage } from "@/lib/assessment-pilot";
+import { learnMore, neutralAnswer, stageState, type CoachItem, type CoachStage } from "@/lib/assessment-pilot";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { ListenButton, type PatientVoice } from "./ListenButton";
@@ -44,7 +44,7 @@ export function CoachedConsultation({ c, stages, picks, onPick, voice, single, s
                     {done && (Boolean(item.result) || (silent && !item.say)) && <p aria-live="polite" className="mt-1 rounded-lg border bg-card p-3 text-sm" data-neutral-result={item.id}><span className="block text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Result</span>{item.result ?? neutralAnswer(c, item)}</p>}
                     {done && !silent && <div aria-live="polite" className={cn("mt-1 rounded-lg border-l-4 p-3 text-sm", item.kind === "key" ? "border-success bg-success-soft" : item.kind === "useful" ? "border-primary bg-primary-soft" : "border-warning bg-warning-soft")}>
                       <p className="flex items-center gap-2 font-bold text-navy">{item.kind === "distractor" ? <MinusCircle className="size-4" aria-hidden /> : <CheckCircle2 className="size-4" aria-hidden />}{item.kind === "key" ? "Key question" : item.kind === "useful" ? "Useful" : "Not helpful here"}</p>
-                      <details className="mt-1" data-coach-why><summary className="cursor-pointer text-sm font-semibold text-primary">Why</summary>{finding && <p className="mt-1"><span className="font-semibold">You find: </span>{finding}</p>}<p className="mt-1">{item.response}</p></details>
+                      <details className="mt-1" data-coach-why><summary className="cursor-pointer text-sm font-semibold text-primary">Why</summary>{finding && <p className="mt-1"><span className="font-semibold">You find: </span>{finding}</p>}<p className="mt-1">{item.response}</p>{(() => { const src = item.ref ?? learnMore[c.id]?.[0]; return src && item.kind !== "distractor" ? <p className="mt-1 text-xs text-muted-foreground" data-coach-source>Source: <a className="font-semibold text-primary underline" href={src.url} target="_blank" rel="noreferrer">{src.title}</a> · {src.source}</p> : null; })()}</details>
                     </div>}
                   </div>);
               })}

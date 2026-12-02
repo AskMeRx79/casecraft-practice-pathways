@@ -75,7 +75,7 @@ describe("Clinic visits rolled out beyond case 4 (draft): content", () => {
   it.each(ids)("%s: the record is fictional and consistent with the case", (id) => {
     const v = clinicVisits[id]!, c = pilotCase(hypertensionCases.find((x) => x.id === id)!, v.pilot);
     expect(v.record.letters.length).toBeGreaterThan(0);
-    expect(v.learnMore.length).toBe(2);
+    expect(v.learnMore.length).toBeGreaterThanOrEqual(2);
     for (const l of v.record.letters) { expect(`${l.address.join(" ")} ${l.to}`).toMatch(/fictional.*fictional/); expect(l.recommendations.length).toBeGreaterThan(0); }
     const clinic = c.initialFacts.find((f) => /BP/.test(f.label))!.value;
     // In case 8 he is dehydrated today, so today’s reading is lower than the one that prompted the visit
@@ -155,5 +155,23 @@ describe("Clinic visits rolled out beyond case 4 (draft): each case opens and ru
     // The clinic measurement steps can be done in the visit, not only read afterwards
     const readings = clinicVisits["foundation"]!.stages.find((st) => st.id === "readings")!.bank;
     expect(readings.map((i) => i.id)).toEqual(expect.arrayContaining(["f:arms", "f:second", "f:confirm"]));
+  });
+  it("every visit opens with the reason for the visit, and the concerns line needs it plus the follow-up", () => {
+    for (const [id, v] of Object.entries(clinicVisits)) {
+      const first = v.stages[0]!.bank[0]!;
+      expect(first.label, id).toBe("What were you hoping we could do today?");
+      expect(first.say!.split(/\s+/).length, id).toBeLessThanOrEqual(32);
+      expect(v.rubric.reason, id).toBe(first.id);
+      const row = (asked: string[]) => rubricScores(id, v.pilot, { decisionId: `${id}-assessment`, optionId: "a", asked } as never)!.rows[0]!.score;
+      expect(row([]), id).toBe(0);
+      expect(row([first.id]), id).toBe(1);
+      expect(row([first.id, v.cues[0]!.followUp]), id).toBe(2);
+    }
+  });
+  it("coach answers carry a source; case 12 cites the trial evidence for lercanidipine", () => {
+    const alt = clinicVisits["amlodipine-oedema"]!.stages.flatMap((st) => st.bank).find((i) => i.id === "o:alternatives")!;
+    expect(alt.ref!.url).toBe("https://doi.org/10.1016/j.clinthera.2009.08.010");
+    expect(alt.response).toMatch(/thiazide-like diuretic/);
+    expect(clinicVisits["amlodipine-oedema"]!.learnMore.map((l) => l.url)).toContain(alt.ref!.url);
   });
 });

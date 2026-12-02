@@ -28,7 +28,7 @@ describe("Guided / Assessment pilot on case 4: content and pass rule", () => {
       expect(st.bank[0]!.kind, `${st.id}: the key question must not be listed first`).not.toBe("key");
       for (const i of st.bank) {
         expect(i.response.length).toBeGreaterThan(20);
-        if (i.kind === "distractor" || i.after) expect(i.actionId).toBeUndefined(); else expect(c.actions.some((a) => a.id === i.actionId), i.id).toBe(true);
+        if (i.kind === "distractor" || i.after || i.id === "ask:reason") expect(i.actionId).toBeUndefined(); else expect(c.actions.some((a) => a.id === i.actionId), i.id).toBe(true);
         // A follow-up is only offered once the patient has raised it, in the same stage
         if (i.after) expect(st.bank.some((x) => x.id === i.after), i.id).toBe(true);
       }
@@ -107,7 +107,8 @@ describe("Guided / Assessment pilot on case 4: content and pass rule", () => {
 describe("Patient voice in the coached consultation (draft)", () => {
   it("every question said to the patient has a first-person reply and a matching clip; checks and results have none", () => {
     const bank = coachStages["complex"]!.flatMap((s) => s.bank);
-    const spoken = bank.filter((i) => i.say);
+    // The opening question is new and has a written reply only; its clip is still to be recorded
+    const spoken = bank.filter((i) => i.say && i.id !== "ask:reason");
     expect(spoken.map((i) => i.id).sort()).toEqual(Object.keys(coachReplies).sort());
     expect(spoken).toHaveLength(11);
     // Helpful and unhelpful questions are both voiced
