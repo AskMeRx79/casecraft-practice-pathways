@@ -5,7 +5,7 @@
 import type { Decision, PathwayCase } from "./data";
 import type { CaseProgress } from "./store";
 import type { ReleaseSwitch } from "./topics";
-import { clinicVisits } from "./clinic-visits";
+import { REASON_LABEL, REASON_WHY, clinicVisits } from "./clinic-visits";
 const fromVisits = <T,>(pick: (v: (typeof clinicVisits)[string]) => T): Record<string, T> => Object.fromEntries(Object.entries(clinicVisits).map(([id, v]) => [id, pick(v)]));
 
 /** RELEASE SWITCH. While draft, only the educator view gets the pilot; learners keep the current case. */
@@ -143,7 +143,7 @@ export const learnMore: Record<string, { title: string; source: string; url: str
 // ---- Coached mode (replaces Guided in the pilot): a question bank per stage, with an immediate response ----
 export type CoachKind = "key" | "useful" | "distractor";
 /** One thing the learner can ask or check. Key and useful items open a real finding; distractors only respond. */
-export interface CoachItem { id: string; label: string; kind: CoachKind; actionId?: string; response: string; /** A follow-up that is only offered once this other item has been asked (the patient raised it). */ after?: string; /** What a check or test shows, stated plainly with no interpretation (DRAFT). Used when the coach is silent. */ result?: string; /** What the patient says in reply (DRAFT). Only for things said to her; checks and results have none. */ say?: string }
+export interface CoachItem { id: string; label: string; kind: CoachKind; actionId?: string; response: string; /** A follow-up that is only offered once this other item has been asked (the patient raised it). */ after?: string; /** What a check or test shows, stated plainly with no interpretation (DRAFT). Used when the coach is silent. */ result?: string; /** What the patient says in reply (DRAFT). Only for things said to her; checks and results have none. */ say?: string; /** Where the coach's answer comes from, when it is not the case's main guideline. */ ref?: { title: string; source: string; url: string } }
 export interface CoachStage { id: string; decisionId: string; title: string; intro: string; bank: CoachItem[] }
 const item = (id: string, kind: CoachKind, label: string, response: string, actionId?: string): CoachItem => ({ id, kind, label, response, ...(actionId ? { actionId } : {}), ...(coachReplies[id] ? { say: coachReplies[id] } : {}), ...(coachResults[id] ? { result: coachResults[id] } : {}) });
 
@@ -175,6 +175,7 @@ export const coachResults: Record<string, string> = {
 export const coachStages: Record<string, CoachStage[]> = {
   complex: [
     { id: "ask", decisionId: "c4-evidence", title: "Ask the patient", intro: "She tells you she takes a lot of tablets. What do you ask?", bank: [
+      { id: "ask:reason", kind: "useful", label: REASON_LABEL, response: REASON_WHY, say: "To find out why it’s still high when I’m on so many tablets. I don’t really want another one." },
       item("ask:family", "distractor", "Does high blood pressure run in your family?", "Reasonable at diagnosis, but it does not explain why her blood pressure is high on three medicines today."),
       { ...item("ask:ankles", "useful", "Tell me more about the ankle swelling", "Useful. Both ankles, worse by the evening and no breathlessness fit a side effect of amlodipine more than her heart."), after: "ask:adherence" },
       item("ask:adherence", "key", "How often do you manage to take each tablet?", "This is the key question. She misses about three doses a week because of side effects, so you cannot call this resistant until she is taking them.", "adherence"),
@@ -402,10 +403,11 @@ export type RubricScore = 0 | 1 | 2;
 export interface RubricRow { id: string; criterion: string; score: RubricScore; note: string; basis: "questions" | "decision" | "choices" }
 /** Criteria on the form that the simulation cannot observe, so they are not scored here. */
 export const rubricNotAssessed = ["Information is accurate", "Moves the medication review date forward", "Tidies the medication screen", "Uses the clinical system templates"];
-interface RubricConfig { concerns: { full: string[]; partial: string[] }; serious: { full: string[]; partial: string[] }; history: string[] }
+interface RubricConfig { /** The opening question about why the patient has come. */ reason?: string; concerns: { full: string[]; partial: string[] }; serious: { full: string[]; partial: string[] }; history: string[] }
 const rubricConfig: Record<string, RubricConfig> = {
   complex: {
-    concerns: { full: ["res:lifestyle"], partial: ["ask:fourth", "ask:ankles"] },
+    reason: "ask:reason",
+    concerns: { full: ["ask:ankles", "res:lifestyle"], partial: ["ask:fourth"] },
     serious: { full: ["ask:symptoms"], partial: ["ask:ankles", "obs:standing"] },
     history: ["ask:adherence", "med:otc", "med:reconcile"],
   },
@@ -428,7 +430,7 @@ export function rubricScores(caseId: string, pilot: AssessmentPilot, record: Cas
   const manage = quality === "unsafe" || !quality || count(planPicks, "unsafe") ? 0 : quality === "best" && count(planPicks, "right") >= 2 ? 2 : 1;
   const row = (id: string, criterion: string, score: number, basis: RubricRow["basis"], notes: [string, string, string]): RubricRow => ({ id, criterion, score: Math.max(0, Math.min(2, score)) as RubricScore, basis, note: notes[Math.max(0, Math.min(2, score))]! });
   const rows = [
-    row("concerns", "Elicits the reason for the visit and the patient’s concerns", any(cfg.concerns.full) ? 2 : any(cfg.concerns.partial) ? 1 : 0, "questions", ["You did not ask about the patient’s concerns.", "You touched on the patient’s concerns but did not explore them.", "You explored the patient’s concerns."]),
+    row("concerns", "Elicits the reason for the visit and the patient’s concerns", cfg.reason ? (asked.includes(cfg.reason) ? 1 : 0) + (any(cfg.concerns.full) || (consultationCues[caseId] ?? []).some((cue) => asked.includes(cue.followUp)) ? 1 : 0) : any(cfg.concerns.full) ? 2 : any(cfg.concerns.partial) ? 1 : 0, "questions", ["You did not ask why the patient came or explore their concerns.", asked.includes(cfg.reason ?? "") ? "You asked why the patient came, but did not explore the concern they raised." : "You explored a concern, but did not ask why the patient came.", "You asked why the patient came and explored their concerns."]),
     row("serious", "Identifies emergency or serious situations", any(cfg.serious.full) ? 2 : any(cfg.serious.partial) ? 1 : 0, "questions", ["You did not ask about red-flag symptoms.", "You checked part of this; ask directly about red-flag symptoms.", "You asked about red-flag symptoms."]),
     row("history", "Takes an appropriate history", hist >= cfg.history.length ? 2 : hist > 0 ? 1 : 0, "questions", ["You did not take a medicines or background history.", "You covered part of the history that matters here.", "You covered the history that matters here."]),
     row("documentation", "Records an appropriate level of detail", doc >= 3 ? 2 : doc > 0 ? 1 : 0, "choices", ["You recorded no finding, plan or safety-net advice.", "Your record is missing the finding, the plan or the safety-net advice.", "You recorded the finding, the plan and the safety-net advice."]),

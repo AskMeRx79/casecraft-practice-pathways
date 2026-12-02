@@ -4,6 +4,9 @@
 // Everything here is fictional and written for training. Patient replies have no voice clips yet.
 import type { Decision } from "./data";
 import type { TakeAway, AssessmentPilot, CloseOption, CoachItem, CoachKind, CoachStage, ConsultationCue, PatientRecord, VisitObservations } from "./assessment-pilot";
+/** The opening question in every clinic visit: why the patient has come and what they hope for. */
+export const REASON_LABEL = "What were you hoping we could do today?";
+export const REASON_WHY = "Useful. Opening with the reason for the visit tells you what the patient expects, before you start on your own agenda.";
 
 export interface ClinicVisit {
   pilot: AssessmentPilot;
@@ -13,14 +16,14 @@ export interface ClinicVisit {
   cues: ConsultationCue[];
   plan: CloseOption[];
   safetyNet: CloseOption[];
-  rubric: { concerns: { full: string[]; partial: string[] }; serious: { full: string[]; partial: string[] }; history: string[] };
+  rubric: { reason?: string; concerns: { full: string[]; partial: string[] }; serious: { full: string[]; partial: string[] }; history: string[] };
   learnMore: { title: string; source: string; url: string }[];
   /** Pilot on case 1: the guideline steps used in this visit and what to find out in your own practice. */
   takeAway?: TakeAway;
 }
 
-type Extra = { action?: string; say?: string; result?: string; after?: string };
-const q = (id: string, kind: CoachKind, label: string, response: string, x: Extra = {}): CoachItem => ({ id, kind, label, response, ...(x.action ? { actionId: x.action } : {}), ...(x.say ? { say: x.say } : {}), ...(x.result ? { result: x.result } : {}), ...(x.after ? { after: x.after } : {}) });
+type Extra = { action?: string; say?: string; result?: string; after?: string; ref?: { title: string; source: string; url: string } };
+const q = (id: string, kind: CoachKind, label: string, response: string, x: Extra = {}): CoachItem => ({ id, kind, label, response, ...(x.ref ? { ref: x.ref } : {}), ...(x.action ? { actionId: x.action } : {}), ...(x.say ? { say: x.say } : {}), ...(x.result ? { result: x.result } : {}), ...(x.after ? { after: x.after } : {}) });
 const opt = (id: string, text: string, quality: "best" | "acceptable" | "unsafe", feedback: string, source: string, consequence: string) => ({ id, text, quality, feedback, source, consequence });
 const plan = (id: string, text: string, quality: CloseOption["quality"], why: string, monitoring = false): CloseOption => ({ id, text, quality, why, ...(monitoring ? { monitoring: true } : {}) });
 const NG136 = { title: "Hypertension in adults: diagnosis and management (NG136)", source: "NICE", url: "https://www.nice.org.uk/guidance/ng136" };
@@ -906,6 +909,7 @@ const resistantCkd: ClinicVisit = {
 };
 
 // ---------------------------------------------------------------- Case 13: Ankle Swelling and Missed Doses
+const LERC_META = { title: "Lercanidipine versus other dihydropyridines: tolerability meta-analysis (Clin Ther 2009;31:1652–63)", source: "PubMed", url: "https://doi.org/10.1016/j.clinthera.2009.08.010" };
 const O = "amlodipine-oedema-assessment";
 const oedema: ClinicVisit = {
   pilot: pilotOf(
@@ -946,6 +950,7 @@ const oedema: ClinicVisit = {
     ]),
     stage("results", O, "Check results and history", "Before you close, what else do you need to see?", [
       q("o:cxr", "distractor", "Request a chest X-ray", "Nothing calls for it.", { result: "Chest X-ray requested. There is no result today." }),
+      q("o:alternatives", "useful", "Look up which alternatives cause less ankle swelling", "Useful. NICE: if a calcium channel blocker is not tolerated because of oedema, offer a thiazide-like diuretic. In a meta-analysis of eight trials, lercanidipine caused less ankle swelling than amlodipine, felodipine or nifedipine, with similar blood pressure lowering.", { result: "Options found: a lower amlodipine dose with an ACE inhibitor or ARB; a thiazide-like diuretic; or a switch to lercanidipine. The formulary lists all three.", ref: LERC_META }),
       q("o:bloods", "key", "Check kidney function, electrolytes and urine", "This is the key check. Normal results rule out a kidney cause and leave the alternatives open.", { action: "bloods", result: "eGFR 78, potassium 4.3, sodium 139 mmol/L. Urine ACR normal." }),
       q("o:ddimer", "distractor", "Request a D-dimer", "Nothing suggests a DVT.", { result: "Not requested: both legs are affected and the calves are soft." }),
       q("o:history", "useful", "Review his other conditions", "Useful. Nothing else explains the swelling.", { action: "history", result: "No heart failure, kidney disease or liver disease." }),
@@ -962,7 +967,7 @@ const oedema: ClinicVisit = {
   cues: [{ id: "missed", raisedBy: "o:swelling", followUp: "o:missed", missed: "The patient said he skips his tablet some days. You moved on without exploring it.", practise: "Thank him for saying so, ask how often and why, and agree a plan he can keep to." }],
   plan: [
     plan("reassure", "Reassure him that the swelling will settle", "weak", "Dose-related amlodipine oedema does not usually settle while the dose stays the same."),
-    plan("change", "Lower the amlodipine and add an ACE inhibitor or ARB, or switch", "right", "A lower dose with an ACE inhibitor or ARB, or a different class, controls his blood pressure without the swelling."),
+    plan("change", "Lower the amlodipine and add an ACE inhibitor or ARB, or switch", "right", "A lower dose with an ACE inhibitor or ARB, a thiazide-like diuretic (NICE NG136), or a switch to lercanidipine, which caused less ankle swelling in trials, controls his blood pressure without the swelling."),
     plan("furosemide", "Add furosemide for the swelling", "unsafe", "A loop diuretic does not treat amlodipine oedema and adds risk."),
     plan("review", "Review home blood pressure in four weeks", "right", "A change of treatment is reviewed at about four weeks.", true),
     plan("agree", "Agree the new plan with him so he can take it every day", "right", "He has said he will take something he can tolerate."),
@@ -972,7 +977,7 @@ const oedema: ClinicVisit = {
   ],
   safetyNet: [net.vague, plan("urgent", "Breathless, or one leg swollen and painful: seek urgent help", "right", "These would suggest heart failure or a DVT instead of a side effect."), plan("settle", "Swelling not settling in four weeks: tell us", "right", "It should improve once the amlodipine is reduced."), net.none, plan("dizzy", "Dizzy or light-headed on the new tablet: contact us", "right", "It could mean his blood pressure is running too low.")],
   rubric: { concerns: { full: ["o:missed"], partial: ["o:swelling"] }, serious: { full: ["o:exam"], partial: ["o:swelling"] }, history: ["o:meds", "o:allergy", "o:history"] },
-  learnMore: [NG136, BHF_HOME],
+  learnMore: [NG136, BHF_HOME, LERC_META],
 };
 
 
@@ -1651,4 +1656,35 @@ const contextAlbuminuria: ClinicVisit = {
   learnMore: [NG136, { title: "Chronic kidney disease: assessment and management (NG203)", source: "NICE", url: "https://www.nice.org.uk/guidance/ng203" }],
 };
 
-export const clinicVisits: Record<string, ClinicVisit> = { foundation, intermediate, advanced, "first-prescription": firstPrescription, "young-adult": youngAdult, "step-two": stepTwo, "ace-renal": aceRenal, "severe-bp": severeBp, "pregnancy-planning": pregnancyPlanning, frailty, "resistant-ckd": resistantCkd, "amlodipine-oedema": oedema, "albuminuric-ckd": albuminuricCkd, "supply-shortage": supplyShortage, "pregnancy-26": pregnancy26, "carehome-dysphagia": dysphagia, "context-black-48": contextBlack48, "context-south-asian-48": contextSouthAsian48, "context-black-diabetes": contextBlackDiabetes, "context-age-58": contextAge58, "context-albuminuria": contextAlbuminuria };
+const visitsBase: Record<string, ClinicVisit> = { foundation, intermediate, advanced, "first-prescription": firstPrescription, "young-adult": youngAdult, "step-two": stepTwo, "ace-renal": aceRenal, "severe-bp": severeBp, "pregnancy-planning": pregnancyPlanning, frailty, "resistant-ckd": resistantCkd, "amlodipine-oedema": oedema, "albuminuric-ckd": albuminuricCkd, "supply-shortage": supplyShortage, "pregnancy-26": pregnancy26, "carehome-dysphagia": dysphagia, "context-black-48": contextBlack48, "context-south-asian-48": contextSouthAsian48, "context-black-diabetes": contextBlackDiabetes, "context-age-58": contextAge58, "context-albuminuria": contextAlbuminuria };
+/** Why each patient has come, in their words. Asked with the same opening question in every visit. */
+const reasons: Record<string, [string, string]> = {
+  "foundation": ["f", "To find out whether I really need tablets. I’d rather avoid them if I can."],
+  "intermediate": ["i", "To show you my home readings. I think they tell a different story from the ones here."],
+  "advanced": ["a", "To find out why getting up has become so hard. I don’t want to end up falling."],
+  "first-prescription": ["p", "To hear what my options are, and to choose something I can live with."],
+  "young-adult": ["y", "To find out why I’ve got this at 32, and whether I really need tablets."],
+  "step-two": ["s", "To find out what happens next. I take it every day and the numbers are still up."],
+  "ace-renal": ["r", "To find out whether I should stop the new tablet. The kidney result has worried me."],
+  "severe-bp": ["v", "The nurse sent me through. I’d like to know how serious it is, because I feel fine."],
+  "pregnancy-planning": ["g", "To check my tablet is safe before we start trying for a baby."],
+  "frailty": ["t", "To find out whether my tablets are behind the falls. My daughter thinks they are."],
+  "resistant-ckd": ["k", "To find out why it’s still so high when I take everything, and what else can be done."],
+  "amlodipine-oedema": ["o", "To get my ankles sorted. I’d like a tablet that doesn’t do this."],
+  "albuminuric-ckd": ["b", "To find out what the protein means, and whether my treatment needs to change."],
+  "supply-shortage": ["u", "To sort out my prescription before I run out. I’ve only three tablets left."],
+  "pregnancy-26": ["e", "I’m frightened something is wrong with me or the baby. I need to know what to do."],
+  "carehome-dysphagia": ["h", "To find a way to take my tablets that doesn’t make me choke. And I want a say in it."],
+  "context-black-48": ["c", "To understand what the high reading means for me, and what happens next."],
+  "context-south-asian-48": ["n", "To find out which tablet would suit me, and why."],
+  "context-black-diabetes": ["d", "To find out what the blood pressure means on top of my diabetes."],
+  "context-age-58": ["w", "To find out whether I need a tablet, and whether my age changes which one."],
+  "context-albuminuria": ["l", "To find out whether the protein and my blood pressure are linked."],
+};
+export const clinicVisits: Record<string, ClinicVisit> = Object.fromEntries(Object.entries(visitsBase).map(([id, v]) => {
+  const r = reasons[id];
+  if (!r) return [id, v];
+  const opening = q(`${r[0]}:reason`, "useful", REASON_LABEL, REASON_WHY, { say: r[1] });
+  return [id, { ...v, stages: v.stages.map((st, n) => (n === 0 ? { ...st, bank: [opening, ...st.bank] } : st)), rubric: { ...v.rubric, reason: opening.id } }];
+}));
+

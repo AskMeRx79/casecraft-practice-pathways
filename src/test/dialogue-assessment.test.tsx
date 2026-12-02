@@ -127,7 +127,7 @@ describe("Coached consultation: observations and legacy attempts", () => {
     const score = (x: object) => Object.fromEntries(rubricScores("complex", pilot, rec(x))!.rows.map((r) => [r.id, r.score]));
     const link = [{ itemId: "med:otc", bearing: "supports" as const }];
     // A thorough consultation closed with a full, safe plan
-    const full = rubricScores("complex", pilot, rec({ asked: ["ask:adherence", "ask:symptoms", "med:otc", "med:reconcile", "res:lifestyle"], reasoning: link, planPicks: ["nsaid", "bloods", "home", "sideeffects"], netPicks: ["dizzy", "sick"] }))!;
+    const full = rubricScores("complex", pilot, rec({ asked: ["ask:reason", "ask:adherence", "ask:symptoms", "med:otc", "med:reconcile", "res:lifestyle"], reasoning: link, planPicks: ["nsaid", "bloods", "home", "sideeffects"], netPicks: ["dizzy", "sick"] }))!;
     expect(full.rows.map((r) => r.score)).toEqual([2, 2, 2, 2, 2, 2, 2]);
     expect(full).toMatchObject({ total: 14, max: 14 });
     expect(full.rows.map((r) => r.id)).toEqual(["concerns", "serious", "history", "documentation", "monitoring", "management", "safety-netting"]);
