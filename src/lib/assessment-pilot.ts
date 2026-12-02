@@ -333,7 +333,10 @@ type DecisionRecord = CaseProgress["decisionRecords"][number];
  */
 /** What the learner should leave knowing: the few guideline steps this visit used, and what to find out locally. */
 export interface TakeAway { title: string; points: string[]; source: { title: string; source: string; url: string }; practice: { id: string; ask: string }[] }
-export const takeAways: Record<string, TakeAway> = Object.fromEntries(Object.entries(fromVisits((v) => v.takeAway)).filter((e): e is [string, TakeAway] => Boolean(e[1])));
+export const takeAways: Record<string, TakeAway> = {
+  complex: { title: "Still high on three medicines: what to check first", points: ["Before step 4, confirm the readings with home or ambulatory monitoring.", "Ask about missed doses without blame, and ask why they are missed.", "Look for medicines that raise blood pressure, such as anti-inflammatory painkillers.", "Only then is it resistant hypertension: consider low-dose spironolactone if potassium is 4.5 or less, or seek specialist advice."], source: { title: "Hypertension in adults: diagnosis and management (NG136)", source: "NICE", url: "https://www.nice.org.uk/guidance/ng136" }, practice: [{ id: "a", ask: "How does your practice record missed doses so the next clinician sees them?" }, { id: "b", ask: "Which blood pressure medicines can you change yourself, and which need the GP?" }, { id: "c", ask: "Who do you ask before starting spironolactone?" }] },
+  ...Object.fromEntries(Object.entries(fromVisits((v) => v.takeAway)).filter((e): e is [string, TakeAway] => Boolean(e[1]))),
+};
 /** Today's clinic reading, offered as a finding at the close of every clinic visit. */
 export const CLINIC_READING = "clinic:reading";
 export function clinicReadingItem(caseId: string): CoachItem | undefined {

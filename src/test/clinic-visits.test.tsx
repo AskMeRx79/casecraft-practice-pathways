@@ -144,13 +144,21 @@ describe("Clinic visits rolled out beyond case 4 (draft): each case opens and ru
     expect(credit("severe-bp")).toBe("shown");
     expect(credit("intermediate")).toBe("not-shown");
   });
-  it("case 1 pilot: a take-away of the guideline steps used, and questions about the learner's own practice", () => {
-    expect(Object.keys(takeAways)).toEqual(["foundation"]);
+  it("every case: a take-away of the guideline steps used, and questions about the learner's own practice", () => {
+    // Every hypertension case ends with a take-away
+    expect(Object.keys(takeAways).sort()).toEqual(hypertensionCasesAll.map((c) => c.id).sort());
+    for (const [id, t] of Object.entries(takeAways)) {
+      expect(t.title, id).toMatch(/: what to (do|check first)$/);
+      expect(t.points, id).toHaveLength(4);
+      for (const x of t.points) expect(x.split(/\s+/).length, `${id}: ${x}`).toBeLessThanOrEqual(24);
+      expect(t.source.url, id).toMatch(/^https:\/\//);
+      expect(t.practice, id).toHaveLength(3);
+      expect(new Set(t.practice.map((q) => q.id)).size, id).toBe(3);
+      expect(t.practice.filter((q) => /^Who do you ask/.test(q.ask)), id).toHaveLength(1);
+      for (const q of t.practice) expect(q.ask, id).toMatch(/\?$/);
+    }
     const t = takeAways["foundation"]!;
-    expect(t.points).toHaveLength(4);
-    for (const x of t.points) expect(x.split(/\s+/).length).toBeLessThanOrEqual(24);
     expect(t.source.url).toMatch(/nice\.org\.uk\/guidance\/ng136/);
-    expect(t.practice).toHaveLength(3);
     expect(t.practice.some((q) => /Who do you ask/.test(q.ask))).toBe(true);
     // The clinic measurement steps can be done in the visit, not only read afterwards
     const readings = clinicVisits["foundation"]!.stages.find((st) => st.id === "readings")!.bank;
