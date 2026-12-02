@@ -951,4 +951,236 @@ const oedema: ClinicVisit = {
   learnMore: [NG136, BHF_HOME],
 };
 
-export const clinicVisits: Record<string, ClinicVisit> = { foundation, intermediate, advanced, "first-prescription": firstPrescription, "young-adult": youngAdult, "step-two": stepTwo, "ace-renal": aceRenal, "severe-bp": severeBp, "pregnancy-planning": pregnancyPlanning, frailty, "resistant-ckd": resistantCkd, "amlodipine-oedema": oedema };
+
+// ---------------------------------------------------------------- Case 14: Albuminuria Changes the Context
+const B = "albuminuric-ckd-assessment";
+const CKD = "NICE NG203 · chronic kidney disease: blood pressure control";
+const albuminuricCkd: ClinicVisit = {
+  pilot: pilotOf(
+    decision(B, ["meds", "home", "bloods"], [
+      opt("a", "Above target with heavy albuminuria: ACE inhibitor priority", "best", "An ACR of 70 or more with diabetes and CKD makes an ACE inhibitor or ARB the priority and lowers the clinic target to below 130/80. He is above target and has never had either.", CKD, "You add the medicine that protects his kidneys."),
+      opt("b", "Above target: increase the amlodipine", "unsafe", "More amlodipine lowers the number but does nothing for the albuminuria. He would miss the treatment that slows kidney damage.", CKD, "His kidneys go unprotected."),
+      opt("c", "Kidney disease: refer and leave treatment unchanged", "acceptable", "Referral may be reasonable, but starting an ACE inhibitor or ARB is done in primary care and should not wait for a clinic appointment.", CKD, "Kidney protection is delayed."),
+      opt("d", "Above target: add a diuretic", "acceptable", "A diuretic would lower his blood pressure, but with albuminuria this heavy an ACE inhibitor or ARB comes first.", CKD, "The priority medicine is passed over."),
+    ]),
+    [
+      { id: "meds", why: "He takes amlodipine only and has never had an ACE inhibitor or ARB." },
+      { id: "home", why: "A home average of 146/88 confirms he is above target." },
+      { id: "bloods", why: "A confirmed ACR of 85 with diabetes and CKD lowers the target and makes an ACE inhibitor or ARB the priority." },
+    ],
+    "You correctly saw that heavy albuminuria makes an ACE inhibitor or ARB the priority and lowers the target.",
+    "The protein in your urine tells us your kidneys are under strain, but it does not mean they are failing. It does change the plan: a tablet called an ACE inhibitor protects the kidneys as well as lowering blood pressure, so that is the one to add, and we aim lower than usual, below 130 over 80. I’ll check a blood test a week or two after you start, which is routine. If you are ever being sick or not drinking, pause it and call us.",
+  ),
+  stages: [
+    stage("ask", B, "Ask the patient", "He asks whether protein in his urine changes his treatment. What do you ask?", [
+      q("b:job", "distractor", "What do you do for work?", "Background. It does not change the treatment.", { say: "I drive a delivery van." }),
+      q("b:kidneys", "useful", "What have you been told about your kidneys?", "Useful. He fears dialysis and needs a clear explanation.", { say: "Only that there’s protein. My uncle ended up on dialysis. Is that where I’m heading?", after: "b:adherence" }),
+      q("b:adherence", "key", "Do you take your tablets every day?", "This is the key question. He takes them reliably, so his readings reflect treatment, and he has asked about his kidneys.", { action: "adherence", say: "Every day, the amlodipine and the metformin. Are my kidneys failing?" }),
+      q("b:sleep", "distractor", "How are you sleeping?", "Not what decides today’s question.", { say: "Fine." }),
+      q("b:symptoms", "useful", "Any swelling, breathlessness, dizziness or trouble passing urine?", "Useful. No symptoms.", { action: "symptoms", say: "No swelling, no breathlessness, nothing wrong with my waterworks. I’m not dizzy." }),
+      q("b:lifestyle", "useful", "Tell me about smoking, salt and exercise", "Useful. Salt from processed food is something he can change.", { action: "lifestyle", say: "I gave up smoking. I eat a lot of ready meals and I don’t exercise much." }),
+    ]),
+    stage("medicines", B, "Check his medicines", "He is prescribed amlodipine 5 mg. What do you check?", [
+      q("b:brand", "distractor", "Ask whether he wants a different brand", "Brand is not the question.", { say: "I don’t mind which make." }),
+      q("b:meds", "key", "Check what he takes and whether he has ever had an ACE inhibitor or ARB", "This is the key check. He has never had the medicine that protects the kidneys.", { action: "meds", result: "Amlodipine 5 mg daily and metformin. He has never had an ACE inhibitor or ARB. He buys no anti-inflammatory painkillers." }),
+      q("b:allergy", "useful", "Any allergies or reactions to medicines?", "Useful to record before a new medicine.", { action: "allergy", say: "No allergies." }),
+      q("b:liquid", "distractor", "Ask whether he would prefer a liquid", "Not relevant to the choice.", { say: "Tablets are fine." }),
+      q("b:formulary", "useful", "Check the local formulary for CKD with albuminuria", "Useful. Suitability for the patient comes first, then the formulary.", { action: "formulary", result: "Illustrative formulary: ramipril and losartan are listed for CKD with albuminuria. Check your own ICB formulary." }),
+    ]),
+    stage("readings", B, "Check his readings", "Clinic BP is 154/92. What do you look at?", [
+      q("b:repeat", "distractor", "Repeat the clinic reading until it settles", "Repeating until the number falls is not a valid measurement.", { result: "Third clinic reading: 152/90 mmHg." }),
+      q("b:home", "key", "Review his home readings", "This is the key check. His home average confirms he is above target.", { action: "home", result: "Home readings average 146/88 mmHg." }),
+      q("b:legs", "distractor", "Measure blood pressure in his legs", "Not indicated here.", { result: "No leg cuff is available in the room today." }),
+      q("b:exam", "useful", "Check his ankles, pulse and standing blood pressure", "Useful. No oedema and no postural drop.", { action: "examination", result: "No oedema. Standing 150/90 mmHg. Pulse 76, regular." }),
+    ]),
+    stage("results", B, "Check results and history", "Before you close, what else do you need to see?", [
+      q("b:cxr", "distractor", "Request a chest X-ray", "Nothing calls for it.", { result: "Chest X-ray requested. There is no result today." }),
+      q("b:bloods", "key", "Check his urine ACR, kidney function and potassium", "This is the key check. An ACR of 70 or more changes both the medicine and the target.", { action: "bloods", result: "Urine ACR 85 mg/mmol, confirmed on a second sample. eGFR 48, creatinine 126 µmol/L. Potassium 4.4, sodium 138 mmol/L." }),
+      q("b:biopsy", "distractor", "Request a kidney biopsy", "That is a specialist decision, and nothing here calls for it.", { result: "Not requested." }),
+      q("b:history", "useful", "Review his other conditions", "Useful. Diabetes with CKD is why the albuminuria matters so much.", { action: "history", result: "Type 2 diabetes for 8 years, on metformin. CKD stage 3a. No visible blood in the urine." }),
+    ]),
+  ],
+  record: {
+    appointment: { time: "14:40", reason: "Protein in urine: treatment review" },
+    problems: ["Hypertension", "Type 2 diabetes", "CKD stage 3a"],
+    medicines: [{ name: "Amlodipine 5 mg tablets", directions: "One daily" }, { name: "Metformin 500 mg tablets", directions: "One twice daily" }],
+    medicinesNote: "Prescribed items only.",
+    results: [{ when: "Three months ago", text: "eGFR 50, urine ACR 78 mg/mmol" }],
+    letters: [],
+    observations: [{ when: "Three months ago", text: "Clinic BP 150/90 mmHg" }],
+  },
+  observations: { bp: { systolic: 154, diastolic: 92, heartRate: 76, recorded: "Reading taken by the healthcare assistant today: 154/92 mmHg, seated.", arm: "His upper arm measures 33 cm round.", positions: positions("his"), cuffs: cuffs("large") }, body: { weightKg: 92, heightM: 1.74 } },
+  cues: [{ id: "kidneys", raisedBy: "b:adherence", followUp: "b:kidneys", missed: "The patient asked whether his kidneys are failing. You moved on without exploring his worry.", practise: "Ask what he has been told and what he fears, then explain what the result means for him." }],
+  plan: [
+    plan("six-months", "Recheck in six months", "weak", "Too slow: he is above target with heavy albuminuria."),
+    plan("acei", "Offer an ACE inhibitor or ARB", "right", "With an ACR of 70 or more, it protects his kidneys as well as lowering blood pressure."),
+    plan("amlodipine", "Increase the amlodipine and leave it there", "unsafe", "It ignores the albuminuria, so kidney damage continues."),
+    plan("bloods", "Check U&Es one to two weeks after starting", "right", "Kidney function and potassium are checked after starting and after each dose increase.", true),
+    plan("target", "Aim for a clinic blood pressure below 130/80", "right", "That is the target when the ACR is 70 or more."),
+    plan("no-bloods", "Start an ACE inhibitor with no blood test until the annual review", "unsafe", "A rise in creatinine or potassium would go unnoticed."),
+    plan("home", "Recheck home blood pressure in four weeks", "right", "It shows whether the new medicine has brought him to target.", true),
+    plan("diuretic", "Add indapamide to reach the target", "weak", "It lowers blood pressure but is not the priority medicine for albuminuria."),
+  ],
+  safetyNet: [net.vague, net.sick, net.lips, net.none, plan("dizzy", "Dizzy or faint on the new tablet: contact us", "right", "It could mean his blood pressure is running too low.")],
+  rubric: { concerns: { full: ["b:kidneys"], partial: ["b:adherence"] }, serious: { full: ["b:symptoms"], partial: ["b:exam"] }, history: ["b:meds", "b:allergy", "b:history"] },
+  learnMore: [NG136, { title: "Chronic kidney disease: assessment and management (NG203)", source: "NICE", url: "https://www.nice.org.uk/guidance/ng203" }],
+};
+
+// ---------------------------------------------------------------- Case 15: Preferred Product, No National Supply
+const U = "supply-shortage-assessment";
+const SPS = "Specialist Pharmacy Service · managing medicines shortages";
+const supplyShortage: ClinicVisit = {
+  pilot: pilotOf(
+    decision(U, ["adherence", "supply", "home"], [
+      opt("a", "Controlled, but supply needs resolving before doses run out", "best", "His home readings are on target, so this is not a blood pressure problem. His exact product is unavailable nationally and he has three doses left, so a verified alternative is needed today.", SPS, "You arrange a suitable alternative before he runs out."),
+      opt("b", "Any diuretic is equivalent: substitute freely", "unsafe", "Modified-release and standard-release indapamide are not interchangeable without a prescriber’s decision, and no Serious Shortage Protocol applies.", SPS, "He is given an unverified substitute."),
+      opt("c", "Not urgent: he can try other pharmacies", "acceptable", "That helps with a local shortage. This one is national, and with three doses left he would run out while looking.", SPS, "He runs out while searching."),
+      opt("d", "Safe to stop until supply returns", "unsafe", "His blood pressure is controlled because he takes it. Stopping with no date for resupply leaves his hypertension untreated.", SPS, "His blood pressure rises untreated."),
+    ]),
+    [
+      { id: "adherence", why: "Three doses left and he has never missed one, so there are only days to sort this out." },
+      { id: "supply", why: "The exact product is unavailable nationally with no local stock, so trying other pharmacies will not solve it." },
+      { id: "home", why: "A home average of 128/78 shows his blood pressure is controlled on this treatment." },
+    ],
+    "You correctly saw a supply problem to resolve today, not a blood pressure problem.",
+    "Your blood pressure is well controlled, so the only problem is the supply. Your exact tablet is out of stock across the country, and it is not safe to swap it for any water tablet or to stop. I’ll prescribe a suitable alternative today so you do not miss a dose, and explain how it differs. We will check your blood pressure and a blood test in about four weeks. If the pharmacy cannot supply it, ring us the same day.",
+  ),
+  stages: [
+    stage("ask", U, "Ask the patient", "He says the pharmacy cannot get his tablet. What do you ask?", [
+      q("u:job", "distractor", "What do you do for work?", "Background. It does not solve the supply problem.", { say: "I’m retired now." }),
+      q("u:worry", "useful", "What worries you about running out?", "Useful. His worry is reasonable, and he needs a clear plan today.", { say: "My dad had a stroke after he stopped his. I’ve not missed one in six years.", after: "u:doses" }),
+      q("u:doses", "key", "How many tablets do you have left?", "This is the key question. Three doses means this has to be sorted within days.", { action: "adherence", say: "Three. I’ve never missed a dose and I’m worried about running out." }),
+      q("u:sleep", "distractor", "How are you sleeping?", "Not what decides today’s question.", { say: "Fine." }),
+      q("u:symptoms", "useful", "Any dizziness, cramps or gout?", "Useful. He tolerates indapamide well.", { action: "symptoms", say: "I feel well. No dizziness, no cramps, no gout." }),
+      q("u:lifestyle", "useful", "Tell me about exercise and alcohol", "Useful, though it does not change today’s plan.", { action: "lifestyle", say: "I keep active and I hardly drink." }),
+    ]),
+    stage("medicines", U, "Check the medicine and its supply", "His usual product is out of stock. What do you check?", [
+      q("u:eke", "distractor", "Suggest he takes one every other day to make them last", "Halving the dose is a change of treatment, not a supply plan.", { say: "Would that be all right? Nobody’s told me to." }),
+      q("u:meds", "useful", "Confirm the exact product and formulation he takes", "Useful. The formulation is what makes substitution less than simple.", { action: "meds", result: "Indapamide 1.5 mg modified-release, one each morning. Nothing else." }),
+      q("u:supply", "key", "Check the stock bulletin: which product, national or local, and how long", "This is the key check. A national shortage means other pharmacies will not have it either.", { action: "supply", result: "Training bulletin: indapamide 1.5 mg modified-release is unavailable nationally, with no local stock. He has three doses left." }),
+      q("u:online", "distractor", "Suggest he buys it online", "Unregulated online supply is not a safe answer.", { say: "Is that safe? I wouldn’t know where to look." }),
+      q("u:ssp", "useful", "Check whether a Serious Shortage Protocol applies", "Useful. Without one, a pharmacist cannot substitute and a new prescription is needed.", { action: "ssp", result: "No Serious Shortage Protocol applies in this scenario, so a pharmacist cannot substitute without a new prescription." }),
+      q("u:alternative", "useful", "Review the licensed alternatives and whether they are equivalent", "Useful. The alternative has to be a prescriber’s decision, not an assumption.", { action: "alternative", result: "A different modified-release product may be available. Standard-release 2.5 mg is not interchangeable with modified-release 1.5 mg without a prescriber’s decision." }),
+      q("u:allergy", "useful", "Any allergies or reactions to medicines?", "Useful to record before a change.", { action: "allergy", say: "No allergies." }),
+      q("u:formulary", "useful", "Check the local formulary", "Useful. It shows which alternatives are supported locally.", { action: "formulary", result: "Illustrative formulary: indapamide standard-release and modified-release are both listed. Check your own ICB formulary." }),
+    ]),
+    stage("readings", U, "Check his readings", "Clinic BP is 136/82. What do you look at?", [
+      q("u:repeat", "distractor", "Repeat the clinic reading", "It tells you nothing new.", { result: "Third clinic reading: 134/80 mmHg." }),
+      q("u:home", "key", "Review his home readings", "This is the key check. He is controlled on this treatment, so the aim is to keep it going.", { action: "home", result: "Home readings average 128/78 mmHg." }),
+      q("u:legs", "distractor", "Measure blood pressure in his legs", "Not indicated here.", { result: "No leg cuff is available in the room today." }),
+      q("u:exam", "useful", "Check his standing blood pressure", "Useful. No postural drop.", { action: "examination", result: "Clinic BP 136/82 mmHg. No postural drop." }),
+    ]),
+    stage("results", U, "Check results and history", "Before you close, what else do you need to see?", [
+      q("u:cxr", "distractor", "Request a chest X-ray", "Nothing calls for it.", { result: "Chest X-ray requested. There is no result today." }),
+      q("u:bloods", "key", "Check his kidney function and electrolytes", "This is the key check. Normal results are the baseline to compare against after a switch.", { action: "bloods", result: "eGFR 70, potassium 4.1, sodium 138 mmol/L, two months ago." }),
+      q("u:echo", "distractor", "Request an echocardiogram", "Not indicated.", { result: "Not requested: he has no symptoms or signs of heart disease." }),
+      q("u:history", "useful", "Review his other conditions", "Useful. Nothing limits the choice of alternative.", { action: "history", result: "Hypertension for six years. No diabetes, gout or kidney disease." }),
+    ]),
+  ],
+  record: {
+    appointment: { time: "09:10", reason: "Medicine out of stock" },
+    problems: ["Hypertension"], medicines: [{ name: "Indapamide 1.5 mg modified-release tablets", directions: "One each morning" }], medicinesNote: "Prescribed items only.",
+    results: [{ when: "Two months ago", text: "eGFR 70, potassium 4.1, sodium 138 mmol/L" }],
+    letters: [],
+    observations: [{ when: "Two months ago", text: "Clinic BP 134/80 mmHg" }],
+  },
+  observations: { bp: { systolic: 136, diastolic: 82, heartRate: 68, recorded: "Reading taken by the healthcare assistant today: 136/82 mmHg, seated.", arm: "His upper arm measures 30 cm round.", positions: positions("his"), cuffs: cuffs("standard") }, body: { weightKg: 80, heightM: 1.76 } },
+  cues: [{ id: "worry", raisedBy: "u:doses", followUp: "u:worry", missed: "The patient said he is worried about running out. You moved on without exploring it.", practise: "Ask what worries him and tell him plainly what will happen before his tablets run out." }],
+  plan: [
+    plan("other-pharmacies", "Ask him to try other pharmacies and come back", "weak", "The shortage is national, so he would run out while looking."),
+    plan("alternative", "Prescribe a suitable licensed alternative today", "right", "He has three doses left and no Serious Shortage Protocol applies, so he needs a new prescription."),
+    plan("stop", "Tell him to stop until supply returns", "unsafe", "His blood pressure would rise with no date for resupply."),
+    plan("bp", "Recheck blood pressure in four weeks", "right", "A different formulation may not control his blood pressure in the same way.", true),
+    plan("explain", "Tell him what has changed and why", "right", "He needs to know the new product is different and why it was chosen."),
+    plan("reissue", "Reissue the unavailable product and leave it", "unsafe", "The prescription cannot be filled, so he would run out."),
+    plan("bloods", "Recheck U&Es about four weeks after the switch", "right", "Sodium and potassium are checked after a change of diuretic.", true),
+    plan("wait", "Wait to see whether stock returns this week", "weak", "There is no date for resupply and he has three doses left."),
+  ],
+  safetyNet: [net.vague, plan("supply", "If the pharmacy cannot supply the new item: contact us the same day", "right", "He must not run out while it is sorted."), plan("effects", "Dizzy, cramps or passing much more urine: tell us", "right", "These would suggest the new product is acting differently."), net.none, plan("both", "Do not take the old and new tablets together", "right", "Taking both would double his dose.")],
+  rubric: { concerns: { full: ["u:worry"], partial: ["u:doses"] }, serious: { full: ["u:symptoms"], partial: ["u:exam"] }, history: ["u:meds", "u:allergy", "u:history"] },
+  learnMore: [NG136, { title: "Medicines Supply Tool and shortage guidance", source: "Specialist Pharmacy Service", url: "https://www.sps.nhs.uk/home/tools/medicines-supply-tool/" }],
+};
+
+// ---------------------------------------------------------------- Case 16: 26 Weeks: BP and Maternal Red Flags
+const E = "pregnancy-26-assessment";
+const PET = "NICE NG133 · pre-eclampsia";
+const pregnancy26: ClinicVisit = {
+  pilot: pilotOf(
+    decision(E, ["symptoms", "examination", "bloods"], [
+      opt("a", "Pre-eclampsia with severe features: emergency", "best", "New hypertension of 160/110 or more after 20 weeks with proteinuria, headache, visual disturbance, epigastric pain, low platelets and raised ALT is pre-eclampsia with severe features. She needs obstetric assessment now.", PET, "You arrange emergency obstetric admission."),
+      opt("b", "Migraine: treat the headache", "unsafe", "A headache with flashing lights at 26 weeks, a blood pressure of 164/112 and protein in the urine is pre-eclampsia until proved otherwise.", PET, "Mother and baby are put at risk."),
+      opt("c", "Gestational hypertension: day unit this week", "acceptable", "It is hypertension in pregnancy, but proteinuria, symptoms and abnormal bloods make it pre-eclampsia with severe features. It cannot wait for a day-unit appointment.", PET, "A dangerous delay."),
+      opt("d", "Chronic hypertension: start treatment in primary care", "unsafe", "Her booking blood pressure was normal, so this is new. Treating it as chronic hypertension in primary care delays emergency care.", PET, "Emergency care is delayed."),
+    ]),
+    [
+      { id: "symptoms", why: "Severe headache, flashing lights, pain under the ribs, vomiting and reduced movements are features of severe pre-eclampsia." },
+      { id: "examination", why: "A blood pressure of 164/112, repeated at 162/110, with protein 2+ and brisk reflexes, needs same-day obstetric assessment." },
+      { id: "bloods", why: "Platelets of 95 and an ALT of 82 show the liver and blood are affected." },
+    ],
+    "You correctly recognised pre-eclampsia with severe features as an emergency.",
+    "I’m worried that your blood pressure, the protein in your urine and your symptoms together mean a condition called pre-eclampsia, and it needs treating in hospital today. I’m ringing the maternity unit now and arranging an ambulance, and I’ll stay with you until it comes. They will look after you and check the baby straight away. You have done exactly the right thing by coming in.",
+  ),
+  stages: [
+    stage("ask", E, "Ask the patient", "She is 26 weeks pregnant with a headache and flashing lights. What do you ask?", [
+      q("e:job", "distractor", "What do you do for work?", "Not now. This is an emergency.", { say: "I work in a nursery." }),
+      q("e:movements", "useful", "Tell me about the baby’s movements", "Useful. Reduced movements make this more urgent, and the obstetric team does not yet know.", { action: "pregnancy", say: "Much quieter than usual since this morning. I’m 26 weeks. Nobody at the hospital knows yet.", after: "e:symptoms" }),
+      q("e:symptoms", "key", "Tell me about the headache and anything else you have noticed", "This is the key question. Headache, visual disturbance, pain under the ribs and vomiting are features of severe pre-eclampsia.", { action: "symptoms", say: "A terrible headache since yesterday, flashing lights and a pain under my ribs. I’ve been sick once. And the baby’s moved less today." }),
+      q("e:diet", "distractor", "Ask about her diet and exercise", "Not today. This is an emergency; lifestyle advice waits.", { action: "lifestyle", say: "Is that important right now?" }),
+      q("e:fear", "useful", "You look frightened. What are you most worried about?", "Useful. She needs to know what happens next and why.", { action: "adherence", say: "Is my baby all right? What happens now?" }),
+      q("e:history", "useful", "Is this your first pregnancy? Any blood pressure or kidney problems before?", "Useful. A first pregnancy with no previous hypertension makes this new.", { action: "history", say: "My first. I’ve never had high blood pressure or anything wrong with my kidneys." }),
+    ]),
+    stage("medicines", E, "Check what she takes", "Her record shows no repeat medicines. What do you check?", [
+      q("e:pharmacy", "distractor", "Ask which pharmacy she uses", "Not now. Every minute matters and this changes nothing.", { say: "Does that matter?" }),
+      q("e:meds", "key", "Are you taking any medicines, or anything you buy?", "This is the key question. She takes nothing that would explain this or need stopping.", { action: "meds", say: "Only pregnancy vitamins. Paracetamol didn’t touch the headache." }),
+      q("e:allergy", "useful", "Any allergies? Do you have asthma?", "Useful. The obstetric team will need this to choose treatment.", { action: "allergy", say: "No allergies, and no asthma." }),
+      q("e:vitamins", "distractor", "Ask which pregnancy vitamins she takes", "It will not change what happens now.", { say: "Just the ordinary ones." }),
+      q("e:pathway", "useful", "Check the local pathway for severe hypertension in pregnancy", "Useful. It tells you where to send her.", { action: "formulary", result: "Illustrative local pathway: 160/110 or more in pregnancy, or pre-eclampsia with symptoms, goes to the obstetric unit the same day. Check your own ICB pathway." }),
+    ]),
+    stage("readings", E, "Examine her", "The first reading was 164/112. What do you do?", [
+      q("e:rest", "distractor", "Ask her to rest for 30 minutes and recheck", "Waiting delays an emergency.", { result: "Not done: she needs assessment now." }),
+      q("e:exam", "key", "Repeat her blood pressure, dip her urine and examine her", "This is the key check. Severe hypertension with protein and these signs needs same-day obstetric assessment.", { action: "examination", result: "BP 164/112, repeat 162/110 mmHg. Urine protein 2+. Tender under the ribs, brisk reflexes, swollen face and hands." }),
+      q("e:legs", "distractor", "Measure blood pressure in her legs", "Not indicated here.", { result: "No leg cuff is available in the room today." }),
+      q("e:booking", "useful", "Look at her booking blood pressure", "Useful. A normal booking reading makes this new hypertension.", { action: "home", result: "Booking BP was 112/70 mmHg." }),
+    ]),
+    stage("results", E, "Check results and who knows", "Before you close, what else do you need?", [
+      q("e:wait", "distractor", "Wait for every blood result before deciding", "Do not wait. Her symptoms and blood pressure already mean she needs hospital now.", { result: "Further results would take hours to come back." }),
+      q("e:bloods", "key", "Check the blood results already available", "This is the key check. Low platelets and a raised ALT show severe features.", { action: "bloods", result: "Platelets 95 ×10⁹/L, ALT 82, creatinine 105 µmol/L." }),
+      q("e:protein", "useful", "Check her urine protein result", "Useful. It confirms significant proteinuria.", { action: "protein", result: "Urine protein:creatinine ratio 42 mg/mmol." }),
+      q("e:obstetric", "useful", "Confirm her gestation and whether the obstetric team knows", "Useful. Nobody has contacted them yet, so that is your next action.", { action: "obstetric", result: "26 weeks. Reduced fetal movements. The obstetric team has not been contacted." }),
+      q("e:ct", "distractor", "Request a CT head", "She needs obstetric assessment, not imaging arranged from primary care.", { result: "Not requested." }),
+    ]),
+  ],
+  record: {
+    appointment: { time: "15:10", reason: "Urgent: pregnant with a headache" },
+    problems: ["Pregnant: 26 weeks (first pregnancy)"], medicines: [], medicinesNote: "No repeat medicines.",
+    results: [{ when: "At booking", text: "Urine: no protein" }],
+    letters: [{
+      id: "booking", title: "Antenatal booking summary",
+      from: "C. Sample, Community Midwife", department: "Maternity Services",
+      address: ["Northfield General Hospital (fictional)", "1 Example Road, Northfield NF1 0AA"],
+      date: "At 10 weeks", to: "The GP, Riverside Medical Practice (fictional)",
+      diagnoses: ["First pregnancy; low risk at booking"],
+      examination: ["Booking BP 112/70 mmHg", "BMI 24"],
+      results: ["Booking bloods normal", "Urine: no protein"],
+      recommendations: ["Routine antenatal care.", "Contact the maternity unit with headache, visual disturbance, swelling or reduced movements."],
+    }],
+    observations: [{ when: "At booking", text: "BP 112/70 mmHg" }],
+  },
+  observations: { bp: { systolic: 164, diastolic: 112, heartRate: 92, recorded: "Reading taken by the nurse today: 164/112 mmHg, seated.", arm: "Her upper arm measures 28 cm round.", positions: positions("her"), cuffs: cuffs("standard") }, body: { weightKg: 72, heightM: 1.66 } },
+  cues: [{ id: "movements", raisedBy: "e:symptoms", followUp: "e:movements", missed: "The patient said the baby has moved less today. You moved on without exploring it.", practise: "Ask about fetal movements and tell the obstetric team at once." }],
+  plan: [
+    plan("day-unit", "Book the antenatal day unit this week", "weak", "Severe features cannot wait for an appointment."),
+    plan("call", "Speak to the obstetric team now", "right", "She needs same-day assessment and they need to expect her."),
+    plan("migraine", "Treat it as a migraine and review in a week", "unsafe", "This is pre-eclampsia with severe features; delay risks eclampsia and harm to the baby."),
+    plan("ambulance", "Arrange ambulance transfer to the obstetric unit", "right", "She is not safe to travel by herself."),
+    plan("stay", "Stay with her and repeat her blood pressure while she waits", "right", "She could deteriorate quickly.", true),
+    plan("own-way", "Ask her to make her own way in when she can", "unsafe", "She could fit or deteriorate on the way."),
+    plan("movements", "Report the baby’s movements to the obstetric team", "right", "Reduced movements change how urgently the baby is assessed.", true),
+    plan("handover", "Send her blood pressure, urine result and symptoms with her", "right", "A clear handover avoids delay on arrival."),
+  ],
+  safetyNet: [net.vague, plan("fit", "A fit, or she becomes drowsy: call 999 at once", "right", "These would mean eclampsia."), plan("bleed", "Bleeding or severe tummy pain: tell us at once", "right", "These could mean placental abruption."), net.none, plan("wait", "Do not drive or go home; wait here with us", "right", "She needs to be watched until the ambulance arrives.")],
+  rubric: { concerns: { full: ["e:fear"], partial: ["e:movements"] }, serious: { full: ["e:symptoms"], partial: ["e:exam", "e:movements"] }, history: ["e:meds", "e:allergy", "e:history"] },
+  learnMore: [{ title: "Hypertension in pregnancy: diagnosis and management (NG133)", source: "NICE", url: "https://www.nice.org.uk/guidance/ng133" }],
+};
+
+export const clinicVisits: Record<string, ClinicVisit> = { foundation, intermediate, advanced, "first-prescription": firstPrescription, "young-adult": youngAdult, "step-two": stepTwo, "ace-renal": aceRenal, "severe-bp": severeBp, "pregnancy-planning": pregnancyPlanning, frailty, "resistant-ckd": resistantCkd, "amlodipine-oedema": oedema, "albuminuric-ckd": albuminuricCkd, "supply-shortage": supplyShortage, "pregnancy-26": pregnancy26 };

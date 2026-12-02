@@ -15,8 +15,8 @@ const words = (t: string) => t.trim().split(/\s+/).length;
 const ids = Object.keys(clinicVisits);
 
 describe("Clinic visits rolled out beyond case 4 (draft): content", () => {
-  it("covers cases 1 to 3 and 5 to 13 so far, and stays a draft for educators", () => {
-    expect(ids).toEqual(["foundation", "intermediate", "advanced", "first-prescription", "young-adult", "step-two", "ace-renal", "severe-bp", "pregnancy-planning", "frailty", "resistant-ckd", "amlodipine-oedema"]);
+  it("covers cases 1 to 3 and 5 to 16 so far, and stays a draft for educators", () => {
+    expect(ids).toEqual(["foundation", "intermediate", "advanced", "first-prescription", "young-adult", "step-two", "ace-renal", "severe-bp", "pregnancy-planning", "frailty", "resistant-ckd", "amlodipine-oedema", "albuminuric-ckd", "supply-shortage", "pregnancy-26"]);
     for (const id of ids) { expect(assessmentPilotFor(id, false), id).toBeUndefined(); expect(assessmentPilotFor(id, true), id).toBe(clinicVisits[id]!.pilot); }
   });
   it.each(ids)("%s: four stages, one key question each, not listed first, with distractors and a reply or result for everything", (id) => {
@@ -46,7 +46,7 @@ describe("Clinic visits rolled out beyond case 4 (draft): content", () => {
     expect(d.prompt).toBe("What is your assessment?");
     expect(d.options).toHaveLength(4);
     expect(d.options.filter((o) => o.quality === "best")).toHaveLength(1);
-    for (const o of d.options) { expect(words(o.text), o.id).toBeLessThanOrEqual(10); expect(words(o.feedback), o.id).toBeLessThanOrEqual(50); expect(o.source).toMatch(/NICE NG(136|148|133|203)/); }
+    for (const o of d.options) { expect(words(o.text), o.id).toBeLessThanOrEqual(10); expect(words(o.feedback), o.id).toBeLessThanOrEqual(50); expect(o.source).toMatch(/NICE NG(136|148|133|203)|Specialist Pharmacy Service/); }
     const keys = v.stages.flatMap((s) => s.bank).filter((i) => i.kind === "key").map((i) => i.actionId);
     const essential = v.pilot.essential[d.id]!;
     expect(essential.length).toBeGreaterThanOrEqual(3);
