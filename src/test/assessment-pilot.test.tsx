@@ -28,7 +28,9 @@ describe("Guided / Assessment pilot on case 4: content and pass rule", () => {
       expect(st.bank[0]!.kind, `${st.id}: the key question must not be listed first`).not.toBe("key");
       for (const i of st.bank) {
         expect(i.response.length).toBeGreaterThan(20);
-        if (i.kind === "distractor") expect(i.actionId).toBeUndefined(); else expect(c.actions.some((a) => a.id === i.actionId), i.id).toBe(true);
+        if (i.kind === "distractor" || i.after) expect(i.actionId).toBeUndefined(); else expect(c.actions.some((a) => a.id === i.actionId), i.id).toBe(true);
+        // A follow-up is only offered once the patient has raised it, in the same stage
+        if (i.after) expect(st.bank.some((x) => x.id === i.after), i.id).toBe(true);
       }
     }
     // The key questions are exactly the essential findings the decisions depend on
@@ -42,21 +44,15 @@ describe("Guided / Assessment pilot on case 4: content and pass rule", () => {
     expect(assessmentPilotFor("complex", false)).toBeUndefined();
     expect(assessmentPilotFor("complex", true)).toBe(pilot);
   });
-  it("decision 1 classifies and decision 2 acts: distinct options of similar length, one best each, sourced", () => {
-    const [d1, d2] = pilot.decisions;
-    expect(d1!.prompt).toBe("Which classification is best supported at this point?");
-    expect(d2!.prompt).toBe("What do you do next?");
-    for (const d of pilot.decisions) {
-      expect(d.options.filter((o) => o.quality === "best")).toHaveLength(1);
-      const lengths = d.options.map((o) => words(o.text));
-      expect(Math.max(...lengths) - Math.min(...lengths), d.id).toBeLessThanOrEqual(8);
-      for (const o of d.options) { expect(o.source).toBeTruthy(); expect(words(o.feedback), `${d.id}/${o.id}`).toBeLessThanOrEqual(50); }
-    }
-    // Decision 1 names four different conclusions, none of them an action
-    // Neutral, parallel wording: no option gives itself away by length or by carrying its own reason
-    expect(d1!.options.map((o) => o.text)).toEqual(["Resistant hypertension remains unconfirmed", "Resistant hypertension is confirmed", "White-coat hypertension is the best explanation", "Secondary hypertension is the best explanation"]);
-    for (const o of d1!.options) expect(o.text).not.toMatch(/[:;]|because|not yet/i);
-    for (const o of d1!.options) expect(o.text).not.toMatch(/\b(refer|stop|add|increase|arrange)\b/i);
+  it("one closing decision: four assessments in short, parallel wording, one best, each sourced", () => {
+    expect(pilot.decisions).toHaveLength(1);
+    const d = pilot.decisions[0]!;
+    expect(d.prompt).toBe("What is your assessment?");
+    expect(d.options.map((o) => o.text)).toEqual(["Resistant hypertension remains unconfirmed", "Confirmed resistant hypertension", "White-coat effect", "Suspected secondary hypertension"]);
+    expect(d.options.filter((o) => o.quality === "best")).toHaveLength(1);
+    for (const o of d.options) { expect(o.source).toBeTruthy(); expect(words(o.feedback), o.id).toBeLessThanOrEqual(50); expect(o.text).not.toMatch(/[:;]|because|not yet|\b(refer|stop|add|increase|arrange)\b/i); }
+    expect(pilot.reflectionPrompt).toBe("Which finding shaped your decision, and why?");
+    expect(pilot.explainPrompt).toBe("What would you do next?");
   });
   it("defines essential findings per decision, each a real request with a reason", () => {
     const c = pilotCase(complex, pilot);
@@ -71,7 +67,7 @@ describe("Guided / Assessment pilot on case 4: content and pass rule", () => {
   it("scores the decision and the use of evidence separately", () => {
     const all = ["adherence", "otc", "home"];
     const complete = reviewDecision(pilot, "c4-evidence", "a", all, "assessment", "otc");
-    expect(complete).toMatchObject({ outcome: "correct-complete", decisionCorrect: true, decisionLabel: "Classification correct", evidence: "used", evidenceLabel: "Evidence reviewed and used" });
+    expect(complete).toMatchObject({ outcome: "correct-complete", decisionCorrect: true, decisionLabel: "BP decision correct", evidence: "used", evidenceLabel: "Evidence reviewed and used" });
     // More than one finding is defensible
     for (const id of all) expect(reviewDecision(pilot, "c4-evidence", "a", all, "assessment", id).evidence, id).toBe("used");
     // Opened everything but cited something the decision does not rest on, or nothing
@@ -82,8 +78,7 @@ describe("Guided / Assessment pilot on case 4: content and pass rule", () => {
     const skipped = reviewDecision(pilot, "c4-evidence", "a", ["adherence", "home"], "assessment", "adherence");
     expect(skipped).toMatchObject({ outcome: "correct-incomplete", label: "Decision correct · assessment incomplete", evidence: "insufficient" });
     expect(skipped.missed.map((m) => m.id)).toEqual(["otc"]);
-    expect(reviewDecision(pilot, "c4-evidence", "b", all, "assessment", "otc")).toMatchObject({ outcome: "not-correct", decisionLabel: "Classification not supported by the findings", evidence: "used" });
-    expect(reviewDecision(pilot, "c4-action", "a", ["bloods", "otc", "adherence"], "assessment", "bloods").decisionLabel).toBe("Action correct");
+    expect(reviewDecision(pilot, "c4-evidence", "b", all, "assessment", "otc")).toMatchObject({ outcome: "not-correct", decisionLabel: "BP decision not supported by the findings", evidence: "used" });
     // Coached mode has no cited finding: reviewing the essentials is enough
     expect(reviewDecision(pilot, "c4-evidence", "a", all, "guided")).toMatchObject({ outcome: "correct-complete", evidence: "reviewed" });
     expect(assessmentPassed([complete, skipped], pilot)).toBe(false);
@@ -91,7 +86,7 @@ describe("Guided / Assessment pilot on case 4: content and pass rule", () => {
   });
   it("RELEASE TEST: correct classification with no findings opened is 'correct classification, insufficient evidence reviewed'", () => {
     const r = reviewDecision(pilot, "c4-evidence", "a", [], "assessment", NO_FINDING);
-    expect(r.decisionLabel).toBe("Classification correct");
+    expect(r.decisionLabel).toBe("BP decision correct");
     expect(r.evidenceLabel).toBe("Insufficient evidence reviewed");
     expect(r.outcome).toBe("correct-incomplete");
     expect(r.missed).toHaveLength(3);
@@ -114,7 +109,7 @@ describe("Patient voice in the coached consultation (draft)", () => {
     const bank = coachStages["complex"]!.flatMap((s) => s.bank);
     const spoken = bank.filter((i) => i.say);
     expect(spoken.map((i) => i.id).sort()).toEqual(Object.keys(coachReplies).sort());
-    expect(spoken).toHaveLength(10);
+    expect(spoken).toHaveLength(11);
     // Helpful and unhelpful questions are both voiced
     expect(new Set(spoken.map((i) => i.kind))).toEqual(new Set(["key", "useful", "distractor"]));
     for (const i of spoken) {
@@ -149,7 +144,7 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     const stage = (id: string) => r.container.querySelector(`[data-coach-stage='${id}']`) as HTMLElement;
     // 1. The record: what is prescribed, the last result and the letter. Nothing can be asked yet
     expect(step()).toBe("record");
-    expect(r.container.querySelector("[data-coach-progress]")!.textContent).toBe("Step 1 of 6 · Record");
+    expect(r.container.querySelector("[data-coach-progress]")!.textContent).toBe("Step 1 of 7 · Record");
     const record = r.container.querySelector("[data-patient-record]") as HTMLElement;
     expect(r.container.querySelector("[data-appointment]")!.textContent).toMatch(/10:20.*Blood pressure review/);
     expect(within(record).getAllByRole("tab").map((t) => t.textContent)).toEqual(["Letters", "Results", "Medicines", "Observations"]);
@@ -192,7 +187,7 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     fireEvent.click(within(stage("ask")).getByText("Why"));
     expect(why).toBeVisible();
     expect(screen.getByText("Find the key question to move on.")).toBeVisible();
-    expect(r.container.querySelector("[data-coach-tally]")!.textContent).toBe("Key questions found: 0 of 3 · Questions asked: 1");
+    expect(r.container.querySelector("[data-coach-tally]")!.textContent).toBe("Key questions found: 0 of 4 · Questions asked: 1");
     // A second unhelpful pick offers a hint
     expect(screen.queryByRole("button", { name: /Show me the key question/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "How long have you had high blood pressure?" }));
@@ -220,41 +215,64 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     fireEvent.click(screen.getByRole("button", { name: "Look at her home BP diary and how she measures" }));
     // A check is not something she says: no patient reply
     expect(r.container.querySelector("[data-patient-reply='obs:home']")).toBeNull();
-    // 4. The decision on its own screen
+    fireEvent.click(screen.getByRole("button", { name: /Next: Check results and causes/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Check kidney function, potassium and sodium" }));
+    // 4. Close the consultation: assessment, the finding that shaped it, and the plan, on one screen
     fireEvent.click(screen.getByRole("button", { name: /Go to the decision/ }));
     expect(step()).toBe("decide");
     expect(r.container.querySelector("[data-coached]")).toBeNull();
-    // Assessed as you go: a wrong first answer is scored, with feedback at once, and can be retried to learn
-    fireEvent.click(screen.getByRole("radio", { name: "Resistant hypertension is confirmed" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Supports my choice: Do you take anything/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Submit decision" }));
-    let verdict = r.container.querySelector("[data-dialogue-verdict]") as HTMLElement;
-    expect(verdict.getAttribute("data-assessment-verdict")).toBe("not-correct");
-    expect(verdict.querySelector("[data-score='gathering']")!.textContent).toBe("Information gathering: 3 of 3 important questions asked");
-    expect(verdict.querySelector("[data-score='decision']")!.textContent).toBe("Classification not supported by the findings");
-    expect(verdict.querySelector("[data-score='reasoning']")!.textContent).toBe("Clinical reasoning not shown");
-    fireEvent.click(screen.getByRole("button", { name: /Try again/ }));
+    expect(screen.getByRole("heading", { name: "Close the consultation" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "What is your assessment?" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Patient record" })).toBeVisible();
     fireEvent.click(screen.getByRole("radio", { name: "Resistant hypertension remains unconfirmed" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Supports my choice: Do you take anything/ }));
+    // Only what was actually asked can be named as the finding
+    const shaped = screen.getByRole("combobox", { name: "Finding that shaped your decision" });
+    expect(within(shaped).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choose from what you found", "Does high blood pressure run in your family?", "How often do you manage to take each tablet?", "How long have you had high blood pressure?", "Do you take anything you buy yourself, such as painkillers?", "Look at her home BP diary and how she measures", "Check kidney function, potassium and sodium"]);
+    fireEvent.change(shaped, { target: { value: "med:otc" } });
+    expect(r.container.querySelector("[data-shaped-answer]")!.textContent).toMatch(/Only ibuprofen, for my knee/);
+    fireEvent.change(screen.getByLabelText("Your reasoning"), { target: { value: "The ibuprofen could be raising her blood pressure." } });
+    fireEvent.change(screen.getByLabelText("What you would do next"), { target: { value: "Swap the ibuprofen, sort the side effects, repeat bloods this week." } });
     fireEvent.click(screen.getByRole("button", { name: "Submit decision" }));
-    // The first submission is the one that counts; the retry is recorded separately
-    verdict = r.container.querySelector("[data-dialogue-verdict]") as HTMLElement;
-    expect(verdict.getAttribute("data-assessment-verdict")).toBe("not-correct");
-    expect(verdict.querySelector("[data-attempts]")!.textContent).toMatch(/Scored on your first submission\. Later attempts \(1\)/);
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    // Decision 2: she is already in the room, so it goes straight to its stage
-    expect(step()).toBe("results");
-    expect(r.container.querySelector("[data-coach-progress]")!.textContent).toBe("Step 1 of 2 · Check results and causes");
+    // Straight to a short debrief: the decision, the consultation, and what to practise
+    const debrief = screen.getByRole("region", { name: "Assessment debrief" });
+    expect(within(debrief).getByRole("heading", { name: "Consultation debrief" })).toBeVisible();
+    const card = (id: string) => debrief.querySelector(`[data-card='${id}']`) as HTMLElement;
+    expect(card("decision").textContent).toBe("BP decision correctYou correctly kept resistant hypertension unconfirmed.");
+    // She mentioned ankle swelling and the learner moved on
+    expect(card("consultation").getAttribute("data-complete")).toBe("no");
+    expect(card("consultation").textContent).toBe("Consultation incompleteThe patient mentioned ankle swelling. You moved on without exploring it.");
+    expect(card("practise").textContent).toMatch(/Practise next.*Ask when it started, whether one or both legs are affected/);
+    // The detail is one tap away
+    const evidence = debrief.querySelector("[data-review-evidence]") as HTMLElement;
+    expect(within(evidence).getByText(/Clinical reasoning shown/)).not.toBeVisible();
+    fireEvent.click(within(evidence).getByText("Review evidence"));
+    expect(within(evidence).getByText(/Clinical reasoning shown/)).toBeVisible();
+    expect(evidence.textContent).toMatch(/Your reason: The ibuprofen could be raising her blood pressure\./);
+    expect(evidence.textContent).toMatch(/Your plan: Swap the ibuprofen/);
+    expect(debrief.querySelector("[data-coach-summary]")!.textContent).toBe("You found 4 of 4 key questions in 6 picks, 2 of them unhelpful.");
+    // Replaying and following up the ankle swelling makes the consultation complete
+    fireEvent.click(within(screen.getByRole("list", { name: "Case steps" })).getByRole("button", { name: "Finish" }));
+    fireEvent.click(screen.getByRole("button", { name: /Replay/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Call the patient in" }));
+    fireEvent.click(screen.getByRole("button", { name: /Start the consultation/ }));
+    expect(screen.queryByRole("button", { name: "Tell me more about the ankle swelling" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "How often do you manage to take each tablet?" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tell me more about the ankle swelling" }));
+    expect(r.container.querySelector("[data-patient-reply='ask:ankles']")!.textContent).toMatch(/Both ankles, and they’re worse by the evening/);
+    fireEvent.click(screen.getByRole("button", { name: /Next: Check her medicines/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Do you take anything you buy yourself, such as painkillers?" }));
+    fireEvent.click(screen.getByRole("button", { name: /Next: Check her readings/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Look at her home BP diary and how she measures" }));
+    fireEvent.click(screen.getByRole("button", { name: /Next: Check results and causes/ }));
     fireEvent.click(screen.getByRole("button", { name: "Check kidney function, potassium and sodium" }));
     fireEvent.click(screen.getByRole("button", { name: /Go to the decision/ }));
-    fireEvent.click(screen.getByRole("radio", { name: /^Stop the ibuprofen/ }));
-    fireEvent.click(screen.getByRole("button", { name: /^Supports my choice: Check kidney function/ }));
+    fireEvent.click(screen.getByRole("radio", { name: "Confirmed resistant hypertension" }));
     fireEvent.click(screen.getByRole("button", { name: "Submit decision" }));
-    expect((r.container.querySelector("[data-dialogue-verdict]") as HTMLElement).getAttribute("data-assessment-verdict")).toBe("correct-complete");
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    const debrief = screen.getByRole("region", { name: "Assessment debrief" });
-    expect(within(debrief).getByText("Coached · assessed as you go")).toBeVisible();
-    expect(debrief.querySelector("[data-decided='c4-action'] [data-score='reasoning']")!.textContent).toBe("Clinical reasoning shown");
-    expect(debrief.querySelector("[data-coach-summary]")!.textContent).toBe("You found 4 of 4 key questions in 6 picks, 2 of them unhelpful.");
+    const second = screen.getByRole("region", { name: "Assessment debrief" });
+    expect((second.querySelector("[data-card='decision']") as HTMLElement).getAttribute("data-correct")).toBe("no");
+    expect(second.querySelector("[data-card='decision']")!.textContent).toMatch(/BP decision not supported.*You chose “Confirmed resistant hypertension”/);
+    // Followed up the cue and asked the key questions, but named no finding
+    expect((second.querySelector("[data-card='consultation']") as HTMLElement).getAttribute("data-complete")).toBe("yes");
+    expect(second.querySelector("[data-card='practise']")!.textContent).toBe("Practise nextName the finding that shaped your decision.");
   });
 });

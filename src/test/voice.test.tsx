@@ -47,7 +47,7 @@ describe("voice clips stay in step with the on-screen text", () => {
     for (const t of clinicalTechniques) expect(voiceClips.find((c) => c.id === `technique:${t.id}`)?.matches, t.id).toBe(narrationText(t.title, t.steps));
     expect(voiceClips.find((c) => c.id === "technique:korotkoff")?.matches).toBe(narrationText("Manual BP: hear the Korotkoff sounds", korotkoffSteps.map((s) => s.replaceAll("**", ""))));
     for (const d of drugMonographs) expect(voiceClips.find((c) => c.id === `monograph:${d.id}`)?.matches, d.id).toBe(monographNarration(d));
-    expect(voiceClips).toHaveLength(28 + 16 + 10 + clinicalTechniques.length + 1 + drugMonographs.length);
+    expect(voiceClips).toHaveLength(28 + 16 + 11 + clinicalTechniques.length + 1 + drugMonographs.length);
   });
   it("spoken scripts say symbols and codes in words", () => {
     expect(toSpoken("Severe BP ≥180/120 mmHg | see NG136")).toBe("Severe BP at least 180 over 120 millimetres of mercury. see N G 1 3 6");

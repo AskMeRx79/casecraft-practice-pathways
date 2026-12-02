@@ -4,7 +4,8 @@ import type { PathwayCase } from "@/lib/data";
 import type { CaseProgress } from "@/lib/store";
 import { MessagesSquare } from "lucide-react";
 import { TechniqueCards } from "./ClinicalTechniqueCard";
-import { NO_FINDING, assessmentPassed, bpTechnique, coachSummary, learnMore, neutralAnswer, reasoningLabel, reviewCase, type AssessmentPilot, type Bearing, type CaseMode, type CoachItem, type DecisionReview } from "@/lib/assessment-pilot";
+import { AlertTriangle } from "lucide-react";
+import { NO_FINDING, assessmentPassed, bpTechnique, coachSummary, consultationSummary, learnMore, neutralAnswer, reasoningLabel, reviewCase, type AssessmentPilot, type Bearing, type CaseMode, type CoachItem, type DecisionReview } from "@/lib/assessment-pilot";
 import { cn } from "@/lib/utils";
 import { GlossCard } from "./GlossCard";
 import { DraftBadge } from "./Topics";
@@ -91,6 +92,21 @@ export function DialogueReasoning({ c, asked, reasoning, onReasoning, confidence
   );
 }
 
+/** The closing fields of the coached consultation: the finding that shaped the decision, why, and the plan in the learner's words. */
+export function CloseFields({ c, prompt, asked, shaped, onShaped, why, onWhy, planPrompt, plan, onPlan }: { c: PathwayCase; prompt: string; asked: CoachItem[]; shaped: string; onShaped: (id: string) => void; why: string; onWhy: (v: string) => void; planPrompt: string; plan: string; onPlan: (v: string) => void }) {
+  return (
+    <div className="mt-5 space-y-5" data-close-fields>
+      <div>
+        <label className="block text-lg font-bold" htmlFor="shaped-finding">{prompt}</label>
+        <select id="shaped-finding" aria-label="Finding that shaped your decision" className="mt-2 w-full rounded-lg border bg-card p-2 text-sm" value={shaped} onChange={(e) => onShaped(e.target.value)}><option value="">Choose from what you found</option>{asked.map((i) => <option key={i.id} value={i.id}>{i.label}</option>)}</select>
+        {shaped && <p className="mt-1 text-sm text-muted-foreground" data-shaped-answer>{neutralAnswer(c, asked.find((i) => i.id === shaped)!)}</p>}
+        <Textarea aria-label="Your reasoning" className="mt-2" rows={1} value={why} onChange={(e) => onWhy(e.target.value)} placeholder="Why it mattered, in a sentence" />
+      </div>
+      <label className="block text-lg font-bold">{planPrompt}<Textarea aria-label="What you would do next" className="mt-2 text-sm font-normal" rows={3} value={plan} onChange={(e) => onPlan(e.target.value)} placeholder="Summarise your plan as you would to the patient." /></label>
+    </div>
+  );
+}
+
 /** Dialogue assessment result for one decision: three separate scores, then what is reported but not scored. */
 export function DialogueVerdict({ review, noun }: { review: DecisionReview; noun: string }) {
   const d = review.dialogue!;
@@ -151,6 +167,11 @@ export function AssessmentDebrief({ c, pilot, progress, onExplain, onReview, onF
   const [tab, setTab] = useState<"result" | "checked" | "explain">("result");
   const tech = bpTechnique(c.id, progress.observations);
   const more = learnMore[c.id] ?? [];
+  const hybrid = dialogue && reviews.some((r) => r.mode === "guided");
+  const first = reviews[0];
+  const firstRecord = first ? progress.decisionRecords.find((x) => x.decisionId === first.decisionId) : undefined;
+  const summary = hybrid && first?.dialogue ? consultationSummary(c.id, first.dialogue, firstRecord?.asked ?? []) : undefined;
+  const chosen = first ? pilot.decisions.find((d) => d.id === first.decisionId)?.options.find((o) => o.id === first.optionId) : undefined;
   const passed = assessmentPassed(reviews, pilot);
   const label = (id: string) => c.actions.find((a) => a.id === id)?.label ?? id;
   const mode = reviews.some((r) => r.mode === "guided") ? "guided" : "assessment";
@@ -159,16 +180,39 @@ export function AssessmentDebrief({ c, pilot, progress, onExplain, onReview, onF
   return (
     <section className="space-y-5" aria-label="Assessment debrief" data-assessment-debrief={passed ? "complete" : "incomplete"}>
       <div>
-        <div className="flex flex-wrap items-center gap-2"><span className={cn("rounded-full px-3 py-1 text-sm font-bold", passed ? "bg-success-soft text-success-strong" : "bg-warning-soft text-navy")}>{passed ? "Assessment complete" : reviews.every((r) => r.outcome !== "not-correct") ? "Decisions correct · assessment incomplete" : "Assessment incomplete"}</span><span className="rounded-full bg-navy px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">{mode === "guided" ? "Coached · assessed as you go" : dialogue ? "Dialogue assessment · pilot" : "Assessment mode · scored on first answers"}</span><DraftBadge /></div>
-        <h2 className="mt-3 text-2xl font-extrabold">Debrief</h2>
+        <div className="flex flex-wrap items-center gap-2">{!hybrid && <span className={cn("rounded-full px-3 py-1 text-sm font-bold", passed ? "bg-success-soft text-success-strong" : "bg-warning-soft text-navy")}>{passed ? "Assessment complete" : reviews.every((r) => r.outcome !== "not-correct") ? "Decisions correct · assessment incomplete" : "Assessment incomplete"}</span>}<span className="rounded-full bg-navy px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">{mode === "guided" ? "Coached · assessed as you go" : dialogue ? "Dialogue assessment · pilot" : "Assessment mode · scored on first answers"}</span><DraftBadge /></div>
+        <h2 className="mt-3 text-2xl font-extrabold">{hybrid ? "Consultation debrief" : "Debrief"}</h2>
         {mode === "guided" && coach.picks > 0 && <p className="mt-1 text-sm" data-coach-summary>You found {coach.keysFound} of {coach.keys} key questions in {coach.picks} picks{coach.unhelpful ? `, ${coach.unhelpful} of them unhelpful` : ", none of them unhelpful"}.</p>}
       </div>
 
-      <div className="grid overflow-hidden rounded-xl border sm:grid-cols-3" role="tablist" aria-label="Debrief sections">
+      {hybrid && first?.dialogue && summary && <>
+        <div className={cn("rounded-xl border p-4", first.dialogue.classificationCorrect ? "border-success bg-success-soft" : "border-destructive bg-destructive-soft")} data-card="decision" data-correct={first.dialogue.classificationCorrect ? "yes" : "no"}>
+          <p className={cn("flex items-center gap-2 text-xl font-extrabold", first.dialogue.classificationCorrect ? "text-success-strong" : "text-destructive")}>{first.dialogue.classificationCorrect ? <CheckCircle2 className="size-6" aria-hidden /> : <XCircle className="size-6" aria-hidden />}{pilot.nouns[first.decisionId] ?? "Decision"} {first.dialogue.classificationCorrect ? "correct" : "not supported"}</p>
+          <p className="mt-1">{first.dialogue.classificationCorrect ? pilot.correctLine : `You chose “${chosen?.text}”. ${chosen?.feedback ?? ""}`}</p>
+        </div>
+        <div className={cn("rounded-xl border p-4", summary.complete ? "border-success bg-success-soft" : "border-warning bg-warning-soft")} data-card="consultation" data-complete={summary.complete ? "yes" : "no"}>
+          <p className={cn("flex items-center gap-2 text-xl font-extrabold", summary.complete ? "text-success-strong" : "text-navy")}>{summary.complete ? <CheckCircle2 className="size-6" aria-hidden /> : <AlertTriangle className="size-6 text-warning" aria-hidden />}Consultation {summary.complete ? "complete" : "incomplete"}</p>
+          {summary.complete ? <p className="mt-1">You asked the important questions and followed up what she told you.</p> : summary.gaps.map((g) => <p key={g} className="mt-1">{g}</p>)}
+        </div>
+        {summary.practise.length > 0 && <div className="rounded-xl bg-primary-soft p-4" data-card="practise"><p className="text-xl font-extrabold text-primary">Practise next</p>{summary.practise.map((x) => <p key={x} className="mt-1">{x}</p>)}</div>}
+        <details data-review-evidence>
+          <summary className="cursor-pointer font-semibold text-primary underline">Review evidence</summary>
+          <div className="mt-3 space-y-3 text-sm">
+            <DialogueVerdict review={first} noun={pilot.nouns[first.decisionId] ?? "Decision"} />
+            {chosen && <p><span className="font-semibold">Why:</span> {pilot.decisions[0]!.options.find((o) => o.quality === "best")?.feedback}</p>}
+            {firstRecord?.reflection && <p className="rounded-lg bg-muted p-2"><span className="font-semibold">Your reason:</span> {firstRecord.reflection}</p>}
+            {(progress.explanation ?? "") && <p className="rounded-lg bg-muted p-2"><span className="font-semibold">Your plan:</span> {progress.explanation}</p>}
+            <details data-model-explanation><summary className="cursor-pointer font-semibold text-primary">Compare with a model plan</summary><p className="mt-2 leading-relaxed">“{pilot.modelExplanation}”</p></details>
+            <Button size="sm" variant="outline" onClick={() => onReview(first.decisionId)}>Try the decision again</Button>
+          </div>
+        </details>
+      </>}
+
+      <div hidden={hybrid} className="grid overflow-hidden rounded-xl border sm:grid-cols-3" role="tablist" aria-label="Debrief sections">
         {([["result", "Your result"], ["checked", "What you checked"], ["explain", "Explain it"]] as const).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cn("min-h-11 px-3 py-2 text-sm font-bold", tab === id ? "bg-primary text-primary-foreground" : "bg-card text-navy")}>{label}</button>)}
       </div>
 
-      <GlossCard hidden={tab !== "checked"} data-debrief-panel="checked">
+      <GlossCard hidden={hybrid || tab !== "checked"} data-debrief-panel="checked">
         <h3 className="text-lg font-bold">What you checked</h3>
         <p className="mt-1 text-sm text-muted-foreground">The essential findings for each decision, and whether you opened them before committing.</p>
         {pilot.decisions.map((d) => { const r = reviews.find((x) => x.decisionId === d.id); return (
@@ -182,7 +226,7 @@ export function AssessmentDebrief({ c, pilot, progress, onExplain, onReview, onF
           </div>); })}
       </GlossCard>
 
-      <GlossCard hidden={tab !== "result"} data-debrief-panel="result">
+      <GlossCard hidden={hybrid || tab !== "result"} data-debrief-panel="result">
         <h3 className="text-lg font-bold">What you decided</h3>
         {pilot.decisions.map((d) => { const r = reviews.find((x) => x.decisionId === d.id); const o = d.options.find((x) => x.id === (r?.optionId ?? progress.decisions[d.id])); const record = progress.decisionRecords.find((x) => x.decisionId === d.id && x.optionId === r?.optionId); return (
           <div key={d.id} className="mt-4 border-t pt-3 first:border-t-0" data-decided={d.id}>
@@ -194,7 +238,7 @@ export function AssessmentDebrief({ c, pilot, progress, onExplain, onReview, onF
           </div>); })}
       </GlossCard>
 
-      <GlossCard hidden={tab !== "explain"} data-debrief-panel="explain">
+      <GlossCard hidden={hybrid || tab !== "explain"} data-debrief-panel="explain">
         <h3 className="text-lg font-bold">How you would explain it</h3>
         <p className="mt-2 rounded-2xl rounded-tl-sm border bg-primary-soft p-3 font-semibold text-navy">{pilot.explainPrompt}</p>
         <label className="mt-3 block text-sm font-semibold">Your explanation, in plain words<Textarea aria-label="Your explanation to the patient" className="mt-1 font-normal" rows={4} value={explanation} onChange={(e) => onExplain(e.target.value)} /></label>

@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { AppProvider, emptyCaseProgress, loadSavedState, SEED_CLEANUP } from "@/lib/store";
 import { hypertensionCases } from "@/lib/data";
-import { assessmentPilots, bmi, bpTechnique, learnMore, patientRecords, coachResults, coachStages, dialogueOutcome, expectedBearing, neutralAnswer, neutralStages, pilotCase, reviewDialogue } from "@/lib/assessment-pilot";
+import { assessmentPilots, consultationCues, consultationSummary, bmi, bpTechnique, learnMore, patientRecords, coachResults, coachStages, dialogueOutcome, expectedBearing, neutralAnswer, neutralStages, pilotCase, reviewDialogue } from "@/lib/assessment-pilot";
 import { CaseRunner } from "@/components/CaseRunner";
 
 const h = vi.hoisted(() => ({ saved: undefined as unknown }));
@@ -15,11 +15,10 @@ const pilot = assessmentPilots["complex"]!;
 const rec = (x: object) => ({ decisionId: "c4-evidence", optionId: "a", sought: [], at: "2026-12-01T10:00:00.000Z", mode: "assessment" as const, dialogue: true, ...x });
 
 describe("Dialogue assessment (draft pilot): content and scoring", () => {
-  it("stages are neutral: no reasoning in the names or intros, and earlier parts stay open for the later decision", () => {
-    const d1 = neutralStages("complex", "c4-evidence"), d2 = neutralStages("complex", "c4-action");
-    expect(d1.map((s) => s.title)).toEqual(["Consultation: part 1", "Consultation: part 2", "Consultation: part 3"]);
-    expect(d2).toHaveLength(4);
-    for (const s of d2) expect(`${s.title} ${s.intro}`).not.toMatch(/adheren|medicine|tablet|reading|result|cause|kidney|key/i);
+  it("stages are neutral: no reasoning in the names or intros", () => {
+    const parts = neutralStages("complex", "c4-evidence");
+    expect(parts.map((s) => s.title)).toEqual(["Consultation: part 1", "Consultation: part 2", "Consultation: part 3", "Consultation: part 4"]);
+    for (const s of parts) expect(`${s.title} ${s.intro}`).not.toMatch(/adheren|medicine|tablet|reading|result|cause|kidney|key/i);
   });
   it("every item has a plain answer with no coaching in it", () => {
     const c = pilotCase(complex, pilot);
@@ -47,7 +46,7 @@ describe("Dialogue assessment (draft pilot): content and scoring", () => {
     expect(all.keysMissed).toEqual([]);
     expect(all.reasoning).toBe("not-shown");
     expect(dialogueOutcome(all)).toBe("correct-incomplete");
-    expect(all.lowerRelevance.map((i) => i.id)).toEqual(["ask:family", "ask:duration", "ask:fourth", "med:repeat", "med:brand", "obs:repeat", "obs:legs"]);
+    expect(all.lowerRelevance.map((i) => i.id)).toEqual(["ask:family", "ask:duration", "ask:fourth", "med:repeat", "med:brand", "obs:repeat", "obs:legs", "res:cxr", "res:lipids"]);
     // Right answer, right link, but a key question missed
     const missed = reviewDialogue("complex", pilot, rec({ asked: ["ask:adherence", "obs:home"], reasoning: [{ itemId: "ask:adherence", bearing: "supports" }] }));
     expect(missed.keysMissed.map((i) => i.id)).toEqual(["med:otc"]);
@@ -110,5 +109,18 @@ describe("Coached consultation: observations and legacy attempts", () => {
     const letter = patientRecords["complex"]!.letters[0]!;
     expect(`${letter.address.join(" ")} ${letter.to}`).toMatch(/fictional.*fictional/);
     expect(letter.recommendations.length).toBeGreaterThanOrEqual(3);
+  });
+  it("a cue the patient raises must be followed up: ankle swelling left unexplored makes the consultation incomplete", () => {
+    const keys = ["ask:adherence", "med:otc", "obs:home"];
+    const review = (asked: string[]) => reviewDialogue("complex", pilot, rec({ asked, reasoning: [{ itemId: "med:otc", bearing: "supports" }] }));
+    const moved = consultationSummary("complex", review(keys), keys);
+    expect(moved).toMatchObject({ complete: false, gaps: ["The patient mentioned ankle swelling. You moved on without exploring it."] });
+    expect(moved.practise[0]).toMatch(/Ask when it started, whether one or both legs are affected/);
+    const explored = [...keys, "ask:ankles"];
+    expect(consultationSummary("complex", review(explored), explored)).toEqual({ complete: true, gaps: [], practise: [] });
+    // If she never mentioned it (adherence not asked), it is the missed question that is reported, not the cue
+    const never = ["med:otc", "obs:home"];
+    expect(consultationSummary("complex", review(never), never).gaps).toEqual(["You did not ask: How often do you manage to take each tablet?."]);
+    expect(consultationCues["complex"]![0]).toMatchObject({ raisedBy: "ask:adherence", followUp: "ask:ankles" });
   });
 });
