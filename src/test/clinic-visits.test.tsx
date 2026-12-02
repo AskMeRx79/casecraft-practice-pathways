@@ -5,7 +5,7 @@ import { hypertensionCases } from "@/lib/data";
 import { clinicVisits } from "@/lib/clinic-visits";
 import { assessmentPilotFor, bmi, pilotCase, reviewDialogue, rubricScores, consultationSummary } from "@/lib/assessment-pilot";
 import { scenarioFor } from "@/lib/prescribing";
-import { CLINIC_READING, clinicReadingItem } from "@/lib/assessment-pilot";
+import { CLINIC_READING, clinicReadingItem, takeAways } from "@/lib/assessment-pilot";
 import { topicCases } from "@/lib/case-list";
 const hypertensionCasesAll = topicCases.hypertension;
 import { CaseRunner } from "@/components/CaseRunner";
@@ -143,5 +143,17 @@ describe("Clinic visits rolled out beyond case 4 (draft): each case opens and ru
     expect(credit("foundation")).toBe("shown");
     expect(credit("severe-bp")).toBe("shown");
     expect(credit("intermediate")).toBe("not-shown");
+  });
+  it("case 1 pilot: a take-away of the guideline steps used, and questions about the learner's own practice", () => {
+    expect(Object.keys(takeAways)).toEqual(["foundation"]);
+    const t = takeAways["foundation"]!;
+    expect(t.points).toHaveLength(4);
+    for (const x of t.points) expect(x.split(/\s+/).length).toBeLessThanOrEqual(24);
+    expect(t.source.url).toMatch(/nice\.org\.uk\/guidance\/ng136/);
+    expect(t.practice).toHaveLength(3);
+    expect(t.practice.some((q) => /Who do you ask/.test(q.ask))).toBe(true);
+    // The clinic measurement steps can be done in the visit, not only read afterwards
+    const readings = clinicVisits["foundation"]!.stages.find((st) => st.id === "readings")!.bank;
+    expect(readings.map((i) => i.id)).toEqual(expect.arrayContaining(["f:arms", "f:second", "f:confirm"]));
   });
 });
