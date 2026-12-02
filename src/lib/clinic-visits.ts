@@ -3,7 +3,7 @@
 // closing assessment, tap-based plan and safety-net choices, and the consultation score configuration.
 // Everything here is fictional and written for training. Patient replies have no voice clips yet.
 import type { Decision } from "./data";
-import type { AssessmentPilot, CloseOption, CoachItem, CoachKind, CoachStage, ConsultationCue, PatientRecord, VisitObservations } from "./assessment-pilot";
+import type { TakeAway, AssessmentPilot, CloseOption, CoachItem, CoachKind, CoachStage, ConsultationCue, PatientRecord, VisitObservations } from "./assessment-pilot";
 
 export interface ClinicVisit {
   pilot: AssessmentPilot;
@@ -15,6 +15,8 @@ export interface ClinicVisit {
   safetyNet: CloseOption[];
   rubric: { concerns: { full: string[]; partial: string[] }; serious: { full: string[]; partial: string[] }; history: string[] };
   learnMore: { title: string; source: string; url: string }[];
+  /** Pilot on case 1: the guideline steps used in this visit and what to find out in your own practice. */
+  takeAway?: TakeAway;
 }
 
 type Extra = { action?: string; say?: string; result?: string; after?: string };
@@ -56,7 +58,7 @@ const foundation: ClinicVisit = {
     [
       { id: "symptoms", why: "No headache, visual change, chest pain or breathlessness, so there is no need for same-day assessment." },
       { id: "meds", why: "She takes nothing that raises blood pressure, so there is no easy reversible cause." },
-      { id: "confirm", why: "Technique and cuff were right and the readings repeat at 154/96 and 152/94. Clinic readings still need ambulatory monitoring to confirm the diagnosis." },
+      { id: "confirm", why: "Technique and cuff were right and the clinic reading is 154/96. Clinic readings still need ambulatory monitoring to confirm the diagnosis." },
     ],
     "You correctly held back from a diagnosis until out-of-office readings confirm it.",
     "Two readings in the surgery are not enough to say you have high blood pressure, because many people read higher here. I’d like you to wear a monitor for a day so we know your real numbers, and to have some routine blood and urine tests and a heart tracing. You have no worrying symptoms, so there is no rush to start tablets. If it is confirmed, we will look at your overall risk and decide together, starting with salt and activity.",
@@ -76,9 +78,10 @@ const foundation: ClinicVisit = {
     ]),
     stage("readings", F, "Check her readings", "Clinic BP was 154/96 twice. What do you do?", [
       q("f:repeat", "distractor", "Keep repeating the reading until it falls below 140/90", "Repeating until you like the number is not a valid measurement.", { result: "Fourth reading: 150/94 mmHg." }),
-      q("f:confirm", "key", "Check the cuff and technique, then arrange ambulatory monitoring", "This is the key step. A clinic reading of 140/90 or more needs ambulatory or home readings to confirm hypertension before treatment.", { action: "confirm", result: "Cuff size and technique are correct. Repeat readings 154/96 and 152/94 mmHg. Ambulatory monitoring is booked." }),
+      q("f:confirm", "key", "Check the cuff and technique, then arrange ambulatory monitoring", "This is the key step. NICE: a clinic reading from 140/90 up to 180/120 needs ambulatory monitoring to confirm hypertension, or home monitoring if that is unsuitable.", { action: "confirm", result: "Cuff size and technique are correct. Ambulatory monitoring is booked." }),
       q("f:legs", "distractor", "Measure blood pressure in her legs", "Not indicated here.", { result: "No leg cuff is available in the room today." }),
-      q("f:arms", "useful", "Measure blood pressure in both arms", "Useful. Both arms are measured at first assessment; a difference of more than 15 mmHg would matter.", { result: "Right arm 154/96, left arm 152/94 mmHg." }),
+      q("f:arms", "useful", "Measure blood pressure in both arms", "Useful. NICE: measure both arms at first assessment. If they differ by more than 15 mmHg, repeat, then use the higher arm from then on.", { result: "Right arm 154/96, left arm 152/94 mmHg. The difference is small." }),
+      q("f:second", "useful", "Take a second reading in this consultation", "Useful. NICE: if the first reading is 140/90 or more, take a second. If that differs a lot, take a third. Record the lower of the last two.", { result: "Second reading 156/98 mmHg. Close to the first, so no third is needed. The lower of the two, 154/96, is recorded." }),
     ]),
     stage("results", F, "Check results and risk", "Before you close, what else do you need?", [
       q("f:cxr", "distractor", "Request a chest X-ray", "Not part of the baseline assessment for hypertension.", { result: "Chest X-ray requested. There is no result today." }),
@@ -129,6 +132,21 @@ const foundation: ClinicVisit = {
   ],
   rubric: { concerns: { full: ["f:worry"], partial: ["f:symptoms"] }, serious: { full: ["f:symptoms"], partial: [] }, history: ["f:otc", "f:family", "f:lifestyle"] },
   learnMore: [NG136, BHF_HOME],
+  takeAway: {
+    title: "Raised reading in clinic: what to do",
+    points: [
+      "Measure both arms. If they differ by more than 15 mmHg, use the higher arm from then on.",
+      "140/90 or more: take a second reading, and a third if they differ a lot. Record the lower of the last two.",
+      "From 140/90 up to 180/120: offer ambulatory monitoring to confirm, or home monitoring if unsuitable.",
+      "While waiting: test for target-organ damage, estimate cardiovascular risk and give lifestyle advice.",
+    ],
+    source: NG136,
+    practice: [
+      { id: "abpm", ask: "How is ambulatory monitoring booked in your practice, and how long is the wait?" },
+      { id: "home", ask: "Does your practice lend validated home monitors, and who shows patients how to use them?" },
+      { id: "senior", ask: "Who do you ask the same day if a reading is 180/120 or more?" },
+    ],
+  },
 };
 
 // ---------------------------------------------------------------- Case 2: Good at Home, High in Clinic

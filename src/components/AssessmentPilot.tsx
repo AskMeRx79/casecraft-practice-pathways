@@ -5,7 +5,7 @@ import type { CaseProgress } from "@/lib/store";
 import { MessagesSquare } from "lucide-react";
 import { TechniqueCards } from "./ClinicalTechniqueCard";
 import { AlertTriangle, Mic } from "lucide-react";
-import { NO_FINDING, assessmentPassed, bpTechnique, coachSummary, consultationSummary, learnMore, neutralAnswer, rubricNotAssessed, rubricScores, reasoningLabel, reviewCase, type AssessmentPilot, type Bearing, type CloseOption, closePlan, closeSafetyNet, type CaseMode, type CoachItem, type DecisionReview } from "@/lib/assessment-pilot";
+import { NO_FINDING, assessmentPassed, bpTechnique, coachSummary, consultationSummary, learnMore, neutralAnswer, rubricNotAssessed, rubricScores, reasoningLabel, reviewCase, type AssessmentPilot, type Bearing, type CloseOption, closePlan, closeSafetyNet, takeAways, type CaseMode, type CoachItem, type DecisionReview } from "@/lib/assessment-pilot";
 import { cn } from "@/lib/utils";
 import { GlossCard } from "./GlossCard";
 import { DraftBadge } from "./Topics";
@@ -179,12 +179,14 @@ export function AssessmentVerdict({ c, review }: { c: PathwayCase; review: Decis
 }
 
 /** Three-part debrief: what you checked, what you decided, how you would explain it. */
-export function AssessmentDebrief({ c, pilot, progress, onExplain, onReview, onFinish }: { c: PathwayCase; pilot: AssessmentPilot; progress: CaseProgress; onExplain: (v: string) => void; onReview: (decisionId: string) => void; /** Skip the rest and finish now. */ onFinish?: () => void }) {
+export function AssessmentDebrief({ c, pilot, progress, onExplain, onReview, onFinish, onPractice }: { c: PathwayCase; pilot: AssessmentPilot; progress: CaseProgress; onExplain: (v: string) => void; onReview: (decisionId: string) => void; /** Skip the rest and finish now. */ onFinish?: () => void; /** Saves an answer to a local-practice question. */ onPractice?: (id: string, v: "know" | "ask") => void }) {
   const reviews = reviewCase(pilot, progress, c.id);
   const dialogue = reviews.some((r) => r.dialogue);
   const [tab, setTab] = useState<"result" | "checked" | "explain">("result");
   const tech = bpTechnique(c.id, progress.observations);
   const more = learnMore[c.id] ?? [];
+  const take = takeAways[c.id];
+  const checks = progress.practiceChecks ?? {};
   const hybrid = dialogue && reviews.some((r) => r.mode === "guided");
   const first = reviews[0];
   const firstRecord = first ? progress.decisionRecords.find((x) => x.decisionId === first.decisionId) : undefined;
@@ -219,6 +221,21 @@ export function AssessmentDebrief({ c, pilot, progress, onExplain, onReview, onF
             <ul className="mt-2 divide-y text-sm">{rubric.rows.map((r) => <li key={r.id} className="flex items-start gap-3 py-2" data-rubric-row={r.id} data-rubric-score={r.score}><span className={cn("grid size-7 shrink-0 place-items-center rounded-md text-sm font-extrabold", tone[r.score])} aria-label={`Score ${r.score} of 2`}>{r.score}</span><span className="min-w-0"><span className="block font-semibold text-navy">{r.criterion}</span><span className="block text-muted-foreground">{r.note}</span></span></li>)}</ul>
             <details className="mt-2 text-xs text-muted-foreground"><summary className="cursor-pointer font-semibold text-primary">How this is scored</summary><p className="mt-1">Each line is scored 0, 1 or 2 from the practice consultation form. Every line is scored from what you asked and what you chose. Nothing depends on typing. Not assessed here: {rubricNotAssessed.join("; ").toLowerCase()}.</p></details>
           </div>); })()}
+        {take && <div className="rounded-xl border bg-card p-4" data-card="take-away">
+          <p className="text-xl font-extrabold text-navy">Take away</p>
+          <p className="text-sm font-semibold text-muted-foreground">{take.title}</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5">{take.points.map((x) => <li key={x}>{x}</li>)}</ul>
+          <p className="mt-2 text-sm"><a className="font-semibold text-primary underline" href={take.source.url} target="_blank" rel="noreferrer">{take.source.title}</a> · {take.source.source}</p>
+          <div className="mt-4 border-t pt-3" data-practice-checks>
+            <p className="text-lg font-bold text-navy">In your practice</p>
+            <p className="text-xs text-muted-foreground">Not scored. Tap one for each.</p>
+            <ul className="mt-2 space-y-3">{take.practice.map((q) => <li key={q.id} data-practice={q.id}>
+              <p className="text-sm font-semibold">{q.ask}</p>
+              <div className="mt-1 flex flex-wrap gap-2" role="radiogroup" aria-label={q.ask}>{([["know", "I know this"], ["ask", "I’ll find out"]] as const).map(([v, text]) => <button key={v} type="button" role="radio" aria-checked={checks[q.id] === v} onClick={() => onPractice?.(q.id, v)} className={cn("min-h-11 rounded-lg border px-3 text-sm", checks[q.id] === v ? "border-primary bg-primary-soft font-semibold text-navy" : "border-border/70 bg-card")}>{text}</button>)}</div>
+            </li>)}</ul>
+            {Object.values(checks).includes("ask") && <p className="mt-3 rounded-lg bg-primary-soft p-2 text-sm" data-practice-ask>Ask your supervising pharmacist or GP before your next clinic: {take.practice.filter((q) => checks[q.id] === "ask").length} to find out.</p>}
+          </div>
+        </div>}
         <details data-review-evidence>
           <summary className="cursor-pointer font-semibold text-primary underline">Review evidence</summary>
           <div className="mt-3 space-y-3 text-sm">

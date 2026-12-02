@@ -330,6 +330,9 @@ type DecisionRecord = CaseProgress["decisionRecords"][number];
  * Asking everything earns gathering credit only. Efficiency (lower-relevance and repeated questions) and
  * time are reported for evaluation and never change a score.
  */
+/** What the learner should leave knowing: the few guideline steps this visit used, and what to find out locally. */
+export interface TakeAway { title: string; points: string[]; source: { title: string; source: string; url: string }; practice: { id: string; ask: string }[] }
+export const takeAways: Record<string, TakeAway> = Object.fromEntries(Object.entries(fromVisits((v) => v.takeAway)).filter((e): e is [string, TakeAway] => Boolean(e[1])));
 /** Today's clinic reading, offered as a finding at the close of every clinic visit. */
 export const CLINIC_READING = "clinic:reading";
 export function clinicReadingItem(caseId: string): CoachItem | undefined {
