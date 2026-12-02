@@ -1,6 +1,7 @@
 // Flexylen medicine catalogue for the prescribing screen (DRAFT — pending clinical review).
 // The catalogue only supplies names and the products a prescriber could pick: formulations and strengths.
 // It never suggests a dose. The learner chooses strength, dose, frequency, duration and quantity.
+// It covers the oral medicines in the BNF hypertension chapter and NICE NG136/NG133 pathways.
 // Strengths listed are common UK generic products; check the BNF/dm+d before relying on them.
 import type { ReleaseSwitch } from "./topics";
 
@@ -14,23 +15,49 @@ export interface CatalogueMedicine { id: string; name: string; drugClass: string
 const tabs = (...strengths: string[]): CatalogueProduct => ({ form: "Tablets", unit: "tablet", strengths });
 const caps = (...strengths: string[]): CatalogueProduct => ({ form: "Capsules", unit: "capsule", strengths });
 const mr = (...strengths: string[]): CatalogueProduct => ({ form: "Modified-release tablets", unit: "tablet", strengths });
+const mrCaps = (...strengths: string[]): CatalogueProduct => ({ form: "Modified-release capsules", unit: "capsule", strengths });
+/** Where the learner checks a product before prescribing. The catalogue is a curated list, not a live feed. */
+export const catalogueSources = (name: string) => [
+  { title: "BNF", url: `https://bnf.nice.org.uk/search/?q=${encodeURIComponent(name)}` },
+  { title: "emc (product information)", url: `https://www.medicines.org.uk/emc/search?q=${encodeURIComponent(name)}` },
+];
 
 export const medicineCatalogue: CatalogueMedicine[] = [
+  { id: "amiloride", name: "Amiloride", drugClass: "Potassium-sparing diuretic", products: [tabs("5 mg")] },
   { id: "amlodipine", name: "Amlodipine", drugClass: "Calcium channel blocker", products: [tabs("2.5 mg", "5 mg", "10 mg")] },
   { id: "atenolol", name: "Atenolol", drugClass: "Beta blocker", products: [tabs("25 mg", "50 mg", "100 mg")] },
   { id: "bendroflumethiazide", name: "Bendroflumethiazide", drugClass: "Thiazide diuretic", products: [tabs("2.5 mg", "5 mg")] },
   { id: "bisoprolol", name: "Bisoprolol", drugClass: "Beta blocker", products: [tabs("1.25 mg", "2.5 mg", "3.75 mg", "5 mg", "7.5 mg", "10 mg")] },
   { id: "candesartan", name: "Candesartan", drugClass: "Angiotensin receptor blocker", products: [tabs("2 mg", "4 mg", "8 mg", "16 mg", "32 mg")] },
+  { id: "carvedilol", name: "Carvedilol", drugClass: "Beta blocker", products: [tabs("3.125 mg", "6.25 mg", "12.5 mg", "25 mg")] },
+  { id: "chlortalidone", name: "Chlortalidone", drugClass: "Thiazide-like diuretic", products: [tabs("12.5 mg", "25 mg", "50 mg")] },
+  { id: "diltiazem", name: "Diltiazem", drugClass: "Calcium channel blocker", products: [mrCaps("90 mg", "120 mg", "180 mg", "240 mg", "300 mg", "360 mg")], note: "Modified-release diltiazem is prescribed by brand." },
   { id: "doxazosin", name: "Doxazosin", drugClass: "Alpha blocker", products: [tabs("1 mg", "2 mg", "4 mg"), mr("4 mg", "8 mg")] },
+  { id: "enalapril", name: "Enalapril", drugClass: "ACE inhibitor", products: [tabs("2.5 mg", "5 mg", "10 mg", "20 mg")] },
+  { id: "eplerenone", name: "Eplerenone", drugClass: "Aldosterone antagonist", products: [tabs("25 mg", "50 mg")] },
   { id: "felodipine", name: "Felodipine", drugClass: "Calcium channel blocker", products: [mr("2.5 mg", "5 mg", "10 mg")] },
+  { id: "furosemide", name: "Furosemide", drugClass: "Loop diuretic", products: [tabs("20 mg", "40 mg")] },
+  { id: "hydralazine", name: "Hydralazine", drugClass: "Vasodilator", products: [tabs("25 mg", "50 mg")] },
   { id: "indapamide", name: "Indapamide", drugClass: "Thiazide-like diuretic", products: [tabs("2.5 mg"), mr("1.5 mg")] },
+  { id: "irbesartan", name: "Irbesartan", drugClass: "Angiotensin receptor blocker", products: [tabs("75 mg", "150 mg", "300 mg")] },
   { id: "labetalol", name: "Labetalol", drugClass: "Beta blocker", products: [tabs("100 mg", "200 mg", "400 mg")] },
+  { id: "lacidipine", name: "Lacidipine", drugClass: "Calcium channel blocker", products: [tabs("2 mg", "4 mg")] },
+  { id: "lercanidipine", name: "Lercanidipine", drugClass: "Calcium channel blocker", products: [tabs("10 mg", "20 mg")] },
   { id: "lisinopril", name: "Lisinopril", drugClass: "ACE inhibitor", products: [tabs("2.5 mg", "5 mg", "10 mg", "20 mg")] },
   { id: "losartan", name: "Losartan", drugClass: "Angiotensin receptor blocker", products: [tabs("12.5 mg", "25 mg", "50 mg", "100 mg")] },
   { id: "methyldopa", name: "Methyldopa", drugClass: "Centrally acting antihypertensive", products: [tabs("125 mg", "250 mg", "500 mg")] },
+  { id: "metoprolol", name: "Metoprolol", drugClass: "Beta blocker", products: [tabs("50 mg", "100 mg")] },
+  { id: "moxonidine", name: "Moxonidine", drugClass: "Centrally acting antihypertensive", products: [tabs("200 microgram", "300 microgram", "400 microgram")] },
+  { id: "nebivolol", name: "Nebivolol", drugClass: "Beta blocker", products: [tabs("2.5 mg", "5 mg", "10 mg")] },
   { id: "nifedipine", name: "Nifedipine", drugClass: "Calcium channel blocker", products: [mr("10 mg", "20 mg", "30 mg", "60 mg")], note: "Modified-release nifedipine is prescribed by brand." },
+  { id: "olmesartan", name: "Olmesartan", drugClass: "Angiotensin receptor blocker", products: [tabs("10 mg", "20 mg", "40 mg")] },
+  { id: "perindopril", name: "Perindopril erbumine", drugClass: "ACE inhibitor", products: [tabs("2 mg", "4 mg", "8 mg")] },
+  { id: "propranolol", name: "Propranolol", drugClass: "Beta blocker", products: [tabs("10 mg", "40 mg", "80 mg")] },
   { id: "ramipril", name: "Ramipril", drugClass: "ACE inhibitor", products: [caps("1.25 mg", "2.5 mg", "5 mg", "10 mg"), tabs("1.25 mg", "2.5 mg", "5 mg", "10 mg")] },
   { id: "spironolactone", name: "Spironolactone", drugClass: "Aldosterone antagonist", products: [tabs("25 mg", "50 mg", "100 mg")] },
+  { id: "telmisartan", name: "Telmisartan", drugClass: "Angiotensin receptor blocker", products: [tabs("20 mg", "40 mg", "80 mg")] },
+  { id: "valsartan", name: "Valsartan", drugClass: "Angiotensin receptor blocker", products: [caps("40 mg", "80 mg", "160 mg"), tabs("40 mg", "80 mg", "160 mg", "320 mg")] },
+  { id: "verapamil", name: "Verapamil", drugClass: "Calcium channel blocker", products: [tabs("40 mg", "80 mg", "120 mg", "160 mg"), mr("120 mg", "240 mg")] },
 ];
 export const catalogueMedicine = (id: string) => medicineCatalogue.find((m) => m.id === id);
 

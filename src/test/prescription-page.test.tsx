@@ -1,8 +1,9 @@
+import { scenarioFor } from "@/lib/prescribing";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { AppProvider, emptyCaseProgress, loadSavedState, SEED_CLEANUP } from "@/lib/store";
 import { hypertensionCases } from "@/lib/data";
-import { RX_PAGE_RELEASE, describeProduct, medicineCatalogue, quantityCheck, rxPageFor, searchCatalogue } from "@/lib/medicine-catalogue";
+import { RX_PAGE_RELEASE, catalogueSources, describeProduct, medicineCatalogue, quantityCheck, rxPageFor, searchCatalogue } from "@/lib/medicine-catalogue";
 import { CaseRunner } from "@/components/CaseRunner";
 import { followUpFields, resourcesFor } from "@/lib/care-plan";
 
@@ -28,13 +29,17 @@ describe("Flexylen medicine catalogue (draft)", () => {
     expect(searchCatalogue("aml").map((m) => m.name)).toEqual(["Amlodipine"]);
     expect(searchCatalogue("")).toEqual([]);
     expect(searchCatalogue("zzz")).toEqual([]);
-    expect(searchCatalogue("lo").map((m) => m.name)).toEqual(["Losartan", "Amlodipine", "Atenolol", "Bisoprolol", "Felodipine", "Labetalol"]);
-    expect(searchCatalogue("PRIL").map((m) => m.name)).toEqual(["Lisinopril", "Ramipril"]);
+    expect(searchCatalogue("lo").map((m) => m.name)).toEqual(["Losartan", "Amiloride", "Amlodipine", "Atenolol", "Bisoprolol", "Carvedilol", "Chlortalidone", "Felodipine"]);
+    // An alternative calcium channel blocker can be found when amlodipine is not tolerated
+    expect(searchCatalogue("lerc").map((m) => m.name)).toEqual(["Lercanidipine"]);
+    expect(scenarioFor("amlodipine-oedema")!.safeDrugs).toEqual(expect.arrayContaining(["lercanidipine", "losartan", "indapamide"]));
+    expect(catalogueSources("Lercanidipine").map((x) => x.title)).toEqual(["BNF", "emc (product information)"]);
+    expect(searchCatalogue("PRIL").map((m) => m.name)).toEqual(["Enalapril", "Lisinopril", "Perindopril erbumine", "Ramipril"]);
   });
   it("every medicine lists products with strengths, and never a dose or frequency", () => {
     for (const m of medicineCatalogue) {
       expect(m.products.length, m.id).toBeGreaterThan(0);
-      for (const p of m.products) { expect(p.strengths.length).toBeGreaterThan(0); for (const s of p.strengths) expect(s).toMatch(/^[\d.]+ mg$/); }
+      for (const p of m.products) { expect(p.strengths.length).toBeGreaterThan(0); for (const s of p.strengths) expect(s).toMatch(/^[\d.]+ (mg|microgram)$/); }
       expect(JSON.stringify(m)).not.toMatch(/daily|once|twice|starting dose/i);
     }
     expect(medicineCatalogue.find((m) => m.id === "amlodipine")!.products[0]!.strengths).toEqual(["2.5 mg", "5 mg", "10 mg"]);
