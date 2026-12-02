@@ -1183,4 +1183,235 @@ const pregnancy26: ClinicVisit = {
   learnMore: [{ title: "Hypertension in pregnancy: diagnosis and management (NG133)", source: "NICE", url: "https://www.nice.org.uk/guidance/ng133" }],
 };
 
-export const clinicVisits: Record<string, ClinicVisit> = { foundation, intermediate, advanced, "first-prescription": firstPrescription, "young-adult": youngAdult, "step-two": stepTwo, "ace-renal": aceRenal, "severe-bp": severeBp, "pregnancy-planning": pregnancyPlanning, frailty, "resistant-ckd": resistantCkd, "amlodipine-oedema": oedema, "albuminuric-ckd": albuminuricCkd, "supply-shortage": supplyShortage, "pregnancy-26": pregnancy26 };
+
+// ---------------------------------------------------------------- Case 17: Dysphagia: Can We Crush This?
+const H = "carehome-dysphagia-assessment";
+const SWALLOW = "Specialist Pharmacy Service · medicines and swallowing difficulties";
+const dysphagia: ClinicVisit = {
+  pilot: pilotOf(
+    decision(H, ["symptoms", "smPC", "examination"], [
+      opt("a", "Over-treated with an unsafe swallow: review need first", "best", "She drops to 98/60 on standing and has fallen twice, so she may not need all her blood pressure medicines. That question comes before how to give them, and her modified-release tablet must not be crushed.", POSTURAL, "You review the need, then the formulation."),
+      opt("b", "Swallowing problem: crush her tablets into food", "unsafe", "Crushing a modified-release tablet releases the whole dose at once, and she is already falling from low standing blood pressure.", SWALLOW, "A crushed modified-release dose and another fall."),
+      opt("c", "Swallowing problem: needs liquid versions of everything", "acceptable", "Liquids may help, but thin liquids are unsafe for her, and it skips the question of whether she still needs each medicine.", SWALLOW, "She stays on treatment that is making her fall."),
+      opt("d", "Controlled: keep treatment, change the formulation only", "acceptable", "Her seated reading looks controlled, but the standing reading and the falls show she is over-treated.", POSTURAL, "The cause of her falls is left in place."),
+    ]),
+    [
+      { id: "symptoms", why: "Dizziness on standing, two falls and coughing with tablets show both problems: too much treatment and an unsafe swallow." },
+      { id: "smPC", why: "A modified-release tablet must not be crushed; doing so releases the whole dose at once." },
+      { id: "examination", why: "A fall from 128/72 to 98/60 on standing with dizziness means she is over-treated." },
+    ],
+    "You correctly asked whether she still needs each medicine before deciding how to give it.",
+    "Before we work out how to give your tablets, I want to check you still need them all. Your blood pressure drops a lot when you stand, which is why you are dizzy and falling, so I think you are on too much. One of your tablets must not be crushed, and thin liquids are not safe for you. So I’ll review your blood pressure tablets with the pharmacist and your speech therapist, and anything you carry on with will be in a form that suits your swallowing. Nothing will be hidden in your food; you will always be asked.",
+  ),
+  stages: [
+    stage("ask", H, "Ask the patient", "She asks whether staff can crush her tablets. What do you ask?", [
+      q("h:job", "distractor", "What did you do before you retired?", "Background. It does not answer today’s question.", { say: "I was a seamstress." }),
+      q("h:wishes", "useful", "What would you like to happen with your tablets?", "Useful. She has capacity and wants to be asked; nothing may be given covertly.", { action: "capacity", say: "I want to be asked. I don’t want things hidden in my food.", after: "h:symptoms" }),
+      q("h:symptoms", "key", "How have you been since the stroke?", "This is the key question. Dizziness and falls point to too much treatment; coughing with tablets shows the swallow is unsafe.", { action: "symptoms", say: "I go dizzy when I stand and I’ve fallen twice. Tablets make me cough with water. I don’t want anything done behind my back." }),
+      q("h:sleep", "distractor", "How are you sleeping?", "Not what decides today’s question.", { say: "Well enough." }),
+      q("h:swallow", "useful", "What has the speech and language therapist advised?", "Useful. Thin liquids are unsafe, which rules out ordinary liquid medicines taken with water.", { action: "salt", say: "Thickened drinks only. No thin liquids. Soft food, with someone watching." }),
+      q("h:meals", "useful", "How are you managing with meals and drinks?", "Useful. It shows what consistency she can take safely.", { action: "lifestyle", say: "Soft food with a carer. I drink the thickened stuff." }),
+      q("h:staff", "useful", "Ask the staff how her tablets are given at the moment", "Useful. Doses are not being taken reliably, so the chart does not show what she actually receives.", { action: "adherence", result: "Staff give her medicines with water. She coughs, so doses are not always taken." }),
+    ]),
+    stage("medicines", H, "Check her medicines", "She is prescribed several tablets. What do you check?", [
+      q("h:brand", "distractor", "Ask whether she prefers a particular brand", "Brand is not the question.", { say: "I wouldn’t know one from another." }),
+      q("h:meds", "useful", "Go through each medicine and its formulation", "Useful. One of them is modified-release.", { action: "meds", result: "Indapamide 1.5 mg modified-release tablet, amlodipine and her other medicines. Nothing bought over the counter." }),
+      q("h:crush", "key", "Check whether each tablet can be crushed", "This is the key check. A modified-release tablet must never be crushed on assumption.", { action: "smPC", result: "The modified-release tablet must not be crushed. Any other change needs product-specific evidence and a prescriber’s instruction." }),
+      q("h:water", "distractor", "Suggest liquid medicines taken with a glass of water", "Thin liquids are unsafe for her. The swallowing advice applies to medicines too.", { result: "Not safe: she is on thickened fluids only." }),
+      q("h:allergy", "useful", "Any allergies or reactions to medicines?", "Useful to record before changing formulations.", { action: "allergy", say: "None that I know of." }),
+      q("h:formulary", "useful", "Check the local guidance on medicines and swallowing difficulty", "Useful. It puts the review of need before the choice of formulation.", { action: "formulary", result: "Illustrative local guidance: review the need for each medicine first, then choose a licensed formulation that fits the swallowing advice. Check your own ICB guidance." }),
+      q("h:mar", "useful", "Look at her medicines chart and care plan", "Useful. The chart still says tablets with water and no plan has been agreed.", { action: "mar", result: "The chart lists tablets with water. No covert plan is authorised. The care plan has not been updated since the stroke." }),
+    ]),
+    stage("readings", H, "Check her readings", "Seated BP is 128/72. What do you measure?", [
+      q("h:seated", "distractor", "Repeat the seated reading", "It tells you nothing new. The question is what happens when she stands.", { result: "Seated 126/72 mmHg." }),
+      q("h:standing", "key", "Measure her blood pressure standing, at one minute", "This is the key check. A fall of 30 mmHg with dizziness means she is over-treated.", { action: "examination", result: "Seated 128/72. Standing 98/60 at one minute, with dizziness." }),
+      q("h:legs", "distractor", "Measure blood pressure in her legs", "Not indicated here.", { result: "No leg cuff is available in the room today." }),
+      q("h:chart", "useful", "Look at the care home blood pressure chart", "Useful. She has been low-normal for a month, so there is room to reduce.", { action: "home", result: "Seated systolic 118 to 130 mmHg over the past month." }),
+    ]),
+    stage("results", H, "Check results and history", "Before you close, what else do you need to see?", [
+      q("h:lipids", "distractor", "Check her cholesterol", "It will not change today’s plan.", { result: "Lipids requested. There is no result today." }),
+      q("h:bloods", "key", "Check kidney function, sodium and potassium", "This is the key check. A low sodium on a diuretic is another reason to reduce treatment.", { action: "bloods", result: "eGFR 42, sodium 131, potassium 3.5 mmol/L." }),
+      q("h:ct", "distractor", "Request a CT head", "Nothing calls for it.", { result: "Not requested: no head injury or new neurological signs." }),
+      q("h:history", "useful", "Review her stroke history and capacity for this decision", "Useful. She has capacity, so the plan is agreed with her.", { action: "history", result: "Stroke three months ago with dysphagia. She has capacity for this decision." }),
+    ]),
+  ],
+  record: {
+    appointment: { time: "13:00", reason: "Care home visit: swallowing and medicines" },
+    problems: ["Hypertension", "Stroke (three months ago)", "Dysphagia"],
+    medicines: [{ name: "Indapamide 1.5 mg modified-release tablets", directions: "One each morning" }, { name: "Amlodipine 5 mg tablets", directions: "One daily" }, { name: "Clopidogrel 75 mg tablets", directions: "One daily" }, { name: "Atorvastatin 20 mg tablets", directions: "One daily" }],
+    medicinesNote: "Prescribed items only.",
+    results: [{ when: "Four months ago", text: "eGFR 50, sodium 136, potassium 4.0 mmol/L" }],
+    letters: [{
+      id: "salt", title: "Speech and language therapy report",
+      from: "D. Sample, Speech and Language Therapist", department: "Stroke Rehabilitation",
+      address: ["Northfield General Hospital (fictional)", "1 Example Road, Northfield NF1 0AA"],
+      date: "Two months ago", to: "The GP, Riverside Medical Practice (fictional)",
+      diagnoses: ["Dysphagia after stroke"],
+      examination: ["Coughs with thin fluids and with tablets taken with water", "Manages a soft diet with supervision"],
+      results: ["Swallow assessment: thin fluids unsafe"],
+      recommendations: ["Thickened fluids only; no thin liquids.", "Soft diet with supervision.", "Please review how her medicines are given."],
+    }],
+    observations: [{ when: "Past month", text: "Care home chart: seated systolic 118 to 130 mmHg" }],
+  },
+  observations: { bp: { systolic: 128, diastolic: 72, heartRate: 70, recorded: "Reading taken by the care home nurse today: 128/72 mmHg, seated.", arm: "Her upper arm measures 24 cm round.", positions: positions("her"), cuffs: cuffs("standard") }, body: { weightKg: 54, heightM: 1.55 } },
+  cues: [{ id: "wishes", raisedBy: "h:symptoms", followUp: "h:wishes", missed: "The patient said she does not want anything done behind her back. You moved on without exploring it.", practise: "Ask what she wants, confirm her capacity for this decision, and agree that nothing is given covertly." }],
+  plan: [
+    plan("liquids", "Ask the pharmacist for liquid versions of everything", "weak", "Thin liquids are unsafe for her, and it skips whether she needs each medicine."),
+    plan("need", "Review whether she still needs each blood pressure medicine", "right", "Her standing blood pressure and falls suggest she is on too much."),
+    plan("crush", "Crush the modified-release tablet into yoghurt", "unsafe", "Crushing releases the whole dose at once."),
+    plan("standing", "Recheck standing blood pressure within a week", "right", "It shows whether reducing treatment has worked.", true),
+    plan("formulation", "Agree a formulation plan with the pharmacist and speech therapist", "right", "Whatever she continues must suit the swallowing advice."),
+    plan("covert", "Hide her medicines in food without telling her", "unsafe", "She has capacity; covert administration would be unlawful."),
+    plan("bloods", "Repeat U&Es within a week", "right", "Her sodium is low and needs rechecking after the change.", true),
+    plan("record", "Update the medicines chart and care plan with her consent", "right", "Staff need written instructions for each medicine and how it is given."),
+  ],
+  safetyNet: [plan("vague", "Staff to call if they are worried", "weak", "Not specific: staff do not know what to look for or what to do."), plan("fall", "A fall, a blackout or a head injury: call 999 or 111", "right", "She is at risk of another fall."), plan("choke", "Coughing or choking with medicines: stop and tell us the same day", "right", "It would mean the way they are given is still unsafe."), net.none, plan("refuse", "If she declines a medicine: record it and tell us; never hide it", "right", "She has capacity, so a refusal is respected and reported.")],
+  rubric: { concerns: { full: ["h:wishes"], partial: ["h:symptoms"] }, serious: { full: ["h:symptoms"], partial: ["h:standing", "h:swallow"] }, history: ["h:meds", "h:swallow", "h:history"] },
+  learnMore: [NG136, { title: "Swallowing difficulties: choosing formulations of medicines", source: "Specialist Pharmacy Service", url: "https://www.sps.nhs.uk/home/guidance/swallowing-difficulties/" }],
+};
+
+// ---------------------------------------------------------------- Cases 18 and 19: family origin and step one
+const STEP1 = "NICE NG136 · choosing step 1 treatment";
+const stage2Results = "eGFR 82, potassium 4.2, sodium 140 mmol/L. Urine ACR 1.2 mg/mmol. HbA1c 38. ECG normal.";
+const X = "context-black-48-assessment";
+const contextBlack48: ClinicVisit = {
+  pilot: pilotOf(
+    decision(X, ["family-origin", "home", "bloods"], [
+      opt("a", "Stage 2 hypertension: calcium channel blocker first", "best", "A daytime average of 156/96 is stage 2, so treatment is offered. She has no type 2 diabetes and describes her family origin as Black African, which makes a calcium channel blocker the step-one choice.", STEP1, "You offer the step-one choice that fits her."),
+      opt("b", "Stage 2 hypertension: ACE inhibitor first", "acceptable", "Treatment is right, but for adults of Black African or African-Caribbean family origin without type 2 diabetes, a calcium channel blocker is preferred at step one.", STEP1, "A less effective first choice."),
+      opt("c", "Stage 1 hypertension: lifestyle advice only", "unsafe", "Her ambulatory average is above the stage 2 threshold of 150/95. Lifestyle advice alone leaves it untreated.", DX, "Stage 2 hypertension is left untreated."),
+      opt("d", "Stage 2, but repeat the monitoring first", "acceptable", "The ambulatory result is valid and clearly stage 2. Repeating it only delays treatment.", DX, "Treatment is delayed for no gain."),
+    ]),
+    [
+      { id: "family-origin", why: "She describes her family origin as Black African, which points to a calcium channel blocker at step one." },
+      { id: "home", why: "A daytime ambulatory average of 156/96 is stage 2." },
+      { id: "bloods", why: "An HbA1c of 38 means no type 2 diabetes, which would otherwise change the step-one choice." },
+    ],
+    "You correctly identified stage 2 hypertension and the facts that decide her first medicine.",
+    "Your monitor confirms your blood pressure is high enough to recommend a tablet as well as the healthy habits you already have. I asked about your family origin because the evidence shows that for people of Black African or African-Caribbean family origin, a tablet called a calcium channel blocker works better as a first choice. It is based on what you tell me, never on appearance. It can cause ankle swelling, flushing or headaches; tell us if it does. We will check your blood pressure in four weeks.",
+  ),
+  stages: [
+    stage("ask", X, "Ask the patient", "She asks what her high reading means for her. What do you ask?", [
+      q("c:job", "distractor", "What do you do for work?", "Background. It does not decide the treatment.", { say: "I’m an accountant." }),
+      q("c:why", "useful", "What would you like to understand about the choice of tablet?", "Useful. She wants the reasoning, and to know it rests on what she tells you.", { action: "adherence", say: "Why one tablet and not another. I don’t want to be put on something because of how I look.", after: "c:origin" }),
+      q("c:origin", "key", "How would you describe your family origin?", "This is the key question. Family origin, as she describes it, is one of the facts that decide step one. Never infer it from appearance.", { action: "family-origin", say: "My parents are from Ghana. I’d describe myself as Black African. Why do you ask?" }),
+      q("c:sleep", "distractor", "How are you sleeping?", "Not what decides today’s question.", { say: "Fine." }),
+      q("c:symptoms", "useful", "Any headaches, chest pain, breathlessness or vision problems?", "Useful. No red-flag symptoms.", { action: "symptoms", say: "No, none of those. I feel well." }),
+      q("c:pregnancy", "useful", "Could you be pregnant, or are you planning a pregnancy?", "Useful. It would change which medicines are safe.", { action: "pregnancy", say: "No, and I’m not planning one." }),
+      q("c:lifestyle", "useful", "Tell me about salt, exercise and smoking", "Useful. Her lifestyle is already good, so treatment is not a substitute for it.", { action: "lifestyle", say: "I cook at home with hardly any salt, I walk to work and I don’t smoke." }),
+    ]),
+    stage("medicines", X, "Check what she takes", "Her record shows no repeat medicines. What do you check?", [
+      q("c:pharmacy", "distractor", "Ask which pharmacy she uses", "Administrative.", { say: "The one near my office." }),
+      q("c:meds", "key", "Do you take any medicines, or anything you buy yourself?", "This is the key question. Nothing she takes raises blood pressure or would interact.", { action: "meds", say: "Nothing at all. No painkillers or supplements." }),
+      q("c:allergy", "useful", "Any allergies or reactions to medicines?", "Useful to record before a first prescription.", { action: "allergy", say: "None that I know of." }),
+      q("c:liquid", "distractor", "Ask whether she would prefer a liquid", "Not relevant to the choice.", { say: "Tablets are fine." }),
+      q("c:formulary", "useful", "Check the local formulary for first-line choices", "Useful. Suitability for the patient comes first, then the formulary.", { action: "formulary", result: "Illustrative formulary: amlodipine is listed as a first-line calcium channel blocker. Check your own ICB formulary." }),
+    ]),
+    stage("readings", X, "Check her readings", "Clinic BP was 164/100. What do you look at?", [
+      q("c:repeat", "distractor", "Repeat the clinic reading until it falls", "Repeating until you like the number is not a valid measurement.", { result: "Third reading: 160/98 mmHg." }),
+      q("c:abpm", "key", "Review her ambulatory monitoring result", "This is the key check. A daytime average of 150/95 or more is stage 2.", { action: "home", result: "Daytime ambulatory average 156/96 mmHg." }),
+      q("c:legs", "distractor", "Measure blood pressure in her legs", "Not indicated here.", { result: "No leg cuff is available in the room today." }),
+      q("c:exam", "useful", "Examine her: pulse, standing blood pressure and fundi", "Useful. No postural drop and normal fundi.", { action: "examination", result: "Pulse regular. Standing 160/98 mmHg at one minute. Fundi normal." }),
+    ]),
+    stage("results", X, "Check results and history", "Before you close, what else do you need to see?", [
+      q("c:cxr", "distractor", "Request a chest X-ray", "Not part of the assessment for hypertension.", { result: "Chest X-ray requested. There is no result today." }),
+      q("c:bloods", "key", "Check kidney function, HbA1c, urine and ECG", "This is the key check. No diabetes and no target-organ damage.", { action: "bloods", result: stage2Results }),
+      q("c:ultrasound", "distractor", "Request a renal ultrasound", "Nothing calls for it.", { result: "Not requested: kidney function and urine are normal." }),
+      q("c:history", "useful", "Review her other conditions", "Useful. Nothing else changes the choice.", { action: "history", result: "No type 2 diabetes, kidney disease, cardiovascular disease or heart failure." }),
+    ]),
+  ],
+  record: {
+    appointment: { time: "10:20", reason: "New hypertension: treatment discussion" },
+    problems: ["Hypertension (new)"], medicines: [], medicinesNote: "No repeat medicines.",
+    results: [{ when: "Two weeks ago", text: "Baseline bloods, urine ACR and ECG reported" }],
+    letters: abpmLetter("156/96", "her"),
+    observations: [{ when: "Three weeks ago", text: "Clinic BP 164/100 mmHg" }],
+  },
+  observations: { bp: { systolic: 164, diastolic: 100, heartRate: 76, recorded: "Reading taken by the healthcare assistant today: 164/100 mmHg, seated.", arm: "Her upper arm measures 30 cm round.", positions: positions("her"), cuffs: cuffs("standard") }, body: { weightKg: 72, heightM: 1.66 } },
+  cues: [{ id: "why", raisedBy: "c:origin", followUp: "c:why", missed: "The patient asked why you wanted to know her family origin. You moved on without exploring it.", practise: "Explain why you ask, that it rests on what she tells you, and what it changes." }],
+  plan: [
+    plan("lifestyle-only", "Lifestyle advice alone, review in three months", "weak", "Stage 2 hypertension needs the offer of drug treatment as well."),
+    plan("ccb", "Offer a calcium channel blocker as step one", "right", "It is the step-one choice for her family origin, without type 2 diabetes."),
+    plan("assume", "Choose her medicine without asking about family origin or diabetes", "unsafe", "Step one depends on those facts; guessing them, or going by appearance, risks the wrong medicine."),
+    plan("explain", "Explain why this medicine is the first choice for her", "right", "She asked for the reasoning."),
+    plan("review", "Review blood pressure and side effects in four weeks", "right", "A first prescription is reviewed at about four weeks.", true),
+    plan("no-review", "Put the medicine on repeat with no review", "unsafe", "Nobody would check that it works or that she tolerates it."),
+    plan("home", "Ask her to keep home readings before the review", "right", "Home readings show whether treatment is working.", true),
+    plan("acei", "Offer an ACE inhibitor as step one", "weak", "It would lower her blood pressure, but it is not the preferred first choice for her."),
+  ],
+  safetyNet: [net.vague, plan("oedema", "Ankle swelling, flushing or headaches: tell us, there are alternatives", "right", "These are the common side effects of a calcium channel blocker."), net.redflags, net.none, plan("dizzy", "Dizzy or faint: contact us", "right", "It could mean her blood pressure is running too low.")],
+  rubric: { concerns: { full: ["c:why"], partial: ["c:origin"] }, serious: { full: ["c:symptoms"], partial: ["c:exam"] }, history: ["c:meds", "c:allergy", "c:history"] },
+  learnMore: [NG136, BHF_HOME],
+};
+
+const N = "context-south-asian-48-assessment";
+const contextSouthAsian48: ClinicVisit = {
+  pilot: pilotOf(
+    decision(N, ["family-origin", "home", "bloods"], [
+      opt("a", "Stage 2 hypertension: ACE inhibitor or ARB first", "best", "A daytime average of 156/96 is stage 2, so treatment is offered. He is under 55 without type 2 diabetes, and South Asian family origin does not change step one, so an ACE inhibitor or ARB is the choice.", STEP1, "You offer the step-one choice for his age."),
+      opt("b", "Stage 2 hypertension: calcium channel blocker first", "acceptable", "Treatment is right, but the rule that favours a calcium channel blocker applies to Black African or African-Caribbean family origin, not South Asian.", STEP1, "A rule is applied to the wrong group."),
+      opt("c", "Stage 1 hypertension: lifestyle advice only", "unsafe", "His ambulatory average is above the stage 2 threshold of 150/95. Lifestyle advice alone leaves it untreated.", DX, "Stage 2 hypertension is left untreated."),
+      opt("d", "Stage 2, but repeat the monitoring first", "acceptable", "The ambulatory result is valid and clearly stage 2. Repeating it only delays treatment.", DX, "Treatment is delayed for no gain."),
+    ]),
+    [
+      { id: "family-origin", why: "He describes his family origin as South Asian, which does not change the step-one choice." },
+      { id: "home", why: "A daytime ambulatory average of 156/96 is stage 2." },
+      { id: "bloods", why: "An HbA1c of 38 means no type 2 diabetes, and normal kidney function allows an ACE inhibitor." },
+    ],
+    "You correctly identified stage 2 hypertension and offered the step-one choice for his age.",
+    "Your monitor confirms your blood pressure needs treating. You asked whether being South Asian changes the tablet: for the first tablet it does not. Under 55 and without diabetes, the recommended first choice is an ACE inhibitor, or a similar tablet if that does not suit you. Your background does matter when we work out your risk of heart disease, which is higher for South Asian people, so we will take that into account. I’ll check a blood test a week or two after you start, and your blood pressure in four weeks.",
+  ),
+  stages: [
+    stage("ask", N, "Ask the patient", "He asks which tablet would suit him best. What do you ask?", [
+      q("n:commute", "distractor", "How do you get to work?", "Background. It does not decide the treatment.", { say: "I drive." }),
+      q("n:heard", "useful", "What have you heard about tablets and your background?", "Useful. He has heard a rule that does not apply to him and wants the reasoning.", { action: "adherence", say: "A friend said Asian people get a different tablet. I’d like to know why you pick one over another.", after: "n:origin" }),
+      q("n:origin", "key", "How would you describe your family origin?", "This is the key question. Family origin, as he describes it, is checked before choosing step one. Never infer it from appearance.", { action: "family-origin", say: "My family is Gujarati; I’d say South Asian. Does that change which tablet I get?" }),
+      q("n:sleep", "distractor", "How are you sleeping?", "Not what decides today’s question.", { say: "Fine." }),
+      q("n:symptoms", "useful", "Any headaches, chest pain, breathlessness or vision problems?", "Useful. No red-flag symptoms.", { action: "symptoms", say: "No, none of those. I feel well." }),
+      q("n:lifestyle", "useful", "Tell me about work, exercise, salt and smoking", "Useful. Salt and activity are things he can change alongside treatment.", { action: "lifestyle", say: "Office job, not much exercise. I don’t smoke. Family meals are quite salty." }),
+    ]),
+    stage("medicines", N, "Check what he takes", "His record shows no repeat medicines. What do you check?", [
+      q("n:pharmacy", "distractor", "Ask which pharmacy he uses", "Administrative.", { say: "The one by the station." }),
+      q("n:meds", "key", "Do you take any medicines, or anything you buy yourself?", "This is the key question. Nothing he takes raises blood pressure or would interact.", { action: "meds", say: "Nothing at all. No painkillers or supplements." }),
+      q("n:allergy", "useful", "Any allergies or reactions to medicines?", "Useful to record before a first prescription.", { action: "allergy", say: "None that I know of." }),
+      q("n:liquid", "distractor", "Ask whether he would prefer a liquid", "Not relevant to the choice.", { say: "Tablets are fine." }),
+      q("n:formulary", "useful", "Check the local formulary for first-line choices", "Useful. Suitability for the patient comes first, then the formulary.", { action: "formulary", result: "Illustrative formulary: ramipril and losartan are listed first line under 55. Check your own ICB formulary." }),
+    ]),
+    stage("readings", N, "Check his readings", "Clinic BP was 164/100. What do you look at?", [
+      q("n:repeat", "distractor", "Repeat the clinic reading until it falls", "Repeating until you like the number is not a valid measurement.", { result: "Third reading: 160/98 mmHg." }),
+      q("n:abpm", "key", "Review his ambulatory monitoring result", "This is the key check. A daytime average of 150/95 or more is stage 2.", { action: "home", result: "Daytime ambulatory average 156/96 mmHg." }),
+      q("n:legs", "distractor", "Measure blood pressure in his legs", "Not indicated here.", { result: "No leg cuff is available in the room today." }),
+      q("n:exam", "useful", "Examine him: pulse, standing blood pressure and fundi", "Useful. No postural drop and normal fundi.", { action: "examination", result: "Pulse regular. Standing 160/98 mmHg at one minute. Fundi normal." }),
+    ]),
+    stage("results", N, "Check results and history", "Before you close, what else do you need to see?", [
+      q("n:cxr", "distractor", "Request a chest X-ray", "Not part of the assessment for hypertension.", { result: "Chest X-ray requested. There is no result today." }),
+      q("n:bloods", "key", "Check kidney function, HbA1c, urine and ECG", "This is the key check. No diabetes, and kidney function that allows an ACE inhibitor.", { action: "bloods", result: stage2Results }),
+      q("n:ultrasound", "distractor", "Request a renal ultrasound", "Nothing calls for it.", { result: "Not requested: kidney function and urine are normal." }),
+      q("n:history", "useful", "Review his other conditions", "Useful. Nothing else changes the choice.", { action: "history", result: "No type 2 diabetes, kidney disease, cardiovascular disease or heart failure." }),
+    ]),
+  ],
+  record: {
+    appointment: { time: "11:30", reason: "New hypertension: treatment discussion" },
+    problems: ["Hypertension (new)"], medicines: [], medicinesNote: "No repeat medicines.",
+    results: [{ when: "Two weeks ago", text: "Baseline bloods, urine ACR and ECG reported" }],
+    letters: abpmLetter("156/96", "him"),
+    observations: [{ when: "Three weeks ago", text: "Clinic BP 164/100 mmHg" }],
+  },
+  observations: { bp: { systolic: 164, diastolic: 100, heartRate: 74, recorded: "Reading taken by the healthcare assistant today: 164/100 mmHg, seated.", arm: "His upper arm measures 31 cm round.", positions: positions("his"), cuffs: cuffs("standard") }, body: { weightKg: 82, heightM: 1.74 } },
+  cues: [{ id: "heard", raisedBy: "n:origin", followUp: "n:heard", missed: "The patient asked whether his background changes his tablet. You moved on without exploring it.", practise: "Ask what he has heard, then explain what his background does and does not change." }],
+  plan: [
+    plan("lifestyle-only", "Lifestyle advice alone, review in three months", "weak", "Stage 2 hypertension needs the offer of drug treatment as well."),
+    plan("acei", "Offer an ACE inhibitor or ARB as step one", "right", "Under 55 without type 2 diabetes, it is the step-one choice."),
+    plan("no-bloods", "Start an ACE inhibitor with no blood test afterwards", "unsafe", "A rise in creatinine or potassium would go unnoticed."),
+    plan("bloods", "Check U&Es one to two weeks after starting", "right", "Kidney function and potassium are checked after starting and after each dose change.", true),
+    plan("explain", "Explain that his background matters for risk scoring, not for step one", "right", "It answers the question he asked."),
+    plan("no-review", "Put the medicine on repeat with no review", "unsafe", "Nobody would check that it works or that he tolerates it."),
+    plan("review", "Review blood pressure in four weeks", "right", "A first prescription is reviewed at about four weeks.", true),
+    plan("ccb", "Offer a calcium channel blocker as step one", "weak", "It would lower his blood pressure, but it is not the step-one choice for him."),
+  ],
+  safetyNet: [net.vague, net.sick, net.lips, net.none, plan("cough", "A dry cough that will not settle: tell us, there is an alternative", "right", "Cough is a common side effect of ACE inhibitors, and an ARB can replace it.")],
+  rubric: { concerns: { full: ["n:heard"], partial: ["n:origin"] }, serious: { full: ["n:symptoms"], partial: ["n:exam"] }, history: ["n:meds", "n:allergy", "n:history"] },
+  learnMore: [NG136, BHF_HOME],
+};
+
+export const clinicVisits: Record<string, ClinicVisit> = { foundation, intermediate, advanced, "first-prescription": firstPrescription, "young-adult": youngAdult, "step-two": stepTwo, "ace-renal": aceRenal, "severe-bp": severeBp, "pregnancy-planning": pregnancyPlanning, frailty, "resistant-ckd": resistantCkd, "amlodipine-oedema": oedema, "albuminuric-ckd": albuminuricCkd, "supply-shortage": supplyShortage, "pregnancy-26": pregnancy26, "carehome-dysphagia": dysphagia, "context-black-48": contextBlack48, "context-south-asian-48": contextSouthAsian48 };
