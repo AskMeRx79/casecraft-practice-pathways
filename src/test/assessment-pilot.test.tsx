@@ -239,6 +239,7 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     for (const name of ["Swap the ibuprofen for a safer painkiller", "Repeat kidney bloods (U&Es) this week", "Deal with the side effects behind her missed doses"]) fireEvent.click(within(plan).getByRole("checkbox", { name }));
     fireEvent.click(within(screen.getByRole("group", { name: "What do you tell the patient to look out for?" })).getByRole("checkbox", { name: "Come back if anything changes" }));
     expect(screen.getByLabelText("Note for your supervisor")).not.toBeVisible();
+    fireEvent.click(screen.getByRole("radio", { name: "Yes: start or change a medicine" }));
     fireEvent.click(screen.getByRole("button", { name: "Submit decision" }));
     // Straight to a short debrief: the decision, the consultation, and what to practise
     const debrief = screen.getByRole("region", { name: "Assessment debrief" });
@@ -282,6 +283,7 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     fireEvent.click(screen.getByRole("button", { name: "Check kidney function, potassium and sodium" }));
     fireEvent.click(screen.getByRole("button", { name: /Go to the decision/ }));
     fireEvent.click(screen.getByRole("radio", { name: "Confirmed resistant hypertension" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Yes: start or change a medicine" }));
     fireEvent.click(screen.getByRole("button", { name: "Submit decision" }));
     const second = screen.getByRole("region", { name: "Assessment debrief" });
     expect((second.querySelector("[data-card='decision']") as HTMLElement).getAttribute("data-correct")).toBe("no");

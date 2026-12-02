@@ -17,7 +17,7 @@ const tidy = (text: string) => { const parts = text.split(": "); return parts.le
  * The last page of a clinic visit: one summary of the consultation and the prescription, what to take to the
  * next clinic, and one clear next step. Draft pilot (paged visits only).
  */
-export function CaseFinish({ c, pilot, progress, attempt, expectsPrescription, nextCase, topic, skills, onBack, onRestart }: { c: PathwayCase; pilot: AssessmentPilot; progress: CaseProgress; /** The latest prescribing attempt for this case, if any. */ attempt?: PrescribingAttempt; expectsPrescription: boolean; nextCase?: PathwayCase; topic: TopicId; skills: string[]; onBack: () => void; onRestart: () => void }) {
+export function CaseFinish({ c, pilot, progress, attempt, expectsPrescription, nextCase, topic, skills, rxDecision, noDrugIsRight, onWritePrescription, onBack, onRestart }: { c: PathwayCase; pilot: AssessmentPilot; progress: CaseProgress; /** The latest prescribing attempt for this case, if any. */ attempt?: PrescribingAttempt; expectsPrescription: boolean; nextCase?: PathwayCase; topic: TopicId; skills: string[]; /** What the learner decided at the close; absent on older attempts, which always went to the pad. */ rxDecision?: "prescribe" | "none"; /** True where starting or changing nothing is a right outcome for this case. */ noDrugIsRight?: boolean; onWritePrescription?: () => void; onBack: () => void; onRestart: () => void }) {
   const first = reviewCase(pilot, progress, c.id)[0];
   const record = first ? progress.decisionRecords.find((r) => r.decisionId === first.decisionId) : undefined;
   const summary = first?.dialogue ? consultationSummary(c.id, first.dialogue, record?.asked ?? []) : undefined;
@@ -27,7 +27,9 @@ export function CaseFinish({ c, pilot, progress, attempt, expectsPrescription, n
   const rows: { id: string; ok: boolean; title: string; detail?: string }[] = [];
   if (first?.dialogue) rows.push({ id: "assessment", ok: first.dialogue.classificationCorrect, title: first.dialogue.classificationCorrect ? "Assessment correct" : "Assessment not supported", detail: chosen?.text });
   if (summary) rows.push({ id: "consultation", ok: summary.complete, title: summary.complete ? "Consultation complete" : "Consultation incomplete", detail: summary.complete ? "You asked the important questions and followed up what the patient told you." : summary.gaps[0] });
-  if (expectsPrescription) rows.push(rx ? { id: "prescription", ok: rx.passed, title: rx.passed ? "Prescription passed the training checks" : "Prescription needs correcting", detail: rx.passed ? undefined : rx.items.slice(0, 3).map((t) => tidy(t.text)).join(" · ") } : { id: "prescription", ok: false, title: "Prescription not submitted", detail: "Go back to write and sign it." });
+  const declined = rxDecision === "none";
+  if (expectsPrescription && declined) rows.push(noDrugIsRight ? { id: "prescription", ok: true, title: "No prescription today: the right call", detail: "Nothing needed starting or changing at this visit." } : { id: "prescription", ok: false, title: "This patient needed a prescription today", detail: "A medicine needed starting or changing. Write it now to complete the case." });
+  else if (expectsPrescription) rows.push(rx ? { id: "prescription", ok: rx.passed, title: rx.passed ? "Prescription passed the training checks" : "Prescription needs correcting", detail: rx.passed ? undefined : rx.items.slice(0, 3).map((t) => tidy(t.text)).join(" · ") } : { id: "prescription", ok: false, title: "Prescription not submitted", detail: "Go back to write and sign it." });
   const take = takeAways[c.id];
   const toFind = (take?.practice ?? []).filter((q) => progress.practiceChecks?.[q.id] === "ask").map((q) => `Find out: ${q.ask}`);
   const next = [...(summary?.practise ?? []), ...(rx && !rx.passed ? rx.items.slice(0, 1).map((t) => t.detail && t.detail !== t.text ? t.detail : tidy(t.text)) : []), ...toFind].slice(0, 4);
@@ -46,6 +48,7 @@ export function CaseFinish({ c, pilot, progress, attempt, expectsPrescription, n
       {carry.length > 0 && <div className="rounded-xl bg-primary-soft p-4" data-finish-carry><p className="text-xl font-extrabold text-primary">Take to your next clinic</p><ul className="mt-1 list-disc space-y-1 pl-5">{carry.map((x) => <li key={x}>{x}</li>)}</ul></div>}
       <div className="flex flex-wrap items-center gap-2">
         {nextCase ? <Button asChild size="lg"><CaseLink topic={topic} caseId={nextCase.id}>Next case: {nextCase.title}<ArrowRight aria-hidden /></CaseLink></Button> : <Button asChild size="lg"><Link to="/passport">See your Skills Passport<ArrowRight aria-hidden /></Link></Button>}
+        {declined && !noDrugIsRight && onWritePrescription && <Button size="lg" variant="outline" onClick={onWritePrescription} data-write-rx>Write the prescription</Button>}
         <Button size="lg" variant="outline" onClick={onRestart}><RotateCcw aria-hidden />Try this case again</Button>
         <Button asChild size="lg" variant="outline"><Link to="/cpd">Add to CPD record</Link></Button>
       </div>
