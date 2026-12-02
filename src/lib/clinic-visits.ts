@@ -515,4 +515,222 @@ const stepTwo: ClinicVisit = {
   learnMore: [NG136, BHF_HOME],
 };
 
-export const clinicVisits: Record<string, ClinicVisit> = { foundation, intermediate, advanced, "first-prescription": firstPrescription, "young-adult": youngAdult, "step-two": stepTwo };
+
+// ---------------------------------------------------------------- Case 8: Creatinine After ACE Initiation
+const R = "ace-renal-assessment";
+const AKI = "NICE NG148 · acute kidney injury";
+const aceRenal: ClinicVisit = {
+  pilot: pilotOf(
+    decision(R, ["symptoms", "meds", "bloods"], [
+      opt("a", "Acute kidney injury: dehydration, ACE inhibitor and NSAID", "best", "Creatinine has risen 38% with potassium 5.4, two weeks into ramipril, while he is vomiting, drinking little and taking ibuprofen three times a day. Together these cause acute kidney injury and need action today.", AKI, "You act on the cause today."),
+      opt("b", "Expected rise after starting an ACE inhibitor", "unsafe", "A rise under 30% can be accepted. This is 38%, with a raised potassium and a dehydrating illness, so it cannot be put down to the ACE inhibitor settling in.", "NICE NG136 · monitoring ACE inhibitors", "Kidney injury is left to worsen."),
+      opt("c", "Kidney injury, cause unclear: repeat bloods first", "acceptable", "Repeating bloods is right, but the cause is not unclear: he is dehydrated on an ACE inhibitor and an NSAID. Those need stopping today, not after the repeat.", AKI, "The causes stay in place for another day."),
+      opt("d", "Progression of chronic kidney disease", "acceptable", "He has no known kidney disease, and a change this fast over two weeks with an obvious trigger is acute. Calling it chronic delays the action that would reverse it.", AKI, "A reversible injury is treated as permanent."),
+    ]),
+    [
+      { id: "symptoms", why: "Two days of vomiting, little urine and dizziness on standing mean he is dehydrated." },
+      { id: "meds", why: "Regular ibuprofen with an ACE inhibitor during dehydration is the classic cause of acute kidney injury." },
+      { id: "bloods", why: "Creatinine up 38% with potassium 5.4 is beyond the rise accepted after starting an ACE inhibitor." },
+    ],
+    "You correctly recognised acute kidney injury from dehydration with an ACE inhibitor and an NSAID.",
+    "Your kidneys have taken a knock. Being sick has left you short of fluid, and the ramipril and the ibuprofen both make that harder on the kidneys. So stop the ibuprofen and use paracetamol, and leave the ramipril off until you are eating and drinking normally. I’ll repeat your blood test in a few days. If you are passing very little water, cannot keep fluids down or feel drowsy, get help the same day. Once you are better we will look at restarting the ramipril.",
+  ),
+  stages: [
+    stage("ask", R, "Ask the patient", "He asks whether to stop the new tablet. What do you ask?", [
+      q("r:knee", "distractor", "How long has your knee troubled you?", "Background. It does not explain the blood result.", { say: "Years. It’s the arthritis." }),
+      q("r:fluids", "useful", "How much are you managing to drink?", "Useful. He is taking in very little, which explains the dehydration.", { action: "lifestyle", say: "Hardly anything since it started. A few sips of tea.", after: "r:symptoms" }),
+      q("r:symptoms", "key", "How have you been in yourself these last few days?", "This is the key question. Vomiting, little urine and dizziness on standing mean he is dehydrated.", { action: "symptoms", say: "I’ve been sick for two days and can’t keep much down. I’m not passing much water and I go dizzy when I stand." }),
+      q("r:sleep", "distractor", "How are you sleeping?", "Not what decides today’s question.", { say: "Badly, with being sick." }),
+      q("r:taking", "useful", "Have you kept taking the ramipril while you have been sick?", "Useful. He has carried on through the vomiting, which adds to the kidney injury.", { action: "adherence", say: "Every morning, like I was told. Even when I’ve been sick." }),
+    ]),
+    stage("medicines", R, "Check his medicines", "He started ramipril two weeks ago. What do you check?", [
+      q("r:brand", "distractor", "Ask which brand of ramipril he was given", "Brand is not the question.", { say: "I couldn’t tell you. It’s a little capsule." }),
+      q("r:otc", "key", "What do you take for your knee? Anything you buy yourself?", "This is the key question. Regular ibuprofen with an ACE inhibitor during dehydration causes acute kidney injury.", { action: "meds", say: "Ibuprofen from the chemist, three times a day. It’s the only thing that touches it." }),
+      q("r:allergy", "useful", "Any allergies or reactions to medicines?", "Useful to record before changing his medicines.", { action: "allergy", say: "No allergies." }),
+      q("r:pharmacy", "distractor", "Ask which pharmacy he uses", "Administrative.", { say: "The one by the bus stop." }),
+      q("r:pathway", "useful", "Check the local acute kidney injury guidance", "Useful. It tells you how soon to repeat the bloods.", { action: "formulary", result: "Illustrative local guidance: withhold ACE inhibitors and NSAIDs during dehydrating illness and repeat U&Es within days. Check your own ICB guidance." }),
+    ]),
+    stage("readings", R, "Examine him", "He looks unwell. What do you check?", [
+      q("r:repeat", "distractor", "Repeat the seated blood pressure", "It tells you little. Look at his fluid status.", { result: "Seated 120/72 mmHg." }),
+      q("r:exam", "key", "Examine him: pulse, mouth, and blood pressure lying and standing", "This is the key check. A dry mouth, fast pulse and a postural drop confirm he is short of fluid.", { action: "examination", result: "Dry mouth. Pulse 96. Blood pressure 118/70 lying, 102/62 standing." }),
+      q("r:legs", "distractor", "Measure blood pressure in his legs", "Not indicated here.", { result: "No leg cuff is available in the room today." }),
+      q("r:last", "useful", "Look at his last clinic reading", "Useful. His blood pressure was higher before he became unwell.", { action: "home", result: "Clinic BP 142/86 mmHg last week, before the vomiting started." }),
+    ]),
+    stage("results", R, "Check results and history", "Before you close, what else do you need to see?", [
+      q("r:cxr", "distractor", "Request a chest X-ray", "Nothing calls for it.", { result: "Chest X-ray requested. There is no result today." }),
+      q("r:bloods", "key", "Check his kidney function and potassium against baseline", "This is the key check. A rise of more than 30% with a raised potassium is beyond what is accepted after starting an ACE inhibitor.", { action: "bloods", result: "Creatinine 100 to 138 µmol/L since starting ramipril (up 38%). eGFR 60 to 41. Potassium 5.4, sodium 137 mmol/L." }),
+      q("r:lipids", "distractor", "Check his cholesterol", "It will not change today’s plan.", { result: "Lipids requested. There is no result today." }),
+      q("r:history", "useful", "Review his other conditions", "Useful. No kidney disease before this.", { action: "history", result: "Osteoarthritis of the knees. No known kidney disease or diabetes." }),
+    ]),
+  ],
+  record: {
+    appointment: { time: "16:00", reason: "Abnormal kidney result" },
+    problems: ["Hypertension", "Osteoarthritis of the knees"], medicines: [{ name: "Ramipril 2.5 mg capsules", directions: "One daily (started two weeks ago)" }], medicinesNote: "Prescribed items only.",
+    results: [{ when: "Two weeks ago", text: "Creatinine 100 µmol/L, eGFR 60 (before ramipril)" }, { when: "Yesterday", text: "Repeat U&Es reported: see the consultation" }],
+    letters: [],
+    observations: [{ when: "Last week", text: "Clinic BP 142/86 mmHg" }],
+  },
+  observations: { bp: { systolic: 118, diastolic: 70, heartRate: 96, recorded: "Reading taken by the healthcare assistant today: 118/70 mmHg, lying.", arm: "His upper arm measures 28 cm round.", positions: positions("his"), cuffs: cuffs("standard") }, body: { weightKg: 80, heightM: 1.72 } },
+  cues: [{ id: "fluids", raisedBy: "r:symptoms", followUp: "r:fluids", missed: "The patient said he cannot keep much down. You moved on without asking how much he is drinking.", practise: "Ask how much he is drinking and passing, and whether he can keep fluids down." }],
+  plan: [
+    plan("month", "Repeat his bloods in a month", "weak", "Far too slow for an acute kidney injury."),
+    plan("nsaid", "Stop the ibuprofen and use paracetamol instead", "right", "The ibuprofen is harming his kidneys and is the easiest thing to remove."),
+    plan("increase", "Increase the ramipril", "unsafe", "His kidney function is falling and his potassium is raised."),
+    plan("withhold", "Withhold ramipril until he is eating and drinking", "right", "An ACE inhibitor is paused during a dehydrating illness and reviewed once he has recovered."),
+    plan("bloods", "Repeat U&Es within a few days", "right", "Creatinine and potassium need rechecking quickly to see that they are recovering.", true),
+    plan("carry-on", "Carry on with both and review when he is better", "unsafe", "Both medicines are driving the injury while he is dehydrated."),
+    plan("review", "Reassess his fluid status and blood pressure with the repeat bloods", "right", "It shows whether he is recovering or needs hospital.", true),
+    plan("intolerance", "Stop ramipril for good and record intolerance", "weak", "This was caused by illness and an NSAID, not by intolerance; ramipril may be restarted."),
+  ],
+  safetyNet: [net.vague, plan("urine", "Passing little urine or cannot keep fluids down: seek help the same day", "right", "These would mean the kidney injury is getting worse."), plan("drowsy", "Drowsy or confused: call 999", "right", "It could mean severe dehydration or a dangerous potassium."), net.none, plan("sick-day", "In future, pause ramipril when vomiting or not drinking, and tell us", "right", "Sick-day guidance prevents this happening again.")],
+  rubric: { concerns: { full: ["r:fluids"], partial: ["r:symptoms"] }, serious: { full: ["r:exam"], partial: ["r:symptoms"] }, history: ["r:otc", "r:taking", "r:allergy"] },
+  learnMore: [NG136, { title: "Acute kidney injury: prevention, detection and management (NG148)", source: "NICE", url: "https://www.nice.org.uk/guidance/ng148" }],
+};
+
+// ---------------------------------------------------------------- Case 9: 186/124: Which Referral Pathway?
+const V = "severe-bp-assessment";
+const SAME_DAY = "NICE NG136 · referral for same-day specialist review";
+const severeBp: ClinicVisit = {
+  pilot: pilotOf(
+    decision(V, ["symptoms", "examination", "bloods"], [
+      opt("a", "Severe hypertension, no same-day red flags", "best", "Her blood pressure is 180/120 or more, but she has no symptoms, normal fundi and no target-organ damage on urine, bloods or ECG. She needs a repeat within seven days, not same-day referral.", SAME_DAY, "You repeat within seven days with clear safety-netting."),
+      opt("b", "Hypertensive emergency: same-day admission", "acceptable", "Same-day referral is for retinal haemorrhage, papilloedema, life-threatening symptoms or suspected phaeochromocytoma. She has none, so the number alone does not make this an emergency.", SAME_DAY, "An unnecessary admission."),
+      opt("c", "Probably stress: routine review", "unsafe", "A confirmed 184/122 cannot be put down to stress. Without prompt checks and a repeat within seven days, severe hypertension is left unmanaged.", SAME_DAY, "Severe hypertension is left unmanaged."),
+      opt("d", "Stage 2 hypertension: review in a month", "acceptable", "It is hypertension, but at 180/120 or more a month is too long. Target-organ checks are done promptly and the reading repeated within seven days.", SAME_DAY, "The review comes too late."),
+    ]),
+    [
+      { id: "symptoms", why: "No headache, visual loss, chest pain, breathlessness or confusion, so there are no life-threatening symptoms." },
+      { id: "examination", why: "Normal fundi and no heart failure rule out the signs that need same-day referral." },
+      { id: "bloods", why: "Normal kidney function, urine and ECG show no target-organ damage." },
+    ],
+    "You correctly identified severe hypertension without the red flags that need same-day referral.",
+    "Your blood pressure is very high today, so I understand why you are asking if it is dangerous. I’ve checked for the things that would make it an emergency: your eyes, heart, urine, blood tests and heart tracing are all fine, and you have no symptoms. That means you do not need hospital today, but we must not leave it. I want to see you again within a week to repeat it. If you get chest pain, breathlessness, confusion, a severe headache or any loss of vision, call 999 or come straight back.",
+  ),
+  stages: [
+    stage("ask", V, "Ask the patient", "She says she feels absolutely fine. What do you ask?", [
+      q("v:job", "distractor", "What do you do for work?", "Background. It does not decide the pathway.", { say: "I manage a shop." }),
+      q("v:danger", "useful", "What worries you about the reading?", "Useful. She needs a direct answer about the risk.", { action: "adherence", say: "My neighbour had a stroke out of nowhere. Could that happen to me?", after: "v:symptoms" }),
+      q("v:symptoms", "key", "Any headache, vision problems, chest pain, breathlessness or confusion?", "This is the key question. No life-threatening symptoms, and she has asked whether it is dangerous.", { action: "symptoms", say: "No, nothing. I feel absolutely fine. Is it dangerous, though?" }),
+      q("v:sleep", "distractor", "How are you sleeping?", "Not what decides today’s question.", { say: "Not brilliantly this month." }),
+      q("v:phaeo", "useful", "Any palpitations, sweats or going pale?", "Useful. Nothing to suggest a phaeochromocytoma.", { action: "history", say: "No, nothing like that. I’ve never had high blood pressure before." }),
+      q("v:lifestyle", "useful", "Tell me about work, alcohol and exercise", "Useful for later, but it does not explain a reading this high.", { action: "lifestyle", say: "Work’s been stressful this month. About sixteen units a week, and I don’t exercise much." }),
+    ]),
+    stage("medicines", V, "Check what she takes", "Her record shows no repeat medicines. What do you check?", [
+      q("v:pharmacy", "distractor", "Ask which pharmacy she uses", "Administrative.", { say: "The one in the precinct." }),
+      q("v:meds", "key", "Do you take any medicines, or anything you buy yourself?", "This is the key question. Nothing she takes would explain a reading this high.", { action: "meds", say: "Nothing at all. I don’t even take vitamins." }),
+      q("v:allergy", "useful", "Any allergies or reactions to medicines?", "Useful to record before any prescription.", { action: "allergy", say: "None that I know of." }),
+      q("v:once", "distractor", "Ask whether she would prefer a once-daily tablet", "Too soon. The pathway comes before the prescription.", { say: "I suppose so, if I need one." }),
+      q("v:pathway", "useful", "Check the local pathway for severe hypertension", "Useful. It tells you where each group of patients goes.", { action: "formulary", result: "Illustrative local pathway: 180/120 or more with red flags goes to same-day assessment; without red flags, repeat within seven days. Check your own ICB pathway." }),
+    ]),
+    stage("readings", V, "Examine her", "The nurse recorded 186/124. What do you check?", [
+      q("v:until", "distractor", "Keep repeating until it falls below 180/120", "Repeating until you like the number is not a valid measurement.", { result: "Fourth reading: 182/120 mmHg." }),
+      q("v:repeat", "useful", "Repeat the reading after five minutes’ rest with the correct cuff", "Useful. It confirms the reading is real.", { action: "home", result: "Repeat clinic BP 184/122 mmHg after five minutes’ rest with the correct cuff." }),
+      q("v:exam", "key", "Examine her: fundi, heart and signs of heart failure", "This is the key check. Normal fundi and no heart failure rule out the signs that need same-day referral.", { action: "examination", result: "Pulse 78, regular. Fundi: no retinal haemorrhage or papilloedema. Heart sounds normal. No signs of heart failure." }),
+      q("v:legs", "distractor", "Measure blood pressure in her legs", "Not indicated here.", { result: "No leg cuff is available in the room today." }),
+    ]),
+    stage("results", V, "Check for target-organ damage", "Before you close, what else do you need to see?", [
+      q("v:cxr", "distractor", "Request a chest X-ray", "Nothing calls for it.", { result: "Chest X-ray requested. There is no result today." }),
+      q("v:bloods", "key", "Check urine, kidney function and ECG today", "This is the key check. No target-organ damage means the repeat can wait up to seven days.", { action: "bloods", result: "eGFR 78, potassium 4.3, sodium 139 mmol/L. Urine: no blood, ACR 2 mg/mmol. ECG: no left ventricular hypertrophy." }),
+      q("v:ct", "distractor", "Request a CT head", "Nothing calls for it.", { result: "Not requested: no headache, confusion or neurological signs." }),
+    ]),
+  ],
+  record: {
+    appointment: { time: "08:50", reason: "Very high reading at a routine check" },
+    problems: ["No long-term conditions recorded"], medicines: [], medicinesNote: "No repeat medicines.",
+    results: [{ when: "Last three years", text: "No blood tests on record" }],
+    letters: [],
+    observations: [{ when: "Today", text: "Nurse reading 186/124 mmHg" }],
+  },
+  observations: { bp: { systolic: 186, diastolic: 124, heartRate: 78, recorded: "Reading taken by the nurse today: 186/124 mmHg, seated.", arm: "Her upper arm measures 31 cm round.", positions: positions("her"), cuffs: cuffs("standard") }, body: { weightKg: 76, heightM: 1.64 } },
+  cues: [{ id: "danger", raisedBy: "v:symptoms", followUp: "v:danger", missed: "The patient asked whether it is dangerous. You moved on without exploring her worry.", practise: "Ask what worries her and tell her plainly what the risk is and what would change it." }],
+  plan: [
+    plan("month", "Routine review in a month", "weak", "Too slow for a reading of 180/120 or more."),
+    plan("repeat", "Repeat her blood pressure within seven days", "right", "Without target-organ damage, severe hypertension is confirmed by a repeat within seven days.", true),
+    plan("no-follow-up", "Send her home with no follow-up", "unsafe", "Severe hypertension would be left unmanaged."),
+    plan("organ", "Complete the target-organ checks today", "right", "Urine, bloods, ECG and fundi decide whether she needs same-day referral.", true),
+    plan("explain", "Explain the result and what happens next", "right", "She has asked whether it is dangerous and needs a clear answer."),
+    plan("rapid", "Lower her blood pressure quickly in the surgery today", "unsafe", "Rapid lowering without an emergency risks stroke and kidney injury."),
+    plan("lifestyle", "Agree alcohol and activity goals", "right", "Both are worth changing whatever the repeat shows."),
+    plan("admit", "Send her to hospital now", "weak", "She has none of the features that need same-day assessment."),
+  ],
+  safetyNet: [net.vague, plan("999", "Chest pain, breathlessness or confusion: call 999", "right", "These would make it an emergency."), plan("vision", "Severe headache or loss of vision: come back the same day", "right", "These need same-day assessment."), net.none, plan("attend", "If you cannot attend the repeat within seven days: tell us", "right", "The repeat is what keeps this safe.")],
+  rubric: { concerns: { full: ["v:danger"], partial: ["v:symptoms"] }, serious: { full: ["v:symptoms"], partial: ["v:exam", "v:phaeo"] }, history: ["v:meds", "v:allergy", "v:phaeo"] },
+  learnMore: [NG136],
+};
+
+// ---------------------------------------------------------------- Case 10: Planning Pregnancy on Ramipril
+const G = "pregnancy-planning-assessment";
+const PREG = "NICE NG133 · hypertension in pregnancy: pre-pregnancy advice";
+const pregnancyPlanning: ClinicVisit = {
+  pilot: pilotOf(
+    decision(G, ["pregnancy", "allergy", "home"], [
+      opt("a", "Controlled, but ramipril needs changing before she conceives", "best", "Her home readings are on target, but ACE inhibitors raise the risk of congenital abnormalities. Treatment should change before she conceives, and her asthma affects which alternative suits her.", PREG, "You plan the change before conception."),
+      opt("b", "Controlled: ramipril can continue", "unsafe", "Her blood pressure is controlled, but continuing an ACE inhibitor while trying to conceive exposes an early pregnancy to a known risk.", PREG, "An early pregnancy is exposed to ramipril."),
+      opt("c", "Ramipril can continue until she is pregnant", "acceptable", "Many pregnancies are several weeks along before they are recognised. The advice is to discuss alternatives when planning, not to wait for a positive test.", PREG, "Exposure in the first weeks is likely."),
+      opt("d", "Uncontrolled: needs more treatment first", "acceptable", "Her home average of 128/80 is on target. The issue is which medicine she takes, not how much treatment she has.", PREG, "Treatment is added that she does not need."),
+    ]),
+    [
+      { id: "pregnancy", why: "She plans to conceive within months, so the choice of medicine matters now." },
+      { id: "allergy", why: "Asthma means labetalol, the usual first choice in pregnancy, may not suit her." },
+      { id: "home", why: "A home average of 128/80 shows her blood pressure is controlled; the question is the medicine, not the dose." },
+    ],
+    "You correctly saw that her blood pressure is controlled but ramipril needs changing before she conceives.",
+    "Your blood pressure is well controlled, which is a good start. But ramipril is not safe for a developing baby, so we should change it before you start trying, not after. Because of your asthma, the usual alternative may not suit you, so I’ll ask the specialist team to help choose the right one. Please start folic acid now and keep using contraception until the change is made. If you get a positive test, tell us straight away.",
+  ),
+  stages: [
+    stage("ask", G, "Ask the patient", "She asks whether her tablet is safe. What do you ask?", [
+      q("g:job", "distractor", "What do you do for work?", "Background. It does not change the advice.", { say: "I’m a teaching assistant." }),
+      q("g:folic", "useful", "Are you taking folic acid?", "Useful. Folic acid is started before conception.", { say: "Not yet. Should I be?", after: "g:plans" }),
+      q("g:plans", "key", "When are you hoping to conceive, and what contraception are you using now?", "This is the key question. She plans to conceive within months, so her treatment needs reviewing now.", { action: "pregnancy", say: "In the next few months. We’re using condoms for now. I haven’t started any vitamins or anything yet." }),
+      q("g:sleep", "distractor", "How are you sleeping?", "Not what decides today’s question.", { say: "Fine, thanks." }),
+      q("g:symptoms", "useful", "Any headaches or problems with your vision?", "Useful. She is well, with no symptoms.", { action: "symptoms", say: "No, I feel well. I just want to know the tablet is safe." }),
+      q("g:willing", "useful", "How would you feel about changing your tablet before you try?", "Useful. She is willing to change, which makes planning straightforward.", { action: "adherence", say: "I take it every day, but I’d happily change if it’s safer for a baby." }),
+      q("g:lifestyle", "useful", "Tell me about smoking, alcohol and exercise", "Useful. Nothing here needs to change.", { action: "lifestyle", say: "I don’t smoke, I’m not drinking at the moment and I walk every day." }),
+    ]),
+    stage("medicines", G, "Check her medicines", "She is prescribed ramipril 5 mg. What do you check?", [
+      q("g:brand", "distractor", "Ask whether she wants a different brand", "Brand is not the question.", { say: "I don’t mind which make it is." }),
+      q("g:meds", "useful", "Check what she takes, including anything she buys", "Useful. No other medicines that matter in pregnancy.", { action: "meds", result: "Ramipril 5 mg daily. A preventer inhaler daily and salbutamol when needed. Nothing bought over the counter." }),
+      q("g:asthma", "key", "Check allergies and conditions that affect the choice of alternative", "This is the key check. Asthma means labetalol, the usual first choice in pregnancy, may not suit her.", { action: "allergy", result: "No drug allergies. Asthma: preventer inhaler daily, salbutamol once or twice a week." }),
+      q("g:liquid", "distractor", "Ask whether she would prefer a liquid", "Not relevant to the choice.", { say: "Tablets are fine." }),
+      q("g:pathway", "useful", "Check the local pathway for pre-conception review", "Useful. It tells you where to refer.", { action: "formulary", result: "Illustrative local pathway: women with chronic hypertension planning pregnancy are referred for pre-conception review. Check your own ICB pathway." }),
+    ]),
+    stage("readings", G, "Check her readings", "Clinic BP is 138/84. What do you look at?", [
+      q("g:repeat", "distractor", "Repeat the clinic reading until it falls", "Repeating until you like the number is not a valid measurement.", { result: "Third clinic reading: 136/84 mmHg." }),
+      q("g:home", "key", "Review her home readings", "This is the key check. A home average below 135/85 means her blood pressure is controlled.", { action: "home", result: "Home readings average 128/80 mmHg on ramipril." }),
+      q("g:legs", "distractor", "Measure blood pressure in her legs", "Not indicated here.", { result: "No leg cuff is available in the room today." }),
+      q("g:exam", "useful", "Check her pulse and weight", "Useful baseline before pregnancy.", { action: "examination", result: "Pulse 70, regular. BP 138/84 mmHg. BMI 26." }),
+    ]),
+    stage("results", G, "Check results and history", "Before you close, what else do you need to see?", [
+      q("g:cxr", "distractor", "Request a chest X-ray", "Nothing calls for it, and it is avoided when pregnancy is possible.", { result: "Not requested." }),
+      q("g:bloods", "key", "Check kidney function, electrolytes and urine", "This is the key check. Normal kidney function and urine are the baseline for pregnancy.", { action: "bloods", result: "eGFR 92, potassium 4.2, sodium 139 mmol/L. Urine ACR normal." }),
+      q("g:echo", "distractor", "Request an echocardiogram", "Not indicated.", { result: "Not requested: she has no symptoms or signs of heart disease." }),
+      q("g:history", "useful", "Review her history of hypertension", "Useful. Secondary causes have already been excluded.", { action: "history", result: "Hypertension since age 31; secondary causes were excluded. Asthma." }),
+    ]),
+  ],
+  record: {
+    appointment: { time: "13:40", reason: "Planning pregnancy: medication review" },
+    problems: ["Hypertension", "Asthma"],
+    medicines: [{ name: "Ramipril 5 mg capsules", directions: "One daily" }, { name: "Beclometasone 100 microgram inhaler", directions: "Two puffs twice daily" }, { name: "Salbutamol 100 microgram inhaler", directions: "When required" }],
+    medicinesNote: "Prescribed items only.",
+    results: [{ when: "Three months ago", text: "eGFR 92, potassium 4.2 mmol/L" }],
+    letters: [],
+    observations: [{ when: "Three months ago", text: "Clinic BP 136/82 mmHg" }],
+  },
+  observations: { bp: { systolic: 138, diastolic: 84, heartRate: 70, recorded: "Reading taken by the healthcare assistant today: 138/84 mmHg, seated.", arm: "Her upper arm measures 29 cm round.", positions: positions("her"), cuffs: cuffs("standard") }, body: { weightKg: 70, heightM: 1.64 } },
+  cues: [{ id: "folic", raisedBy: "g:plans", followUp: "g:folic", missed: "The patient said she has not started any vitamins. You moved on without asking about folic acid.", practise: "Ask about folic acid and what else she has done to prepare for pregnancy." }],
+  plan: [
+    plan("when-pregnant", "Review her treatment once she is pregnant", "weak", "The advice is to change treatment while planning, not after a positive test."),
+    plan("refer", "Refer for pre-conception review of her treatment", "right", "Her asthma makes the choice of alternative a specialist decision."),
+    plan("nothing", "Continue ramipril and say nothing", "unsafe", "She would be trying to conceive on a medicine that can harm the baby."),
+    plan("folic", "Start folic acid now", "right", "Folic acid is taken before conception and through the first 12 weeks."),
+    plan("home", "Keep home readings through any change of treatment", "right", "They show that the new medicine controls her blood pressure.", true),
+    plan("labetalol", "Switch her to labetalol without considering her asthma", "unsafe", "A beta-blocker can worsen asthma."),
+    plan("review", "Review blood pressure two weeks after any change", "right", "A change of medicine is reviewed early when pregnancy is planned.", true),
+    plan("stop", "Stop ramipril today with no replacement", "weak", "It removes the risk to a pregnancy but leaves her hypertension untreated."),
+  ],
+  safetyNet: [net.vague, plan("test", "A positive pregnancy test: tell us straight away", "right", "Treatment and antenatal care need arranging at once."), plan("pre-eclampsia", "Severe headache, vision changes or sudden swelling: seek urgent help", "right", "These are warning signs of pre-eclampsia once she is pregnant."), net.none, plan("contraception", "Keep using contraception until your treatment has been changed", "right", "It avoids conceiving while still on ramipril.")],
+  rubric: { concerns: { full: ["g:willing"], partial: ["g:symptoms", "g:folic"] }, serious: { full: ["g:symptoms"], partial: ["g:exam"] }, history: ["g:meds", "g:asthma", "g:history"] },
+  learnMore: [NG136, { title: "Hypertension in pregnancy: diagnosis and management (NG133)", source: "NICE", url: "https://www.nice.org.uk/guidance/ng133" }],
+};
+
+export const clinicVisits: Record<string, ClinicVisit> = { foundation, intermediate, advanced, "first-prescription": firstPrescription, "young-adult": youngAdult, "step-two": stepTwo, "ace-renal": aceRenal, "severe-bp": severeBp, "pregnancy-planning": pregnancyPlanning };
