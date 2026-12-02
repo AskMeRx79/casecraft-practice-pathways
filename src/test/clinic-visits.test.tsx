@@ -5,6 +5,8 @@ import { hypertensionCases } from "@/lib/data";
 import { clinicVisits } from "@/lib/clinic-visits";
 import { assessmentPilotFor, bmi, pilotCase, reviewDialogue, rubricScores, consultationSummary } from "@/lib/assessment-pilot";
 import { scenarioFor } from "@/lib/prescribing";
+import { topicCases } from "@/lib/case-list";
+const hypertensionCasesAll = topicCases.hypertension;
 import { CaseRunner } from "@/components/CaseRunner";
 
 const h = vi.hoisted(() => ({ saved: undefined as unknown }));
@@ -15,8 +17,9 @@ const words = (t: string) => t.trim().split(/\s+/).length;
 const ids = Object.keys(clinicVisits);
 
 describe("Clinic visits rolled out beyond case 4 (draft): content", () => {
-  it("covers cases 1 to 3 and 5 to 19 so far, and stays a draft for educators", () => {
-    expect(ids).toEqual(["foundation", "intermediate", "advanced", "first-prescription", "young-adult", "step-two", "ace-renal", "severe-bp", "pregnancy-planning", "frailty", "resistant-ckd", "amlodipine-oedema", "albuminuric-ckd", "supply-shortage", "pregnancy-26", "carehome-dysphagia", "context-black-48", "context-south-asian-48"]);
+  it("covers every hypertension case except case 4, which has its own file, and stays a draft for educators", () => {
+    expect(["complex", ...ids].sort()).toEqual(hypertensionCasesAll.map((c) => c.id).sort());
+    expect(ids).toEqual(["foundation", "intermediate", "advanced", "first-prescription", "young-adult", "step-two", "ace-renal", "severe-bp", "pregnancy-planning", "frailty", "resistant-ckd", "amlodipine-oedema", "albuminuric-ckd", "supply-shortage", "pregnancy-26", "carehome-dysphagia", "context-black-48", "context-south-asian-48", "context-black-diabetes", "context-age-58", "context-albuminuria"]);
     for (const id of ids) { expect(assessmentPilotFor(id, false), id).toBeUndefined(); expect(assessmentPilotFor(id, true), id).toBe(clinicVisits[id]!.pilot); }
   });
   it.each(ids)("%s: four stages, one key question each, not listed first, with distractors and a reply or result for everything", (id) => {
