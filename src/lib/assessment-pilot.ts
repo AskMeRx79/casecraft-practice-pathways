@@ -351,3 +351,48 @@ export function consultationSummary(caseId: string, review: DialogueReview, aske
   const practise = [...cues.map((q) => q.practise), ...(review.keysMissed.length ? ["Ask the questions you missed before you decide."] : []), ...(review.reasoning !== "shown" ? ["Name the finding that shaped your decision."] : [])];
   return { complete: gaps.length === 0, gaps, practise };
 }
+
+// ---- Consultation rubric (DRAFT — pending clinical review) ----
+// The relevant parts of the practice's consultation assessment form (criteria scored 0, 1 or 2), applied to
+// what the simulation can observe: the questions asked, the decision, and the words the learner wrote.
+// Written answers are checked for length or key words only; a supervisor judges their quality.
+export type RubricScore = 0 | 1 | 2;
+export interface RubricRow { id: string; criterion: string; score: RubricScore; note: string; basis: "questions" | "decision" | "writing" }
+/** Criteria on the form that the simulation cannot observe, so they are not scored here. */
+export const rubricNotAssessed = ["Information is accurate", "Moves the medication review date forward", "Tidies the medication screen", "Uses the clinical system templates"];
+const mentions = (text: string, patterns: RegExp[]) => patterns.filter((p) => p.test(text)).length;
+const words = (t: string) => t.trim().split(/\s+/).filter(Boolean).length;
+interface RubricConfig { concerns: { full: string[]; partial: string[] }; serious: { full: string[]; partial: string[] }; history: string[]; monitoring: RegExp[]; safetyNet: { symptom: RegExp; action: RegExp } }
+const rubricConfig: Record<string, RubricConfig> = {
+  complex: {
+    concerns: { full: ["res:lifestyle"], partial: ["ask:fourth", "ask:ankles"] },
+    serious: { full: ["ask:symptoms"], partial: ["ask:ankles", "obs:standing"] },
+    history: ["ask:adherence", "med:otc", "med:reconcile"],
+    monitoring: [/u\s*(&|and)\s*es?|bloods?|blood test|kidney|renal|egfr|potassium/i, /home (bp|blood pressure|reading)|at home|diary|abpm|hbpm/i],
+    safetyNet: { symptom: /dizz|faint|chest pain|breathless|headache|swelling|vomit|unwell|worse/i, action: /come back|call|contact|ring|999|111|urgent|see (me|us|a)|let (me|us) know|straight away/i },
+  },
+};
+/** Scores the consultation against the form. Returns undefined for a case without a configuration. */
+export function rubricScores(caseId: string, pilot: AssessmentPilot, record: CaseProgress["decisionRecords"][number]): { rows: RubricRow[]; total: number; max: number } | undefined {
+  const cfg = rubricConfig[caseId];
+  if (!cfg) return undefined;
+  const asked = record.asked ?? [];
+  const any = (ids: string[]) => ids.some((id) => asked.includes(id));
+  const quality = pilot.decisions.find((d) => d.id === record.decisionId)?.options.find((o) => o.id === record.optionId)?.quality;
+  const plan = record.plan ?? "", reason = record.reflection ?? "";
+  const hist = cfg.history.filter((id) => asked.includes(id)).length;
+  const mon = mentions(plan, cfg.monitoring);
+  const net = (cfg.safetyNet.symptom.test(plan) ? 1 : 0) + (cfg.safetyNet.action.test(plan) ? 1 : 0);
+  const doc = (words(reason) >= 6 ? 1 : 0) + (words(plan) >= 12 ? 1 : 0);
+  const row = (id: string, criterion: string, score: number, basis: RubricRow["basis"], notes: [string, string, string]): RubricRow => ({ id, criterion, score: Math.max(0, Math.min(2, score)) as RubricScore, basis, note: notes[Math.max(0, Math.min(2, score))]! });
+  const rows = [
+    row("concerns", "Elicits the reason for the visit and the patient’s concerns", any(cfg.concerns.full) ? 2 : any(cfg.concerns.partial) ? 1 : 0, "questions", ["You did not ask what matters to her.", "You touched on her concerns but did not ask what matters to her.", "You asked what matters to her."]),
+    row("serious", "Identifies emergency or serious situations", any(cfg.serious.full) ? 2 : any(cfg.serious.partial) ? 1 : 0, "questions", ["You did not ask about red-flag symptoms.", "You checked part of this; ask directly about red-flag symptoms.", "You asked about red-flag symptoms."]),
+    row("history", "Takes an appropriate history", hist >= cfg.history.length ? 2 : hist > 0 ? 1 : 0, "questions", ["You did not explore her medicines.", "You covered some of her medicines history: what she takes, what she buys and how she takes it.", "You covered what she takes, what she buys and how she takes it."]),
+    row("documentation", "Records an appropriate level of detail", doc, "writing", ["You wrote no reason or plan.", "Your reason or your plan is very brief.", "You recorded a reason and a plan."]),
+    row("monitoring", "Carries out or plans appropriate monitoring", mon, "writing", ["Your plan does not mention monitoring.", "Your plan mentions blood tests or home readings, but not both.", "Your plan includes blood tests and home readings."]),
+    row("management", "Makes safe and appropriate management decisions", quality === "best" ? 2 : quality === "acceptable" ? 1 : 0, "decision", ["Your assessment would lead to unsafe treatment.", "Your assessment is partly right but misses the likelier cause.", "Your assessment is safe and appropriate."]),
+    row("safety-netting", "Gives adequate safety-netting", net, "writing", ["Your plan gives no advice on when to come back.", "Your safety-netting is not specific: say what to look for and what to do.", "Your plan says what to look for and what to do."]),
+  ];
+  return { rows, total: rows.reduce((n, r) => n + r.score, 0), max: rows.length * 2 };
+}

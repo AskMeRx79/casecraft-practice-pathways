@@ -5,7 +5,7 @@ import type { CaseProgress } from "@/lib/store";
 import { MessagesSquare } from "lucide-react";
 import { TechniqueCards } from "./ClinicalTechniqueCard";
 import { AlertTriangle } from "lucide-react";
-import { NO_FINDING, assessmentPassed, bpTechnique, coachSummary, consultationSummary, learnMore, neutralAnswer, reasoningLabel, reviewCase, type AssessmentPilot, type Bearing, type CaseMode, type CoachItem, type DecisionReview } from "@/lib/assessment-pilot";
+import { NO_FINDING, assessmentPassed, bpTechnique, coachSummary, consultationSummary, learnMore, neutralAnswer, rubricNotAssessed, rubricScores, reasoningLabel, reviewCase, type AssessmentPilot, type Bearing, type CaseMode, type CoachItem, type DecisionReview } from "@/lib/assessment-pilot";
 import { cn } from "@/lib/utils";
 import { GlossCard } from "./GlossCard";
 import { DraftBadge } from "./Topics";
@@ -195,6 +195,12 @@ export function AssessmentDebrief({ c, pilot, progress, onExplain, onReview, onF
           {summary.complete ? <p className="mt-1">You asked the important questions and followed up what she told you.</p> : summary.gaps.map((g) => <p key={g} className="mt-1">{g}</p>)}
         </div>
         {summary.practise.length > 0 && <div className="rounded-xl bg-primary-soft p-4" data-card="practise"><p className="text-xl font-extrabold text-primary">Practise next</p>{summary.practise.map((x) => <p key={x} className="mt-1">{x}</p>)}</div>}
+        {(() => { const rubric = firstRecord ? rubricScores(c.id, pilot, firstRecord) : undefined; if (!rubric) return null; const tone = ["bg-destructive text-white", "bg-warning text-navy", "bg-success text-white"]; return (
+          <div className="rounded-xl border bg-card p-4" data-rubric>
+            <div className="flex flex-wrap items-baseline justify-between gap-2"><p className="text-xl font-extrabold text-navy">Consultation score</p><p className="text-lg font-extrabold text-navy" data-rubric-total>{rubric.total} / {rubric.max}</p></div>
+            <ul className="mt-2 divide-y text-sm">{rubric.rows.map((r) => <li key={r.id} className="flex items-start gap-3 py-2" data-rubric-row={r.id} data-rubric-score={r.score}><span className={cn("grid size-7 shrink-0 place-items-center rounded-md text-sm font-extrabold", tone[r.score])} aria-label={`Score ${r.score} of 2`}>{r.score}</span><span className="min-w-0"><span className="block font-semibold text-navy">{r.criterion}</span><span className="block text-muted-foreground">{r.note}</span></span></li>)}</ul>
+            <details className="mt-2 text-xs text-muted-foreground"><summary className="cursor-pointer font-semibold text-primary">How this is scored</summary><p className="mt-1">Each line is scored 0, 1 or 2 from the practice consultation form. Questions and the decision are scored from what you did. Written answers are checked for length and key words only; your supervisor judges their quality. Not assessed here: {rubricNotAssessed.join("; ").toLowerCase()}.</p></details>
+          </div>); })()}
         <details data-review-evidence>
           <summary className="cursor-pointer font-semibold text-primary underline">Review evidence</summary>
           <div className="mt-3 space-y-3 text-sm">

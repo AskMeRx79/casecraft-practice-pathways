@@ -242,6 +242,12 @@ describe("Guided / Assessment pilot on case 4: the learner's path", () => {
     expect(card("consultation").getAttribute("data-complete")).toBe("no");
     expect(card("consultation").textContent).toBe("Consultation incompleteThe patient mentioned ankle swelling. You moved on without exploring it.");
     expect(card("practise").textContent).toMatch(/Practise next.*Ask when it started, whether one or both legs are affected/);
+    // The consultation score from the practice form: one line per criterion, 0 to 2
+    const rubric = debrief.querySelector("[data-rubric]") as HTMLElement;
+    const got = Object.fromEntries([...rubric.querySelectorAll("[data-rubric-row]")].map((x) => [x.getAttribute("data-rubric-row"), Number(x.getAttribute("data-rubric-score"))]));
+    expect(got).toEqual({ concerns: 0, serious: 0, history: 1, documentation: 1, monitoring: 1, management: 2, "safety-netting": 0 });
+    expect(rubric.querySelector("[data-rubric-total]")!.textContent).toBe("5 / 14");
+    expect(within(rubric).getByText("Your plan gives no advice on when to come back.")).toBeVisible();
     // The detail is one tap away
     const evidence = debrief.querySelector("[data-review-evidence]") as HTMLElement;
     expect(within(evidence).getByText(/Clinical reasoning shown/)).not.toBeVisible();
