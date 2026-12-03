@@ -224,7 +224,7 @@ describe("Clinic visits rolled out beyond case 4 (draft): each case opens and ru
     else { fireEvent.click(screen.getByRole("button", { name: "Write the prescription" })); expect(screen.getByRole("region", { name: "Simulated prescription pad" })).toBeVisible(); }
   });
   it("case 1 has a results visit: stage 1 with a 12% risk, a shared decision, and a prescription to follow", () => {
-    expect(Object.keys(reviewVisits)).toEqual(["foundation"]);
+    expect(Object.keys(reviewVisits)).toEqual(["foundation", "young-adult", "severe-bp"]);
     const r = reviewVisits["foundation"]!;
     expect(r.when).toBe("Two weeks later");
     expect(r.record.letters[0]!.results.join(" ")).toMatch(/146\/92/);
@@ -250,5 +250,25 @@ describe("Clinic visits rolled out beyond case 4 (draft): each case opens and ru
     // Only the cholesterol results are outside range, and the report says so without interpreting them
     expect(reports.flatMap((r) => (r.tests ?? []).filter((t) => t.flag).map((t) => `${t.name} ${t.flag}`))).toEqual(["Total cholesterol H", "Non-HDL cholesterol H"]);
     expect(reports.find((r) => r.id === "renal")!.tests!.map((t) => t.name)).toEqual(["Sodium", "Potassium", "Urea", "Creatinine", "eGFR"]);
+  });
+  it.each(Object.keys(reviewVisits))("%s: the results visit is complete and consistent", (id) => {
+    const r = reviewVisits[id]!;
+    expect(r.when).toMatch(/later$/);
+    expect(r.opening.split(/\s+/).length).toBeLessThanOrEqual(32);
+    expect(r.stage.bank.filter((i) => i.kind === "key")).toHaveLength(1);
+    expect(r.stage.bank[0]!.kind).not.toBe("key");
+    expect(r.stage.bank.filter((i) => i.kind === "distractor").length).toBeGreaterThanOrEqual(2);
+    for (const i of r.stage.bank) { expect(Boolean(i.say) || Boolean(i.result), i.id).toBe(true); if (i.say) expect(i.say.split(/\s+/).length, i.id).toBeLessThanOrEqual(32); if (i.after) expect(r.stage.bank.some((x) => x.id === i.after && x.kind === "key"), i.id).toBe(true); }
+    expect(r.decision.options).toHaveLength(4);
+    expect(r.decision.options.filter((o) => o.quality === "best")).toHaveLength(1);
+    expect(r.decision.options[0]!.quality).not.toBe("best");
+    expect(r.decision.options.some((o) => o.quality === "unsafe")).toBe(true);
+    for (const o of r.decision.options) { expect(o.text.split(/\s+/).length, o.text).toBeLessThanOrEqual(14); expect(o.feedback.split(/\s+/).length, o.text).toBeLessThanOrEqual(50); expect(o.source).toMatch(/NICE NG136/); }
+    // Full reports, each with ranges; a flag only ever sits on a test that has a range
+    expect(r.record.reports!.length).toBeGreaterThanOrEqual(6);
+    for (const rep of r.record.reports!) for (const t of rep.tests ?? []) expect(t.range, `${rep.id} ${t.name}`).toBeTruthy();
+    // Whether a prescription is right at this visit matches what the pad accepts
+    const drugs = scenarioFor(id)!.safeDrugs.filter((d) => d !== "none");
+    expect(drugs.length > 0).toBe(r.needsPrescription);
   });
 });
