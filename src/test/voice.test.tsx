@@ -50,8 +50,8 @@ describe("voice clips stay in step with the on-screen text", () => {
     // Lercanidipine is text-only for now: no narration has been recorded for it
     const narrated = drugMonographs.filter((d) => d.id !== "lercanidipine");
     for (const d of narrated) expect(voiceClips.find((c) => c.id === `monograph:${d.id}`)?.matches, d.id).toBe(monographNarration(d));
-    expect(voiceClips).toHaveLength(28 + 16 + coachClips.length + clinicalTechniques.length + 1 + narrated.length);
-    expect(coachClips).toHaveLength(11 + 28 + 187);
+    expect(voiceClips).toHaveLength(29 + 16 + coachClips.length + clinicalTechniques.length + 1 + narrated.length);
+    expect(coachClips).toHaveLength(11 + 28 + 187 + 21);
   });
   it("spoken scripts say symbols and codes in words", () => {
     expect(toSpoken("Severe BP ≥180/120 mmHg | see NG136")).toBe("Severe BP at least 180 over 120 millimetres of mercury. see N G 1 3 6");

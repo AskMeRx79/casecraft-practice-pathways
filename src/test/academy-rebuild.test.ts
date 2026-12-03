@@ -45,8 +45,8 @@ describe("rebuilt hypertension cases 5–22 (released)", () => {
       expect(c.actions.every((a) => !/Please explain what that means for my options/.test(a.finding)), c.id).toBe(true);
     }
   });
-  it("asks about pregnancy only for women under 55: cases 1, 10, 16 and 18", () => {
-    expect(hypertensionCases.filter((c) => pregnancyRelevantFor(c.id)).map((c) => c.id)).toEqual(["foundation", "pregnancy-planning", "pregnancy-26", "context-black-48"]);
+  it("asks about pregnancy only for women under 55: cases 1, 10, 16, 18 and 23", () => {
+    expect(hypertensionCases.filter((c) => pregnancyRelevantFor(c.id)).map((c) => c.id)).toEqual(["foundation", "pregnancy-planning", "pregnancy-26", "context-black-48", "context-diabetes-liver"]);
     expect(hypertensionCases.slice(0, 4).map((c) => c.patient.sex)).toEqual(["Female", "Male", "Female", "Female"]);
     expect(hypertensionCases.find((c) => c.id === "pregnancy-26")!.actions.find((a) => a.id === "pregnancy")!.finding).toMatch(/26 weeks pregnant/);
   });
