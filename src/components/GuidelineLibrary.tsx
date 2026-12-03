@@ -22,7 +22,7 @@ export function GuidelineLibrary() {
               <summary className="cursor-pointer"><span className="font-bold text-navy">{g.publisher} {g.code}</span> · {g.title}<span className="block text-sm text-muted-foreground">Last updated {day(g.lastUpdated)} · checked {day(g.checked)}</span></summary>
               {g.latestChange && <p className="mt-2 rounded-lg bg-warning-soft p-2 text-sm" data-latest-change><span className="font-semibold">Latest change: </span>{g.latestChange}</p>}
               <ul className="mt-2 divide-y">{g.recommendations.map((x) => <li key={x.id} className="py-2 text-sm"><span className="font-semibold text-navy">{x.id} {x.topic}</span> <span className="text-muted-foreground">[{x.year}]</span><span className="block">{x.summary}</span></li>)}</ul>
-              <a className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-primary underline" href={g.url} target="_blank" rel="noopener noreferrer">Open {g.code} on the NICE website<ExternalLink className="size-3.5" aria-hidden /></a>
+              <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1"><a className="inline-flex items-center gap-1 text-sm font-semibold text-primary underline" href={g.url} target="_blank" rel="noopener noreferrer">Open {g.code} on the NICE website<ExternalLink className="size-3.5" aria-hidden /></a>{g.cks && <a className="inline-flex items-center gap-1 text-sm font-semibold text-primary underline" href={g.cks.url} target="_blank" rel="noopener noreferrer" data-cks-link>CKS: {g.cks.title} (UK only)<ExternalLink className="size-3.5" aria-hidden /></a>}</p>
             </details></li>))}</ul>
         </section>))}</div>
     </Panel>

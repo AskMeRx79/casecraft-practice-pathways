@@ -3,7 +3,7 @@
 // guideline text. Cases, coach answers and resource cards cite these entries, so a change to a guideline is
 // made here once. The weekly evidence pull compares each `lastUpdated` with the NICE page and flags any change.
 // NICE content is reused under the NICE UK Open Content Licence with acknowledgement; Clinical Knowledge
-// Summaries (CKS) are licensed separately and are not included.
+// Summaries (CKS) are licensed separately: we link to them (UK only) but never copy their content.
 import type { ReleaseSwitch } from "./topics";
 
 /** RELEASE SWITCH: while draft, the library shows in the educator view only. */
@@ -26,6 +26,8 @@ export interface Guideline {
   checked: string;
   /** What changed most recently, where it matters for practice. */
   latestChange?: string;
+  /** The matching NICE Clinical Knowledge Summary: a link only, as CKS content is licensed separately (UK only). */
+  cks?: { title: string; url: string };
   recommendations: GuidelineRec[];
 }
 
@@ -35,6 +37,7 @@ export const guidelines: Guideline[] = [
   {
     id: "ng136", code: "NG136", title: "Hypertension in adults: diagnosis and management", publisher: "NICE", url: "https://www.nice.org.uk/guidance/ng136",
     conditions: ["Hypertension"], published: "2019-08-28", lastUpdated: "2026-02-26", checked: "2026-12-03",
+    cks: { title: "Hypertension", url: "https://cks.nice.org.uk/topics/hypertension/" },
     latestChange: "February 2026: new recommendation 1.2.11 on healthy-living advice for raised blood pressure without a diagnosis of hypertension.",
     recommendations: [
       r("1.1.4", "Measuring", "Measure seated and relaxed, with the arm supported and a cuff that fits the arm.", "2011, amended 2019"),
@@ -58,6 +61,7 @@ export const guidelines: Guideline[] = [
   {
     id: "ng28", code: "NG28", title: "Type 2 diabetes in adults: management", publisher: "NICE", url: "https://www.nice.org.uk/guidance/ng28",
     conditions: ["Type 2 diabetes"], published: "2015-12-02", lastUpdated: "2026-02-18", checked: "2026-12-03",
+    cks: { title: "Diabetes – type 2", url: "https://cks.nice.org.uk/topics/diabetes-type-2/" },
     latestChange: "February 2026: first-line treatment is now modified-release metformin plus an SGLT-2 inhibitor for most adults.",
     recommendations: [
       r("1.1.1", "Individual care", "Tailor care to the person: preferences, other conditions, the burden of many medicines, and likely benefit.", "2015, amended 2026"),
@@ -72,6 +76,7 @@ export const guidelines: Guideline[] = [
   {
     id: "ph38", code: "PH38", title: "Type 2 diabetes: prevention in people at high risk", publisher: "NICE", url: "https://www.nice.org.uk/guidance/ph38",
     conditions: ["Type 2 diabetes"], published: "2012-07-12", lastUpdated: "2017-09-15", checked: "2026-12-03",
+    cks: { title: "Diabetes – type 2", url: "https://cks.nice.org.uk/topics/diabetes-type-2/" },
     recommendations: [
       r("1.5.7", "Confirming diabetes", "HbA1c 48 mmol/mol or more (or fasting glucose 7.0 or more) without symptoms: carry out a second test before diagnosing.", "2012, amended 2017"),
       r("1.6.5", "High risk", "HbA1c 42 to 47 mmol/mol: offer a blood test at least yearly, and a weight check.", "2012"),
@@ -80,6 +85,7 @@ export const guidelines: Guideline[] = [
   {
     id: "ng49", code: "NG49", title: "Metabolic dysfunction-associated steatotic liver disease (MASLD): assessment and management", publisher: "NICE", url: "https://www.nice.org.uk/guidance/ng49",
     conditions: ["Liver disease"], published: "2016-07-06", lastUpdated: "2026-07-31", checked: "2026-12-03",
+    cks: { title: "Non-alcoholic fatty liver disease (NAFLD)", url: "https://cks.nice.org.uk/topics/non-alcoholic-fatty-liver-disease-nafld/" },
     latestChange: "July 2026: renamed from non-alcoholic fatty liver disease (NAFLD) to MASLD.",
     recommendations: [
       r("1.1.1", "Who is at risk", "MASLD is more common with type 2 diabetes or metabolic syndrome.", "2016"),
@@ -97,6 +103,7 @@ export const guidelines: Guideline[] = [
   {
     id: "ng203", code: "NG203", title: "Chronic kidney disease: assessment and management", publisher: "NICE", url: "https://www.nice.org.uk/guidance/ng203",
     conditions: ["Chronic kidney disease", "Hypertension"], published: "2021-08-25", lastUpdated: "2021-11-24", checked: "2026-12-03",
+    cks: { title: "Chronic kidney disease", url: "https://cks.nice.org.uk/topics/chronic-kidney-disease/" },
     recommendations: [
       r("1.3.3", "Progression", "Accelerated progression: a sustained fall in GFR of 25% or more with a change of category within 12 months, or 15 or more a year.", "2014"),
       r("1.6.1", "Targets", "CKD with ACR under 70 mg/mmol: aim for a clinic blood pressure below 140/90.", "2021"),
@@ -107,6 +114,7 @@ export const guidelines: Guideline[] = [
   {
     id: "ng133", code: "NG133", title: "Hypertension in pregnancy: diagnosis and management", publisher: "NICE", url: "https://www.nice.org.uk/guidance/ng133",
     conditions: ["Hypertension", "Pregnancy"], published: "2019-06-25", lastUpdated: "2023-04-17", checked: "2026-12-03",
+    cks: { title: "Hypertension in pregnancy", url: "https://cks.nice.org.uk/topics/hypertension-in-pregnancy/" },
     recommendations: [
       r("1.1.1", "Pre-eclampsia", "Advise seeing a clinician at once with severe headache, visual problems, pain below the ribs, vomiting or sudden swelling.", "2010, amended 2019"),
       r("1.1.3", "Aspirin", "More than one moderate risk factor for pre-eclampsia: aspirin 75 to 150 mg daily from 12 weeks until birth.", "2010, amended 2019"),
@@ -118,6 +126,7 @@ export const guidelines: Guideline[] = [
   {
     id: "ng148", code: "NG148", title: "Acute kidney injury: prevention, detection and management", publisher: "NICE", url: "https://www.nice.org.uk/guidance/ng148",
     conditions: ["Acute kidney injury", "Chronic kidney disease"], published: "2019-12-18", lastUpdated: "2024-10-16", checked: "2026-12-03",
+    cks: { title: "Acute kidney injury", url: "https://cks.nice.org.uk/topics/acute-kidney-injury/" },
     recommendations: [
       r("1.2.14", "Sick days", "Consider pausing ACE inhibitors and ARBs during diarrhoea, vomiting or sepsis until the person is stable.", "2013"),
       r("1.4.1", "Cause", "Identify and record the cause of acute kidney injury.", "2013"),

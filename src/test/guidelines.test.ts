@@ -8,6 +8,8 @@ describe("Guideline library (draft until approved)", () => {
     expect(new Set(guidelines.map((g) => g.id)).size).toBe(guidelines.length);
     for (const g of guidelines) {
       expect(g.url, g.id).toBe(`https://www.nice.org.uk/guidance/${g.id}`);
+      // CKS is linked, never copied
+      if (g.cks) expect(g.cks.url, g.id).toMatch(/^https:\/\/cks\.nice\.org\.uk\/topics\/[a-z0-9-]+\/$/);
       for (const d of [g.published, g.lastUpdated, g.checked]) expect(d, g.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(g.lastUpdated >= g.published, g.id).toBe(true);
       expect(g.recommendations.length, g.id).toBeGreaterThan(0);
