@@ -20,6 +20,8 @@ export interface ClinicVisit {
   learnMore: { title: string; source: string; url: string }[];
   /** Pilot on case 1: the guideline steps used in this visit and what to find out in your own practice. */
   takeAway?: TakeAway;
+  /** The patient comes back for results: a second, shorter visit that completes the story. */
+  review?: ReviewVisitData;
 }
 
 type Extra = { action?: string; say?: string; result?: string; after?: string; ref?: { title: string; source: string; url: string } };
@@ -1657,6 +1659,52 @@ const contextAlbuminuria: ClinicVisit = {
 };
 
 const visitsBase: Record<string, ClinicVisit> = { foundation, intermediate, advanced, "first-prescription": firstPrescription, "young-adult": youngAdult, "step-two": stepTwo, "ace-renal": aceRenal, "severe-bp": severeBp, "pregnancy-planning": pregnancyPlanning, frailty, "resistant-ckd": resistantCkd, "amlodipine-oedema": oedema, "albuminuric-ckd": albuminuricCkd, "supply-shortage": supplyShortage, "pregnancy-26": pregnancy26, "carehome-dysphagia": dysphagia, "context-black-48": contextBlack48, "context-south-asian-48": contextSouthAsian48, "context-black-diabetes": contextBlackDiabetes, "context-age-58": contextAge58, "context-albuminuria": contextAlbuminuria };
+/** A follow-up visit for results. Only where the first visit cannot settle the question. */
+export interface ReviewVisitData {
+  when: string; reason: string; opening: string;
+  record: PatientRecord;
+  stage: CoachStage;
+  decision: { prompt: string; options: { id: string; text: string; quality: "best" | "acceptable" | "unsafe"; feedback: string; source: string }[] };
+  /** What a good explanation to the patient sounds like. */
+  explain: string;
+  /** True where the shared decision ends in a prescription. */
+  needsPrescription: boolean;
+}
+const START = "NICE NG136 · starting antihypertensive drug treatment";
+const reviewFor: Record<string, ReviewVisitData> = {
+  foundation: {
+    when: "Two weeks later", reason: "Results review",
+    opening: "I wore the monitor and had the blood tests. So, do I need tablets?",
+    record: {
+      appointment: { time: "10:20", reason: "Results review" },
+      problems: ["Raised blood pressure: awaiting confirmation"], medicines: [], medicinesNote: "No repeat medicines.",
+      results: [
+        { when: "Last week", text: "eGFR 88, potassium 4.3, sodium 140 mmol/L. HbA1c 37." },
+        { when: "Last week", text: "Urine ACR 1.0 mg/mmol; no blood on dipstick. ECG normal." },
+        { when: "Last week", text: "Total cholesterol 5.6, HDL 1.3 mmol/L. QRISK3 12% over 10 years." },
+      ],
+      letters: abpmLetter("146/92", "her"),
+      observations: [{ when: "Today", text: "Clinic BP 150/94 mmHg" }, { when: "Two weeks ago", text: "Clinic BP 154/96 mmHg" }],
+    },
+    stage: stage("review", "foundation-review", "Go through her results", "She is back for her results. What do you do?", [
+      q("f2:holiday", "distractor", "Ask about her holiday plans", "Friendly, but it does not move the decision on.", { say: "Nothing booked yet." }),
+      q("f2:prefer", "useful", "What would you like to do, now you know the results?", "Useful. The decision is shared: she will try one tablet alongside changes to salt and exercise.", { say: "If it lowers my risk, I’ll try one tablet. But I want to work on the salt and exercise as well.", after: "f2:abpm" }),
+      q("f2:abpm", "key", "Review her ambulatory monitoring report", "This is the key check. NICE: a daytime average from 135/85 up to 149/94 is stage 1 hypertension.", { result: "Daytime ambulatory average 146/92 mmHg, from enough valid readings." }),
+      q("f2:risk", "useful", "Review her blood, urine and ECG results and her 10-year risk", "Useful. No target-organ damage. NICE: with a 10-year risk of 10% or more, discuss starting a medicine.", { result: "Kidney function, urine and ECG normal. HbA1c 37. QRISK3 12%." }),
+      q("f2:origin", "useful", "How would you describe your family origin?", "Useful. Under 55 and not of Black African or African-Caribbean family origin, step 1 is an ACE inhibitor or ARB. Never infer it from appearance.", { say: "My family is from Yorkshire. I’d say White British." }),
+      q("f2:repeat", "distractor", "Repeat the ambulatory monitoring", "Not needed. The report has enough valid readings.", { result: "Not requested: the first report is valid." }),
+    ]),
+    decision: { prompt: "What do you offer?", options: [
+      { id: "a", text: "Stage 2: she must start a medicine today", quality: "acceptable", feedback: "Her average is below the stage 2 threshold of 150/95. Treatment is discussed and offered, not required.", source: DX },
+      { id: "b", text: "Stage 1 with a 10-year risk of 12%: discuss a medicine plus lifestyle", quality: "best", feedback: "A daytime average of 146/92 is stage 1. Under 80 with a 10-year risk of 10% or more, NICE says discuss starting a medicine alongside lifestyle advice. It is an offer and a shared decision.", source: START },
+      { id: "c", text: "White-coat effect: she does not have hypertension", quality: "unsafe", feedback: "Her ambulatory average is above 135/85, so hypertension is confirmed. Calling it white-coat leaves it untreated.", source: DX },
+      { id: "d", text: "Lifestyle advice only; no need to discuss tablets", quality: "unsafe", feedback: "With a 10-year risk of 12%, leaving out the discussion denies her a treatment that lowers her risk.", source: START },
+    ] },
+    explain: "Your monitor confirms mild high blood pressure, which we call stage 1. Your blood, urine and heart tests are normal. Your chance of a heart attack or stroke in the next ten years is about 12 in 100, and a tablet together with less salt and more activity brings that down. For your age the first choice is a tablet called an ACE inhibitor. I’ll check a blood test a week or two after you start, and your blood pressure in four weeks.",
+    needsPrescription: true,
+  },
+};
+
 /** Why each patient has come, in their words. Asked with the same opening question in every visit. */
 const reasons: Record<string, [string, string]> = {
   "foundation": ["f", "To find out whether I really need tablets. I’d rather avoid them if I can."],
@@ -1708,6 +1756,6 @@ export const clinicVisits: Record<string, ClinicVisit> = Object.fromEntries(Obje
   const r = reasons[id];
   if (!r) return [id, v];
   const opening = q(`${r[0]}:reason`, "useful", REASON_LABEL, REASON_WHY, { say: r[1] });
-  return [id, { ...v, stages: v.stages.map((st, n) => (n === 0 ? { ...st, bank: [opening, ...st.bank] } : st)), rubric: { ...v.rubric, reason: opening.id }, takeAway: v.takeAway ?? takeAwayFor[id]?.(v) }];
+  return [id, { ...v, stages: v.stages.map((st, n) => (n === 0 ? { ...st, bank: [opening, ...st.bank] } : st)), rubric: { ...v.rubric, reason: opening.id }, takeAway: v.takeAway ?? takeAwayFor[id]?.(v), review: reviewFor[id] }];
 }));
 

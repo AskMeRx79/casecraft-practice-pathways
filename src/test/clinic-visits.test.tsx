@@ -6,7 +6,7 @@ import { clinicVisits } from "@/lib/clinic-visits";
 import { assessmentPilotFor, bmi, pilotCase, reviewDialogue, rubricScores, consultationSummary } from "@/lib/assessment-pilot";
 import { scenarioFor } from "@/lib/prescribing";
 import { clipUrl, getClip } from "@/lib/voice";
-import { CLINIC_READING, clinicReadingItem, takeAways } from "@/lib/assessment-pilot";
+import { CLINIC_READING, clinicReadingItem, reviewVisits, takeAways } from "@/lib/assessment-pilot";
 import { topicCases } from "@/lib/case-list";
 const hypertensionCasesAll = topicCases.hypertension;
 import { CaseRunner } from "@/components/CaseRunner";
@@ -128,8 +128,8 @@ describe("Clinic visits rolled out beyond case 4 (draft): each case opens and ru
     for (const o of v.plan.filter((x) => x.quality === "right")) fireEvent.click(within(planGroup).getByRole("checkbox", { name: o.text }));
     const netGroup = screen.getByRole("group", { name: "What do you tell the patient to look out for?" });
     for (const o of v.safetyNet.filter((x) => x.quality === "right")) fireEvent.click(within(netGroup).getByRole("checkbox", { name: o.text }));
-    expect(screen.getByRole("button", { name: "Submit decision" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("radio", { name: "Yes: start or change a medicine" }));
+    // Where the patient comes back for results, the prescription question waits for that visit
+    if (!v.review) { expect(screen.getByRole("button", { name: "Submit decision" })).toBeDisabled(); fireEvent.click(screen.getByRole("radio", { name: "Yes: start or change a medicine" })); }
     fireEvent.click(screen.getByRole("button", { name: "Submit decision" }));
     const debrief = screen.getByRole("region", { name: "Assessment debrief" });
     expect(debrief.querySelector("[data-card='decision']")!.textContent).toBe(`Assessment correct${v.pilot.correctLine}`);
@@ -137,6 +137,17 @@ describe("Clinic visits rolled out beyond case 4 (draft): each case opens and ru
     expect(debrief.querySelector("[data-rubric-row='management']")!.getAttribute("data-rubric-score")).toBe("2");
     expect(debrief.querySelector("[data-rubric-row='monitoring']")!.getAttribute("data-rubric-score")).toBe("2");
     // The prescription has its own page after the debrief
+    if (v.review) {
+      fireEvent.click(screen.getByRole("button", { name: /the results visit/ }));
+      const visit = screen.getByRole("region", { name: "Results visit" });
+      expect(visit.getAttribute("data-review-state")).toBe("gathering");
+      fireEvent.click(within(visit).getByRole("button", { name: v.review.stage.bank.find((i) => i.kind === "key")!.label }));
+      fireEvent.click(within(visit).getByRole("radio", { name: v.review.decision.options.find((o) => o.quality === "best")!.text }));
+      expect(within(visit).getByRole("button", { name: "Submit decision" })).toBeDisabled();
+      fireEvent.click(within(visit).getByRole("radio", { name: "Yes: start or change a medicine" }));
+      fireEvent.click(within(visit).getByRole("button", { name: "Submit decision" }));
+      expect(visit.querySelector("[data-card='review-decision']")!.getAttribute("data-quality")).toBe("best");
+    }
     fireEvent.click(screen.getByRole("button", { name: /Continue to the prescription/ }));
     expect(screen.getByRole("region", { name: "Simulated prescription pad" })).toBeVisible();
   }, 30000);
@@ -192,7 +203,7 @@ describe("Clinic visits rolled out beyond case 4 (draft): each case opens and ru
       for (const i of spoken) { const clip = getClip(`coach:${id}:${i.id}`); expect(clip?.matches, `${id} ${i.id}`).toBe(i.say); expect(clipUrl(clip!), `${id} ${i.id}`).toBeTruthy(); }
     }
   });
-  it.each([["foundation", true], ["first-prescription", false]] as const)("%s: saying no prescription skips the pad, and the finish page says whether that was right", async (id, right) => {
+  it.each([["intermediate", true], ["first-prescription", false]] as const)("%s: saying no prescription skips the pad, and the finish page says whether that was right", async (id, right) => {
     const c = hypertensionCases.find((x) => x.id === id)!, v = clinicVisits[id]!;
     const r = render(<AppProvider><CaseRunner c={c} /></AppProvider>);
     await screen.findByRole("heading", { name: c.title });
@@ -211,5 +222,21 @@ describe("Clinic visits rolled out beyond case 4 (draft): each case opens and ru
     expect(row.textContent).toMatch(right ? /No prescription today: the right call/ : /This patient needed a prescription today/);
     if (right) expect(screen.queryByRole("button", { name: "Write the prescription" })).toBeNull();
     else { fireEvent.click(screen.getByRole("button", { name: "Write the prescription" })); expect(screen.getByRole("region", { name: "Simulated prescription pad" })).toBeVisible(); }
+  });
+  it("case 1 has a results visit: stage 1 with a 12% risk, a shared decision, and a prescription to follow", () => {
+    expect(Object.keys(reviewVisits)).toEqual(["foundation"]);
+    const r = reviewVisits["foundation"]!;
+    expect(r.when).toBe("Two weeks later");
+    expect(r.record.letters[0]!.results.join(" ")).toMatch(/146\/92/);
+    expect(r.record.results.map((x) => x.text).join(" ")).toMatch(/QRISK3 12%/);
+    expect(r.stage.bank.filter((i) => i.kind === "key")).toHaveLength(1);
+    expect(r.stage.bank.some((i) => /family origin/.test(i.label))).toBe(true);
+    for (const i of r.stage.bank) { expect(Boolean(i.say) || Boolean(i.result), i.id).toBe(true); if (i.say) expect(i.say.split(/\s+/).length).toBeLessThanOrEqual(32); }
+    expect(r.decision.options.filter((o) => o.quality === "best").map((o) => o.text)).toEqual(["Stage 1 with a 10-year risk of 12%: discuss a medicine plus lifestyle"]);
+    expect(r.decision.options[0]!.quality).not.toBe("best");
+    for (const o of r.decision.options) expect(o.source).toMatch(/NICE NG136/);
+    expect(r.needsPrescription).toBe(true);
+    // Step 1 under 55 is an ACE inhibitor or ARB, and the pad accepts either
+    expect(scenarioFor("foundation")!.safeDrugs).toEqual(expect.arrayContaining(["ramipril", "lisinopril", "losartan", "candesartan"]));
   });
 });
