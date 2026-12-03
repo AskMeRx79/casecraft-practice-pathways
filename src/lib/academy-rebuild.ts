@@ -516,7 +516,7 @@ export const rebuilds: Record<string, Rebuild> = {
     ] },
     third: ["Start the ARB and refer to nephrology", "acceptable", "Starting the ARB is right. Referral depends on the criteria: ACR 70 or more usually warrants it unless it is known to be caused by diabetes and already treated.", "NICE NG203 · referral criteria"],
     last: { prompt: "What monitoring and target apply?", options: [
-      ["U&Es 1–2 weeks after starting and after each increase, titrate to the highest tolerated dose, clinic target below 130/80, and consider an SGLT2 inhibitor", "best", "With ACR 70 or more the clinic target is below 130/80. Kidney protection also means the full tolerated dose and, in type 2 diabetes, considering an SGLT2 inhibitor.", "NICE NG203; NICE NG28"],
+      ["U&Es 1–2 weeks after starting and after each increase, titrate to the highest tolerated dose, clinic target below 130/80, and offer an SGLT2 inhibitor", "best", "With ACR 70 or more the clinic target is below 130/80. Kidney protection also means the full tolerated dose and, in type 2 diabetes, an SGLT2 inhibitor once that dose is reached (NICE NG28, 2026).", "NICE NG203; NICE NG28"],
       ["No blood tests unless she is unwell", "unsafe", "With eGFR 48, creatinine and potassium must be checked early after starting an ARB.", "NICE NG203"],
       ["Clinic target below 140/90", "acceptable", "That is the CKD target when ACR is under 70. At 70 or more, NICE sets below 130/80.", "NICE NG203 · blood pressure targets"],
     ] },
