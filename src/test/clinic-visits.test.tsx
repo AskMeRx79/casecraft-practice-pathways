@@ -205,7 +205,7 @@ describe("Clinic visits rolled out beyond case 4 (draft): each case opens and ru
       for (const i of spoken) { const clip = getClip(`coach:${id}:${i.id}`); expect(clip?.matches, `${id} ${i.id}`).toBe(i.say); expect(clipUrl(clip!), `${id} ${i.id}`).toBeTruthy(); }
     }
   });
-  it.each([["intermediate", true], ["first-prescription", false]] as const)("%s: saying no prescription skips the pad, and the finish page says whether that was right", async (id, right) => {
+  it.each([["carehome-dysphagia", true], ["first-prescription", false]] as const)("%s: saying no prescription skips the pad, and the finish page says whether that was right", async (id, right) => {
     const c = hypertensionCases.find((x) => x.id === id)!, v = clinicVisits[id]!;
     const r = render(<AppProvider><CaseRunner c={c} /></AppProvider>);
     await screen.findByRole("heading", { name: c.title });
@@ -226,7 +226,7 @@ describe("Clinic visits rolled out beyond case 4 (draft): each case opens and ru
     else { fireEvent.click(screen.getByRole("button", { name: "Write the prescription" })); expect(screen.getByRole("region", { name: "Simulated prescription pad" })).toBeVisible(); }
   });
   it("case 1 has a results visit: stage 1 with a 12% risk, a shared decision, and a prescription to follow", () => {
-    expect(Object.keys(reviewVisits)).toEqual(["foundation", "young-adult", "severe-bp", "context-diabetes-liver"]);
+    expect(Object.keys(reviewVisits)).toEqual(["foundation", "intermediate", "advanced", "young-adult", "step-two", "ace-renal", "severe-bp", "frailty", "resistant-ckd", "context-diabetes-liver"]);
     const r = reviewVisits["foundation"]!;
     expect(r.when).toBe("Two weeks later");
     expect(r.record.letters[0]!.results.join(" ")).toMatch(/146\/92/);
@@ -265,7 +265,7 @@ describe("Clinic visits rolled out beyond case 4 (draft): each case opens and ru
     expect(r.decision.options.filter((o) => o.quality === "best")).toHaveLength(1);
     expect(r.decision.options[0]!.quality).not.toBe("best");
     expect(r.decision.options.some((o) => o.quality === "unsafe")).toBe(true);
-    for (const o of r.decision.options) { expect(o.text.split(/\s+/).length, o.text).toBeLessThanOrEqual(14); expect(o.feedback.split(/\s+/).length, o.text).toBeLessThanOrEqual(50); expect(o.source).toMatch(/NICE (NG(136|28|49)|PH38)|BSG/); }
+    for (const o of r.decision.options) { expect(o.text.split(/\s+/).length, o.text).toBeLessThanOrEqual(14); expect(o.feedback.split(/\s+/).length, o.text).toBeLessThanOrEqual(50); expect(o.source).toMatch(/NICE (NG(136|28|49|148|203|249|5)|PH38)|BSG/); }
     // Full reports, each with ranges; a flag only ever sits on a test that has a range
     expect(r.record.reports!.length).toBeGreaterThanOrEqual(6);
     for (const rep of r.record.reports!) for (const t of rep.tests ?? []) expect(t.range, `${rep.id} ${t.name}`).toBeTruthy();
