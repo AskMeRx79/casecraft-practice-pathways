@@ -38,10 +38,10 @@ describe("Guided / Assessment pilot on case 4: content and pass rule", () => {
     expect(stageState(stages[0]!, ["ask:family", "ask:adherence"])).toMatchObject({ complete: true, unhelpful: 1 });
     expect(coachSummary("complex", ["ask:family", "ask:adherence"])).toEqual({ picks: 2, unhelpful: 1, keys: 4, keysFound: 1 });
   });
-  it("is a draft pilot on case 4 only; learners keep the current case", () => {
-    expect(ASSESSMENT_PILOT_RELEASE.status).toBe("draft");
+  it("is released to learners on every hypertension case (3 December 2026)", () => {
+    expect(ASSESSMENT_PILOT_RELEASE).toEqual({ status: "approved", on: "2026-12-03" });
     expect(Object.keys(assessmentPilots)).toEqual(["complex", "foundation", "intermediate", "advanced", "first-prescription", "young-adult", "step-two", "ace-renal", "severe-bp", "pregnancy-planning", "frailty", "resistant-ckd", "amlodipine-oedema", "albuminuric-ckd", "supply-shortage", "pregnancy-26", "carehome-dysphagia", "context-black-48", "context-south-asian-48", "context-black-diabetes", "context-age-58", "context-albuminuria", "context-diabetes-liver"]);
-    expect(assessmentPilotFor("complex", false)).toBeUndefined();
+    expect(assessmentPilotFor("complex", false)).toBe(pilot);
     expect(assessmentPilotFor("complex", true)).toBe(pilot);
   });
   it("one closing decision: four assessments in short, parallel wording, one best, each sourced", () => {

@@ -17,12 +17,13 @@ const asRole = (role: "learner" | "supervisor") => { h.saved = { ...loadSavedSta
 beforeEach(() => { h.saved = undefined; });
 
 describe("Flexylen medicine catalogue (draft)", () => {
-  it("is a draft pilot on case 4 for the educator view only", () => {
-    expect(RX_PAGE_RELEASE.status).toBe("draft");
+  it("is released to learners on the hypertension cases only (3 December 2026)", () => {
+    expect(RX_PAGE_RELEASE).toEqual({ status: "approved", on: "2026-12-03" });
     expect(rxPageFor("complex", true)).toBe(true);
-    expect(rxPageFor("complex", false)).toBe(false);
+    expect(rxPageFor("complex", false)).toBe(true);
     expect(rxPageFor("foundation", true)).toBe(true);
-    expect(rxPageFor("foundation", false)).toBe(false);
+    expect(rxPageFor("foundation", false)).toBe(true);
+    expect(rxPageFor("lipids-cholesterol-high", false)).toBe(false);
     expect(rxPageFor("lipids-cholesterol-high", true)).toBe(false);
   });
   it("predictive search ranks only by what is typed: starts-with first, then contains", () => {

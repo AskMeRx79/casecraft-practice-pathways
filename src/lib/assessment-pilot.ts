@@ -10,8 +10,8 @@ import { takeAwaySources, withDecisionSources } from "./item-sources";
 import { refs } from "./sources";
 const fromVisits = <T,>(pick: (v: (typeof clinicVisits)[string]) => T): Record<string, T> => Object.fromEntries(Object.entries(clinicVisits).map(([id, v]) => [id, pick(v)]));
 
-/** RELEASE SWITCH. While draft, only the educator view gets the pilot; learners keep the current case. */
-export const ASSESSMENT_PILOT_RELEASE = { status: "draft" } as ReleaseSwitch;
+/** RELEASE SWITCH. Released to learners on 3 December 2026; set back to draft to limit clinic visits to the educator view. */
+export const ASSESSMENT_PILOT_RELEASE = { status: "approved", on: "2026-12-03" } as ReleaseSwitch;
 
 export type CaseMode = "guided" | "assessment";
 export interface EssentialFinding { id: string; why: string }

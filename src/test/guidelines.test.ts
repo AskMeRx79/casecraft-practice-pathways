@@ -22,7 +22,10 @@ describe("Guideline library (draft until approved)", () => {
     expect(guidelines.find((g) => g.id === "ng28")!.recommendations.find((r) => r.id === "1.13.1")!.summary).toMatch(/modified-release metformin and an SGLT-2 inhibitor/);
     expect(guidelineLink("ng49").title).toMatch(/^Metabolic dysfunction-associated steatotic liver disease \(MASLD\)/);
     expect(guidelines.find((g) => g.id === "ng49")!.recommendations.find((r) => r.id === "1.7.2")!.summary).toMatch(/double within 3 months/);
-    expect(guidelinesByCondition().map((x) => x.condition)).toEqual(expect.arrayContaining(["Hypertension", "Type 2 diabetes", "Liver disease"]));
+    expect(guidelinesByCondition().map((x) => x.condition)).toEqual(expect.arrayContaining(["Hypertension", "Type 2 diabetes", "Liver disease", "Lipids and cardiovascular risk"]));
+    // Lipids: atorvastatin 20 mg at a QRISK3 of 10% or more; FH is not risk-scored
+    expect(cite("ng238", "1.6.7")).toBe("NICE NG238 1.6.7 · primary prevention");
+    expect(guidelines.find((g) => g.id === "cg71")!.recommendations.find((r) => r.id === "1.1.12")!.summary).toMatch(/Do not use QRISK/);
   });
   it("cases link to guidelines through the library, so a title or link changes in one place", () => {
     const links = Object.values(clinicVisits).flatMap((v) => [...v.learnMore, ...(v.later?.resources ?? []), ...(v.review?.resources ?? [])]).filter((l) => l.url?.startsWith("https://www.nice.org.uk/guidance/"));

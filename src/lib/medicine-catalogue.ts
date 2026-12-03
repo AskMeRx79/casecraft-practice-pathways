@@ -1,12 +1,12 @@
-// Flexylen medicine catalogue for the prescribing screen (DRAFT — pending clinical review).
+// Flexylen medicine catalogue for the prescribing screen (released to learners 3 December 2026).
 // The catalogue only supplies names and the products a prescriber could pick: formulations and strengths.
 // It never suggests a dose. The learner chooses strength, dose, frequency, duration and quantity.
 // It covers the oral medicines in the BNF hypertension chapter and NICE NG136/NG133 pathways.
 // Strengths listed are common UK generic products; check the BNF/dm+d before relying on them.
 import type { ReleaseSwitch } from "./topics";
 
-/** RELEASE SWITCH. While draft, only the educator view gets the catalogue prescribing page, on the pilot case. */
-export const RX_PAGE_RELEASE = { status: "draft" } as ReleaseSwitch;
+/** RELEASE SWITCH. Released to learners on 3 December 2026; set back to draft to limit the prescribing page to the educator view. */
+export const RX_PAGE_RELEASE = { status: "approved", on: "2026-12-03" } as ReleaseSwitch;
 const pilotCases = ["complex", "foundation", "intermediate", "advanced", "first-prescription", "young-adult", "step-two", "ace-renal", "severe-bp", "pregnancy-planning", "frailty", "resistant-ckd", "amlodipine-oedema", "albuminuric-ckd", "supply-shortage", "pregnancy-26", "carehome-dysphagia", "context-black-48", "context-south-asian-48", "context-black-diabetes", "context-age-58", "context-albuminuria", "context-diabetes-liver"];
 export const rxPageFor = (caseId: string, educatorView: boolean) => pilotCases.includes(caseId) && (RX_PAGE_RELEASE.status === "approved" || educatorView);
 
