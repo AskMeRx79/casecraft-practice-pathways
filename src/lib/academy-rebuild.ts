@@ -143,9 +143,9 @@ export const rebuilds: Record<string, Rebuild> = {
       adherence: ["Have you kept taking your tablets while you've been ill?", "Yes, the ramipril every morning. And ibuprofen three times a day for my knees."],
     },
     first: { prompt: "How do you interpret the blood results?", requires: ["bloods", "symptoms", "meds"], options: [
-      ["Likely acute kidney injury from dehydration plus an ACE inhibitor and an NSAID, with raised potassium", "best", "A creatinine rise above 30% with vomiting, an NSAID and a recently started ACE inhibitor fits a pre-renal acute kidney injury. Potassium 5.4 adds urgency.", "NICE NG148 · acute kidney injury; NICE NG203"],
+      ["A creatinine rise of 30% or more from dehydration plus an ACE inhibitor and an NSAID, with raised potassium", "best", "A rise of 30% or more after starting an ACE inhibitor needs action. Vomiting and an NSAID explain it and put him at risk of acute kidney injury. Potassium 5.4 adds urgency.", "NICE NG148 · acute kidney injury; NICE NG203"],
       ["An expected small rise after starting an ACE inhibitor", "unsafe", "A rise under 30% can be accepted with monitoring. 38% with acute illness and an NSAID is not expected and needs action today.", "NICE NG203 · ACE inhibitor monitoring"],
-      ["Kidney injury, cause unclear: repeat U&Es tomorrow before changing anything", "acceptable", "Repeating promptly is right, but the reversible causes are already clear. Act on the NSAID, fluids and ACE inhibitor today.", "NICE NG148 · acute kidney injury"],
+      ["Kidney function worse, cause unclear: repeat U&Es tomorrow before changing anything", "acceptable", "Repeating promptly is right, but the reversible causes are already clear. Act on the NSAID, fluids and ACE inhibitor today.", "NICE NG148 · acute kidney injury"],
     ] },
     third: ["Stop ramipril for good and record ACE inhibitor intolerance", "acceptable", "Withholding now is right, but this was provoked by illness and an NSAID. Review restarting once he has recovered and his kidney function has settled, so the option is not lost.", "SPS ACE inhibitor monitoring; NICE NG203"],
     last: { prompt: "What safety-net advice do you give?", options: [
@@ -283,7 +283,7 @@ export const rebuilds: Record<string, Rebuild> = {
     first: { prompt: "What is the most likely cause of his ankle swelling?", requires: ["symptoms", "examination"], options: [
       ["Dose-related amlodipine oedema: both sides, started after the increase, with no signs of heart failure or DVT", "best", "Ankle oedema is a common, dose-related effect of calcium-channel blockers. A clear time link and a normal examination make other causes unlikely.", "BNF amlodipine"],
       ["Heart failure: start furosemide", "unsafe", "He has no breathlessness, raised JVP or chest signs. A loop diuretic would treat a drug side effect with another drug.", "BNF amlodipine; NICE NG106"],
-      ["Unclear: arrange an echocardiogram first", "acceptable", "Worth doing if there were breathlessness or other signs. With a clear drug trigger and normal examination, act on the drug first.", "NICE NG106"],
+      ["Unclear: arrange an echocardiogram first", "acceptable", "If heart failure were suspected, NICE starts with an NT-proBNP blood test, then echocardiography by its level. With a clear drug trigger and normal examination, act on the drug first.", "NICE NG106"],
     ] },
     third: ["Reduce amlodipine to 5 mg and review", "acceptable", "This often eases the swelling, but his BP is already above target, so a second medicine will probably be needed. Agree a review date.", `${NG136}; BNF amlodipine`],
     last: { prompt: "How do you address the missed doses?", options: [
