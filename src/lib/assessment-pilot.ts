@@ -5,7 +5,7 @@
 import type { Decision, PathwayCase } from "./data";
 import type { CaseProgress } from "./store";
 import type { ReleaseSwitch } from "./topics";
-import { REASON_LABEL, REASON_WHY, clinicVisits } from "./clinic-visits";
+import { REASON_LABEL, REASON_REFS, REASON_WHY, clinicVisits } from "./clinic-visits";
 const fromVisits = <T,>(pick: (v: (typeof clinicVisits)[string]) => T): Record<string, T> => Object.fromEntries(Object.entries(clinicVisits).map(([id, v]) => [id, pick(v)]));
 
 /** RELEASE SWITCH. While draft, only the educator view gets the pilot; learners keep the current case. */
@@ -149,7 +149,7 @@ export const learnMore: Record<string, { title: string; source: string; url: str
 // ---- Coached mode (replaces Guided in the pilot): a question bank per stage, with an immediate response ----
 export type CoachKind = "key" | "useful" | "distractor";
 /** One thing the learner can ask or check. Key and useful items open a real finding; distractors only respond. */
-export interface CoachItem { id: string; label: string; kind: CoachKind; actionId?: string; response: string; /** A follow-up that is only offered once this other item has been asked (the patient raised it). */ after?: string; /** What a check or test shows, stated plainly with no interpretation (DRAFT). Used when the coach is silent. */ result?: string; /** What the patient says in reply (DRAFT). Only for things said to her; checks and results have none. */ say?: string; /** Where the coach's answer comes from, when it is not the case's main guideline. */ ref?: { title: string; source: string; url: string } }
+export interface CoachItem { id: string; label: string; kind: CoachKind; actionId?: string; response: string; /** A follow-up that is only offered once this other item has been asked (the patient raised it). */ after?: string; /** What a check or test shows, stated plainly with no interpretation (DRAFT). Used when the coach is silent. */ result?: string; /** What the patient says in reply (DRAFT). Only for things said to her; checks and results have none. */ say?: string; /** Where the coach's answer comes from, when it is not the case's main guideline. One source or several. */ ref?: { title: string; source: string; url: string } | { title: string; source: string; url: string }[] }
 export interface CoachStage { id: string; decisionId: string; title: string; intro: string; bank: CoachItem[] }
 const item = (id: string, kind: CoachKind, label: string, response: string, actionId?: string): CoachItem => ({ id, kind, label, response, ...(actionId ? { actionId } : {}), ...(coachReplies[id] ? { say: coachReplies[id] } : {}), ...(coachResults[id] ? { result: coachResults[id] } : {}) });
 
@@ -181,7 +181,7 @@ export const coachResults: Record<string, string> = {
 export const coachStages: Record<string, CoachStage[]> = {
   complex: [
     { id: "ask", decisionId: "c4-evidence", title: "Ask the patient", intro: "She tells you she takes a lot of tablets. What do you ask?", bank: [
-      { id: "ask:reason", kind: "useful", label: REASON_LABEL, response: REASON_WHY, say: "To find out why it’s still high when I’m on so many tablets. I don’t really want another one." },
+      { id: "ask:reason", kind: "useful", label: REASON_LABEL, response: REASON_WHY, ref: REASON_REFS, say: "To find out why it’s still high when I’m on so many tablets. I don’t really want another one." },
       item("ask:family", "distractor", "Does high blood pressure run in your family?", "Reasonable at diagnosis, but it does not explain why her blood pressure is high on three medicines today."),
       { ...item("ask:ankles", "useful", "Tell me more about the ankle swelling", "Useful. Both ankles, worse by the evening and no breathlessness fit a side effect of amlodipine more than her heart."), after: "ask:adherence" },
       item("ask:adherence", "key", "How often do you manage to take each tablet?", "This is the key question. She misses about three doses a week because of side effects, so you cannot call this resistant until she is taking them.", "adherence"),

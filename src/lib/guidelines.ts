@@ -134,6 +134,28 @@ export const guidelines: Guideline[] = [
       r("1.5.15", "Referral", "Discuss with a nephrologist within 24 hours when the cause may need specialist treatment or other set criteria apply.", "2013"),
     ],
   },
+  {
+    id: "cg138", code: "CG138", title: "Patient experience in adult NHS services", publisher: "NICE", url: "https://www.nice.org.uk/guidance/cg138",
+    conditions: ["Consultation skills"], published: "2012-02-24", lastUpdated: "2021-06-17", checked: "2026-12-03",
+    latestChange: "June 2021: recommendations on shared decision making were replaced by NICE NG197.",
+    recommendations: [
+      r("1.1.1", "Knowing the patient", "Understand the patient as an individual: how the condition affects them, and how their circumstances affect the condition and treatment.", "2012"),
+      r("1.1.4", "Beliefs and concerns", "Listen to and address the patient's health beliefs, concerns and preferences; they affect whether and how they engage with treatment.", "2012"),
+      r("1.2.4", "Fears", "Listen to and discuss any fears or concerns in a non-judgemental and sensitive way.", "2012"),
+      r("1.3.4", "Preferences", "Hold discussions so the patient can express their needs and preferences, and allow enough time that it does not feel rushed.", "2012"),
+    ],
+  },
+  {
+    id: "ng197", code: "NG197", title: "Shared decision making", publisher: "NICE", url: "https://www.nice.org.uk/guidance/ng197",
+    conditions: ["Consultation skills"], published: "2021-06-17", lastUpdated: "2021-06-17", checked: "2026-12-03",
+    recommendations: [
+      r("1.2.7", "Agenda", "Agree an agenda at the start of each discussion, to prioritise together what to cover.", "2021"),
+      r("1.2.9", "What matters", "Discuss tests and treatments so the person thinks about what matters to them and says what they need.", "2021"),
+      r("1.2.11", "Information", "Give information in small chunks and check understanding, for example with teach-back.", "2021"),
+      r("1.2.15", "Closing", "At the end, state clearly what has been decided, what happens next and when.", "2021"),
+      r("1.4.1", "Risks and benefits", "Discuss risks, benefits and consequences in the context of the person's life and what matters to them.", "2021"),
+    ],
+  },
 ];
 
 export const guidelineById = (id: string) => guidelines.find((g) => g.id === id);
@@ -141,5 +163,7 @@ export const guidelineById = (id: string) => guidelines.find((g) => g.id === id)
 export const guidelineLink = (id: string) => { const g = guidelineById(id)!; return { title: `${g.title} (${g.code})`, source: g.publisher, url: g.url }; };
 /** "NICE NG28 1.13.1 · First medicines" — a short citation for coach answers and options. */
 export const cite = (id: string, rec: string) => { const g = guidelineById(id)!; const x = g.recommendations.find((y) => y.id === rec)!; return `${g.publisher} ${g.code} ${x.id} · ${x.topic.toLowerCase()}`; };
+/** A link to one recommendation, for coach answers: the guideline title with the number. */
+export const recLink = (id: string, rec: string) => { const g = guidelineById(id)!; g.recommendations.find((y) => y.id === rec)!; return { title: `${g.title} (${g.code}) ${rec}`, source: g.publisher, url: g.url }; };
 /** Every condition with its guidelines, in alphabetical order. */
 export const guidelinesByCondition = () => [...new Set(guidelines.flatMap((g) => g.conditions))].sort().map((condition) => ({ condition, items: guidelines.filter((g) => g.conditions.includes(condition)) }));
