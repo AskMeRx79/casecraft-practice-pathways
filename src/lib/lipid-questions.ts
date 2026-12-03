@@ -2,6 +2,8 @@
 // Curated, fixed answers; never AI-generated. Each explanation is ≤40 words and names its source.
 import type { AssessmentQuestion } from "./data";
 import { draftGovernance, type Governance, type TopicId } from "./topics";
+import { decisionSources } from "./item-sources";
+import { citeLine, ref } from "./sources";
 
 export interface TopicQuestion extends AssessmentQuestion { topic: TopicId; source: { label: string; url: string }; governance: Governance }
 
@@ -11,7 +13,7 @@ const BNF_ATORVA = { label: "BNF · Atorvastatin", url: "https://bnf.nice.org.uk
 const q = (id: string, domain: string, stem: string, options: string[], correct: number, explanation: string, source: { label: string; url: string }): TopicQuestion =>
   ({ id, domain, stem, options, correct, explanation, topic: "lipids", source, governance: draftGovernance(source.label) });
 
-export const lipidQuestionBank: TopicQuestion[] = [
+const lipidQuestionsRaw: TopicQuestion[] = [
   q("lq1", "Thresholds", "A 55-year-old without CVD has QRISK3 12% after a lifestyle discussion. What does NICE offer?", ["Atorvastatin 80 mg", "Atorvastatin 20 mg", "Simvastatin 40 mg", "No statin until QRISK3 is 20%"], 1, "NICE NG238 offers atorvastatin 20 mg for primary prevention at QRISK3 10% or more, after lifestyle advice and a shared decision.", NG238),
   q("lq2", "Assessment", "In which group should you NOT use QRISK3 to decide on a statin?", ["Age 60 with hypertension", "Familial hypercholesterolaemia", "Smoker aged 45", "Type 2 diabetes"], 1, "Risk tools underestimate risk in FH, type 1 diabetes, CKD and age 85 or over; NICE treats these groups as already at increased risk.", NG238),
   q("lq3", "Monitoring", "When should lipids be rechecked after starting a statin?", ["After 2 weeks", "At 2–3 months", "At 12 months only", "Only if symptomatic"], 1, "Recheck a full lipid profile at about 2–3 months to judge response and adherence, then review at least annually.", NG238),
@@ -23,3 +25,5 @@ export const lipidQuestionBank: TopicQuestion[] = [
   q("lq9", "Pregnancy", "A woman taking atorvastatin is planning a pregnancy. What do you advise?", ["Continue through pregnancy", "Stop the statin before trying to conceive", "Halve the dose", "Switch to simvastatin"], 1, "UK product information advises avoiding statins in pregnancy and stopping before planned conception (BNF timing pending clinical review). Discuss contraception when prescribing.", BNF_ATORVA),
   q("lq10", "Red flags", "Fasting triglycerides are 22 mmol/L, not explained by alcohol or poor glycaemic control. What do you do?", ["Repeat in 6 months", "Refer urgently for specialist review", "Start atorvastatin and review in a year", "Advise a low-fat diet only"], 1, "NICE advises urgent specialist referral when triglycerides exceed 20 mmol/L without alcohol or poor glycaemic control as the cause, because of pancreatitis risk.", NG238),
 ];
+/** The audited source for each question (see item-sources.ts), as a label and the first source's link. */
+export const lipidQuestionBank: TopicQuestion[] = lipidQuestionsRaw.map((x) => { const c = decisionSources[`lipid-question|${x.id}|${x.stem}|${x.id}`]; return c?.length ? { ...x, source: { label: citeLine(c), url: ref(c[0]!).url } } : x; });

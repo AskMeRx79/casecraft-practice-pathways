@@ -4,6 +4,7 @@
 // deterministic rules in lipid-prescribing.ts, never by free text.
 import type { ActionCategory, CaseAction, Decision, DecisionOption, PathwayCase } from "./data";
 import { draftGovernance } from "./topics";
+import { withDecisionSources } from "./item-sources";
 
 export const lipidSources = {
   ng238: { label: "NICE NG238 · CVD: risk assessment and reduction, including lipid modification", url: "https://www.nice.org.uk/guidance/ng238" },
@@ -35,7 +36,7 @@ const decision = (id: string, prompt: string, requires: string[], options: Decis
 });
 const base = { fictional: true as const, status: "review_due" as const, topic: "lipids" as const, competencies: ["assessment", "reasoning", "pharmacology", "monitoring", "safety", "documentation"], steps: [] };
 
-export const lipidCases: PathwayCase[] = [
+const lipidCasesRaw: PathwayCase[] = [
   // ---------------------------------------------------------------- Case 1 · Foundation
   { ...base, id: "lipids-cholesterol-high", title: "My Cholesterol Is High", complexity: "Foundation", minutes: 12, drugs: [],
     governance: draftGovernance("NICE NG238 (2023); NHS England AAC lipid management summary"),
@@ -194,7 +195,7 @@ export const lipidCases: PathwayCase[] = [
     ],
     decisions: [
       decision("lf1", "What do these findings suggest?", ["family", "examine", "lipids"], [
-        option("a", "Clinically definite FH on Simon Broome criteria: total cholesterol above 7.5 mmol/L (LDL above 4.9) with tendon xanthomata; her father’s early heart attack supports it.", "best", "Correct. NICE advises suspecting FH when total cholesterol is above 7.5 mmol/L with a family history of premature coronary heart disease. Tendon xanthomata in the patient make it definite FH on Simon Broome criteria; DNA testing confirms it.", "NICE CG71 · diagnosis (Simon Broome criteria); NICE NG238 · identifying FH", "FH is recognised early."),
+        option("a", "Clinically definite FH on Simon Broome criteria: total cholesterol above 7.5 mmol/L (LDL above 4.9) with tendon xanthomata; her father’s early heart attack supports it.", "best", "Correct. NICE advises suspecting FH when total cholesterol is above 7.5 mmol/L, or with a personal or family history of premature coronary heart disease. Tendon xanthomata in the patient make it definite FH on Simon Broome criteria; DNA testing confirms it.", "NICE CG71 · diagnosis (Simon Broome criteria); NICE NG238 · identifying FH", "FH is recognised early."),
         option("b", "Reassure: she is young, so her risk is low.", "unsafe", "Lifelong high LDL from FH carries high risk at a young age. Missing FH leaves her and her relatives untreated.", "NICE CG71 · diagnosis", "Her family's risk goes unrecognised."),
         option("c", "Repeat lipids in six months before deciding.", "acceptable", "Already repeated and still very high. Waiting delays treatment and referral.", "NICE CG71", "Six months of avoidable exposure."),
       ], ["cg71", "ng238"]),
@@ -305,6 +306,7 @@ export const lipidCases: PathwayCase[] = [
       ], ["ta733", "orion", "nhseLipids"]),
     ] },
 ];
+export const lipidCases: PathwayCase[] = lipidCasesRaw.map((c) => ({ ...c, decisions: withDecisionSources("lipid", c.id, c.decisions) }));
 
 for (const c of lipidCases) c.steps = [{ id: "gather", title: "Gather information" }, ...c.decisions.map((d, i) => ({ id: d.id, title: i === 0 ? "Interpret findings" : "Agree a plan", decisionId: d.id })), { id: "debrief", title: "Debrief" }];
 

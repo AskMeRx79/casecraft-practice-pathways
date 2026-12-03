@@ -65,7 +65,7 @@ export const rebuilds: Record<string, Rebuild> = {
       ["Stage 1: lifestyle advice only for now", "unsafe", "ABPM 156/96 is above the stage 2 threshold of 150/95. Lifestyle advice alone leaves confirmed stage 2 untreated.", `${NG136} · diagnosing hypertension`],
       ["Stage 2, but repeat the ABPM before discussing treatment", "acceptable", "The ABPM is valid and already confirms the diagnosis. Repeating it delays a treatment offer without adding information.", `${NG136} · diagnosing hypertension`],
     ] },
-    third: ["Offer an ACE inhibitor as step 1", "acceptable", "At 55 or over without type 2 diabetes NICE offers a CCB first. An ACE inhibitor or ARB is the alternative if a CCB is unsuitable, so explain and record why you are departing from the first offer.", `${NG136} · step 1 treatment`],
+    third: ["Offer an ACE inhibitor as step 1", "acceptable", "At 55 or over without type 2 diabetes NICE offers a CCB first. If a CCB is not tolerated, NICE offers a thiazide-like diuretic, so explain and record why you are departing from the first offer.", `${NG136} · step 1 treatment`],
     last: { prompt: "What follow-up do you arrange after starting treatment?", options: [
       ["Review BP and side effects in about 4 weeks, aiming for clinic BP below 140/90 (home average below 135/85), then annually once controlled", "best", "Under 80, the clinic target is below 140/90, or below 135/85 on home or ambulatory readings. Review until BP is controlled, then at least once a year.", `${NG136} · monitoring treatment and targets`],
       ["No follow-up unless she feels unwell", "unsafe", "Hypertension rarely causes symptoms, so waiting for them means uncontrolled BP and side effects go unnoticed.", `${NG136} · monitoring treatment`],
@@ -203,7 +203,7 @@ export const rebuilds: Record<string, Rebuild> = {
       ["It does not: ramipril is safe until the second trimester", "unsafe", "ACE inhibitors are avoided throughout pregnancy. Planning ahead prevents exposure in the early weeks before she knows she is pregnant.", "NICE NG133; BNF ramipril"],
       ["It matters only once she is pregnant: stop it then", "acceptable", "If she conceives on it, NICE says stop within 2 working days and offer an alternative. Changing before conception avoids early exposure.", "NICE NG133 · pre-pregnancy advice"],
     ] },
-    why: "Labetalol is the usual first choice in pregnancy but is cautioned in asthma; nifedipine is the usual alternative. Agree the switch through the pre-conception or obstetric pathway so her BP stays controlled before and during pregnancy.",
+    why: "Labetalol is the usual first choice in pregnancy, but beta-blockers should be avoided in asthma; nifedipine is the usual alternative. Agree the switch through the pre-conception or obstetric pathway so her BP stays controlled before and during pregnancy.",
     third: ["Stop ramipril today with no replacement", "acceptable", "Stopping avoids exposure, but her BP still needs control before and during pregnancy. Agree a pregnancy-compatible alternative instead of leaving her untreated.", "NICE NG133 · chronic hypertension"],
     last: { prompt: "What else belongs in her pre-conception advice?", options: [
       ["Folic acid before conception, aspirin from 12 weeks because chronic hypertension raises pre-eclampsia risk, early booking, and to report a positive test promptly", "best", "NICE advises aspirin 75–150 mg daily from 12 weeks for women with chronic hypertension, with early antenatal referral.", "NICE NG133 · reducing the risk of hypertensive disorders"],
@@ -261,7 +261,7 @@ export const rebuilds: Record<string, Rebuild> = {
     ] },
     third: ["Add doxazosin while awaiting specialist advice", "acceptable", "With potassium above 4.5, an alpha-blocker or beta-blocker is NICE's step-4 alternative. Reasonable, but check for postural hypotension and agree it with the specialist team given her CKD.", `${NG136} · step 4`],
     last: { prompt: "What else needs attention in her diabetes and kidney disease?", options: [
-      ["Check she has been offered an SGLT2 inhibitor and a statin, repeat U&Es and ACR, and review the nephrology referral criteria", "best", "With type 2 diabetes, CKD and albuminuria, kidney and cardiovascular protection go beyond BP. Wording for the GP reviewer to confirm.", "NICE NG203; NICE NG28"],
+      ["Check she has been offered an SGLT2 inhibitor and a statin, repeat U&Es and ACR, and review the nephrology referral criteria", "best", "With type 2 diabetes, CKD and albuminuria, kidney and cardiovascular protection go beyond BP.", "NICE NG203; NICE NG28"],
       ["Nothing: BP is the only problem", "unsafe", "Her eGFR of 34 with ACR 45 carries high renal and cardiovascular risk that BP control alone does not address.", "NICE NG203"],
       ["Repeat U&Es only", "acceptable", "Needed, but she should also be assessed for an SGLT2 inhibitor, a statin and referral.", "NICE NG203"],
     ] },
@@ -308,7 +308,7 @@ export const rebuilds: Record<string, Rebuild> = {
       adherence: ["What's your main worry today?", "Protein in the urine sounds serious. Are my kidneys failing?"],
     },
     first: { prompt: "What does an ACR of 85 mg/mmol change?", requires: ["bloods", "history"], options: [
-      ["It makes an ACE inhibitor or ARB the priority and lowers the clinic BP target to below 130/80", "best", "With ACR 70 mg/mmol or more, NICE offers an ACE inhibitor or ARB titrated to the highest tolerated licensed dose and sets a clinic target below 130/80.", "NICE NG203 · blood pressure control and renin–angiotensin blockade"],
+      ["It makes an ACE inhibitor or ARB the priority and lowers the clinic BP target to below 130/80", "best", "With diabetes NICE offers an ACE inhibitor or ARB from an ACR of 3, titrated to the highest tolerated licensed dose. An ACR of 70 or more also sets a clinic target below 130/80.", "NICE NG203 · blood pressure control and renin–angiotensin blockade"],
       ["Nothing: increase the amlodipine as usual", "unsafe", "A CCB lowers BP but does not give the kidney protection of an ACE inhibitor or ARB, which albuminuria at this level calls for.", "NICE NG203"],
       ["Refer to nephrology and leave treatment unchanged meanwhile", "acceptable", "Check the referral criteria, but do not wait: start kidney-protective treatment now.", "NICE NG203 · referral criteria"],
     ] },
@@ -467,7 +467,7 @@ export const rebuilds: Record<string, Rebuild> = {
       ["No: everyone starts an ACE inhibitor", "unsafe", "An ACE inhibitor or ARB is the first offer under 55, or with type 2 diabetes. She is 58 without diabetes.", `${NG136} · step 1 treatment`],
       ["Yes, but I need her family origin first", "acceptable", "Asking is good practice, but at 55 or over without diabetes the step 1 offer is a CCB whatever the answer.", `${NG136} · step 1 treatment`],
     ] },
-    third: ["Offer an ACE inhibitor", "acceptable", "An alternative if a CCB is unsuitable, for example because of oedema, but not the first offer at 55 or over without diabetes.", `${NG136} · step 1 treatment`],
+    third: ["Offer an ACE inhibitor", "acceptable", "Not the first offer at 55 or over without diabetes. If a CCB is not tolerated, for example because of oedema, NICE offers a thiazide-like diuretic.", `${NG136} · step 1 treatment`],
     last: { prompt: "At review her clinic BP is 150/92 on amlodipine 5 mg. What next?", options: [
       ["Check adherence and side effects, then increase the dose or move to step 2 by adding an ACE inhibitor, ARB or thiazide-like diuretic", "best", "Before each step, NICE asks you to check the medicine is being taken and tolerated. Step 2 then adds a second class.", `${NG136} · step 2 treatment`],
       ["Accept it: she is nearly 60", "unsafe", "The clinic target below 140/90 applies until 80. Leaving 150/92 untreated leaves avoidable risk.", `${NG136} · targets`],

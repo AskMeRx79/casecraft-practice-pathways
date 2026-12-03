@@ -23,7 +23,7 @@ describe("Clinic visits rolled out beyond case 4 (draft): content", () => {
   it("covers every hypertension case except case 4, which has its own file, and stays a draft for educators", () => {
     expect(["complex", ...ids].sort()).toEqual(hypertensionCasesAll.map((c) => c.id).sort());
     expect(ids).toEqual(["foundation", "intermediate", "advanced", "first-prescription", "young-adult", "step-two", "ace-renal", "severe-bp", "pregnancy-planning", "frailty", "resistant-ckd", "amlodipine-oedema", "albuminuric-ckd", "supply-shortage", "pregnancy-26", "carehome-dysphagia", "context-black-48", "context-south-asian-48", "context-black-diabetes", "context-age-58", "context-albuminuria", "context-diabetes-liver"]);
-    for (const id of ids) { expect(assessmentPilotFor(id, false), id).toBeUndefined(); expect(assessmentPilotFor(id, true), id).toBe(clinicVisits[id]!.pilot); }
+    for (const id of ids) { expect(assessmentPilotFor(id, false), id).toBeUndefined(); expect(assessmentPilotFor(id, true)?.decisions.map((d) => d.id), id).toEqual(clinicVisits[id]!.pilot.decisions.map((d) => d.id)); }
   });
   it.each(ids)("%s: four stages, one key question each, not listed first, with distractors and a reply or result for everything", (id) => {
     const v = clinicVisits[id]!, c = hypertensionCases.find((x) => x.id === id)!;
@@ -193,9 +193,10 @@ describe("Clinic visits rolled out beyond case 4 (draft): each case opens and ru
   });
   it("coach answers carry a source; case 12 cites the trial evidence for lercanidipine", () => {
     const alt = clinicVisits["amlodipine-oedema"]!.stages.flatMap((st) => st.bank).find((i) => i.id === "o:alternatives")!;
-    expect((alt.ref as { url: string }).url).toBe("https://doi.org/10.1016/j.clinthera.2009.08.010");
+    const altUrls = ([] as { url: string }[]).concat(alt.ref as never).map((x) => x.url);
+    expect(altUrls).toEqual(["https://www.nice.org.uk/guidance/ng136", "https://doi.org/10.1016/j.clinthera.2009.08.010"]);
     expect(alt.response).toMatch(/thiazide-like diuretic/);
-    expect(clinicVisits["amlodipine-oedema"]!.learnMore.map((l) => l.url)).toContain((alt.ref as { url: string }).url);
+    expect(clinicVisits["amlodipine-oedema"]!.learnMore.map((l) => l.url)).toContain(altUrls[1]);
   });
   it("every case: every reply the patient says aloud has a clip made from the exact on-screen text", () => {
     for (const id of ids) {
@@ -299,7 +300,7 @@ describe("Clinic visits rolled out beyond case 4 (draft): each case opens and ru
       const opening = v.stages[0]!.bank[0]!;
       expect(urls(opening.ref), id).toEqual(["https://www.nice.org.uk/guidance/ng197", "https://www.nice.org.uk/guidance/cg138", "https://doi.org/10.1097/00001888-200308000-00011"]);
       for (const item of [...v.stages.flatMap((s) => s.bank), ...(v.review?.stage.bank ?? []), ...(v.later?.stage.bank ?? [])].filter((i) => /worr|bother|matters most|like to happen|like to understand|like to know|been told|feel about/i.test(i.label) && i.kind !== "distractor"))
-        expect(urls(item.ref), `${id} ${item.id}`).not.toContain("https://www.nice.org.uk/guidance/ng136");
+        expect(urls(item.ref).some((u) => /cg138|ng197|cg76|00001888-200308000|berh\.2009/.test(u)), `${id} ${item.id}`).toBe(true);
     }
     const worry = clinicVisits["foundation"]!.stages[0]!.bank.find((i) => i.id === "f:worry")!;
     expect(urls(worry.ref)).toEqual(["https://www.nice.org.uk/guidance/cg138", "https://doi.org/10.1016/j.berh.2009.12.013"]);
