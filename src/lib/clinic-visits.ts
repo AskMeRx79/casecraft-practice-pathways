@@ -3,7 +3,7 @@
 // closing assessment, tap-based plan and safety-net choices, and the consultation score configuration.
 // Everything here is fictional and written for training. Patient replies have no voice clips yet.
 import type { Decision } from "./data";
-import type { TakeAway, AssessmentPilot, CloseOption, CoachItem, CoachKind, CoachStage, ConsultationCue, PatientRecord, VisitObservations } from "./assessment-pilot";
+import type { LabReport, TakeAway, AssessmentPilot, CloseOption, CoachItem, CoachKind, CoachStage, ConsultationCue, PatientRecord, VisitObservations } from "./assessment-pilot";
 /** The opening question in every clinic visit: why the patient has come and what they hope for. */
 export const REASON_LABEL = "What were you hoping we could do today?";
 export const REASON_WHY = "Useful. Opening with the reason for the visit tells you what the patient expects, before you start on your own agenda.";
@@ -1670,6 +1670,8 @@ export interface ReviewVisitData {
   /** True where the shared decision ends in a prescription. */
   needsPrescription: boolean;
 }
+/** A laboratory panel: [test, value, unit, reference range, flag]. Fictional laboratory. */
+const lab = (id: string, title: string, when: string, tests: [string, string, string, string, ("H" | "L")?][]): LabReport => ({ id, title, when, from: "Northfield Pathology (fictional)", tests: tests.map(([name, value, unit, range, flag]) => ({ name, value, ...(unit ? { unit } : {}), range, ...(flag ? { flag } : {}) })) });
 const START = "NICE NG136 · starting antihypertensive drug treatment";
 const reviewFor: Record<string, ReviewVisitData> = {
   foundation: {
@@ -1683,6 +1685,16 @@ const reviewFor: Record<string, ReviewVisitData> = {
         { when: "Last week", text: "Urine ACR 1.0 mg/mmol; no blood on dipstick. ECG normal." },
         { when: "Last week", text: "Total cholesterol 5.6, HDL 1.3 mmol/L. QRISK3 12% over 10 years." },
       ],
+      reports: [
+        lab("renal", "Renal profile", "Last week", [["Sodium", "140", "mmol/L", "133–146"], ["Potassium", "4.3", "mmol/L", "3.5–5.3"], ["Urea", "4.8", "mmol/L", "2.5–7.8"], ["Creatinine", "68", "µmol/L", "45–84"], ["eGFR", "88", "mL/min/1.73 m²", "60 or more"]]),
+        lab("fbc", "Full blood count", "Last week", [["Haemoglobin", "134", "g/L", "115–165"], ["White cell count", "6.8", "×10⁹/L", "4.0–11.0"], ["Platelets", "262", "×10⁹/L", "150–400"], ["Mean cell volume", "89", "fL", "80–100"]]),
+        lab("liver", "Liver profile", "Last week", [["ALT", "24", "U/L", "Up to 40"], ["Alkaline phosphatase", "72", "U/L", "30–130"], ["Bilirubin", "9", "µmol/L", "Up to 21"], ["Albumin", "42", "g/L", "35–50"]]),
+        lab("lipids", "Lipid profile (non-fasting)", "Last week", [["Total cholesterol", "5.6", "mmol/L", "5.0 or less", "H"], ["HDL cholesterol", "1.3", "mmol/L", "More than 1.2"], ["Non-HDL cholesterol", "4.3", "mmol/L", "4.0 or less", "H"], ["Triglycerides", "1.6", "mmol/L", "Less than 2.3"]]),
+        lab("hba1c", "HbA1c", "Last week", [["HbA1c", "37", "mmol/mol", "Less than 42"]]),
+        lab("urine", "Urine albumin:creatinine ratio", "Last week", [["Albumin:creatinine ratio", "1.0", "mg/mmol", "Less than 3"], ["Dipstick blood", "Negative", "", "Negative"]]),
+        { id: "ecg", title: "12-lead ECG", when: "Last week", from: "Practice ECG clinic (fictional)", text: ["Sinus rhythm, 72 beats per minute.", "Normal axis. No left ventricular hypertrophy by voltage criteria.", "No ST or T-wave changes."] },
+        { id: "qrisk", title: "Cardiovascular risk (QRISK3)", when: "Calculated today", from: "Practice system (fictional)", text: ["10-year risk of heart attack or stroke: 12%.", "Inputs: age 48, female, non-smoker, systolic 154, cholesterol/HDL ratio 4.3, parent with heart disease before 60."] },
+      ],
       letters: abpmLetter("146/92", "her"),
       observations: [{ when: "Today", text: "Clinic BP 150/94 mmHg" }, { when: "Two weeks ago", text: "Clinic BP 154/96 mmHg" }],
     },
@@ -1690,7 +1702,7 @@ const reviewFor: Record<string, ReviewVisitData> = {
       q("f2:holiday", "distractor", "Ask about her holiday plans", "Friendly, but it does not move the decision on.", { say: "Nothing booked yet." }),
       q("f2:prefer", "useful", "What would you like to do, now you know the results?", "Useful. The decision is shared: she will try one tablet alongside changes to salt and exercise.", { say: "If it lowers my risk, I’ll try one tablet. But I want to work on the salt and exercise as well.", after: "f2:abpm" }),
       q("f2:abpm", "key", "Review her ambulatory monitoring report", "This is the key check. NICE: a daytime average from 135/85 up to 149/94 is stage 1 hypertension.", { result: "Daytime ambulatory average 146/92 mmHg, from enough valid readings." }),
-      q("f2:risk", "useful", "Review her blood, urine and ECG results and her 10-year risk", "Useful. No target-organ damage. NICE: with a 10-year risk of 10% or more, discuss starting a medicine.", { result: "Kidney function, urine and ECG normal. HbA1c 37. QRISK3 12%." }),
+      q("f2:risk", "useful", "Review her blood, urine and ECG results and her 10-year risk", "Useful. No target-organ damage. NICE: with a 10-year risk of 10% or more, discuss starting a medicine.", { result: "Renal profile, full blood count, liver profile, HbA1c, urine and ECG all within range. Cholesterol 5.6. QRISK3 12%." }),
       q("f2:origin", "useful", "How would you describe your family origin?", "Useful. Under 55 and not of Black African or African-Caribbean family origin, step 1 is an ACE inhibitor or ARB. Never infer it from appearance.", { say: "My family is from Yorkshire. I’d say White British." }),
       q("f2:repeat", "distractor", "Repeat the ambulatory monitoring", "Not needed. The report has enough valid readings.", { result: "Not requested: the first report is valid." }),
     ]),
