@@ -193,9 +193,9 @@ describe("Clinic visits rolled out beyond case 4 (draft): each case opens and ru
   });
   it("coach answers carry a source; case 12 cites the trial evidence for lercanidipine", () => {
     const alt = clinicVisits["amlodipine-oedema"]!.stages.flatMap((st) => st.bank).find((i) => i.id === "o:alternatives")!;
-    expect(alt.ref!.url).toBe("https://doi.org/10.1016/j.clinthera.2009.08.010");
+    expect((alt.ref as { url: string }).url).toBe("https://doi.org/10.1016/j.clinthera.2009.08.010");
     expect(alt.response).toMatch(/thiazide-like diuretic/);
-    expect(clinicVisits["amlodipine-oedema"]!.learnMore.map((l) => l.url)).toContain(alt.ref!.url);
+    expect(clinicVisits["amlodipine-oedema"]!.learnMore.map((l) => l.url)).toContain((alt.ref as { url: string }).url);
   });
   it("every case: every reply the patient says aloud has a clip made from the exact on-screen text", () => {
     for (const id of ids) {
@@ -292,5 +292,16 @@ describe("Clinic visits rolled out beyond case 4 (draft): each case opens and ru
     expect(l.decision.options.find((o) => o.quality === "best")!.text).toMatch(/ELF/);
     for (const rs of [r.resources!, l.resources!]) for (const x of rs) expect(x.when.length, x.title).toBeGreaterThan(30);
     expect(l.resources!.map((x) => x.source)).toEqual(expect.arrayContaining(["NICE", "British Society of Gastroenterology"]));
+  });
+  it("consultation-skill answers cite consultation sources, not the condition guideline", () => {
+    const urls = (ref: unknown) => ([] as { url: string }[]).concat(ref as never).map((x) => x.url);
+    for (const [id, v] of Object.entries(clinicVisits)) {
+      const opening = v.stages[0]!.bank[0]!;
+      expect(urls(opening.ref), id).toEqual(["https://www.nice.org.uk/guidance/ng197", "https://www.nice.org.uk/guidance/cg138", "https://doi.org/10.1097/00001888-200308000-00011"]);
+      for (const item of [...v.stages.flatMap((s) => s.bank), ...(v.review?.stage.bank ?? []), ...(v.later?.stage.bank ?? [])].filter((i) => /worr|bother|matters most|like to happen|like to understand|like to know|been told|feel about/i.test(i.label) && i.kind !== "distractor"))
+        expect(urls(item.ref), `${id} ${item.id}`).not.toContain("https://www.nice.org.uk/guidance/ng136");
+    }
+    const worry = clinicVisits["foundation"]!.stages[0]!.bank.find((i) => i.id === "f:worry")!;
+    expect(urls(worry.ref)).toEqual(["https://www.nice.org.uk/guidance/cg138", "https://doi.org/10.1016/j.berh.2009.12.013"]);
   });
 });

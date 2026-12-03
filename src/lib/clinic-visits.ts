@@ -4,10 +4,19 @@
 // Everything here is fictional and written for training. Patient replies have no voice clips yet.
 import type { Decision } from "./data";
 import type { LabReport, TakeAway, AssessmentPilot, CloseOption, CoachItem, CoachKind, CoachStage, ConsultationCue, PatientRecord, VisitObservations } from "./assessment-pilot";
-import { cite, guidelineLink } from "./guidelines";
+import { cite, guidelineLink, recLink } from "./guidelines";
 /** The opening question in every clinic visit: why the patient has come and what they hope for. */
 export const REASON_LABEL = "What were you hoping we could do today?";
 export const REASON_WHY = "Useful. Opening with the reason for the visit tells you what the patient expects, before you start on your own agenda.";
+const CALGARY = { title: "Marrying content and process in clinical method teaching: the Calgary-Cambridge guides (Acad Med 2003;78:802–9)", source: "Kurtz, Silverman, Benson and Draper", url: "https://doi.org/10.1097/00001888-200308000-00011" };
+const BELIEFS = { title: "Addressing patient beliefs and expectations in the consultation (Best Pract Res Clin Rheumatol 2010;24:219–25)", source: "Main, Buchbinder, Porcheret and Foster", url: "https://doi.org/10.1016/j.berh.2009.12.013" };
+/** Sources for the opening question: why find out what the patient wants before setting your own agenda. */
+export const REASON_REFS = [recLink("ng197", "1.2.7"), recLink("cg138", "1.1.4"), CALGARY];
+/** Sources for exploring a worry or expectation the patient has raised. */
+export const CONCERN_REFS = [recLink("cg138", "1.2.4"), BELIEFS];
+/** Follow-up questions that explore the patient's worries, expectations or understanding, not a clinical finding. */
+const CONCERN = /worr|bother|wind(s)? you up|matters most|like to happen|like to understand|like to know|been told|feel about|like to do, now/i;
+const withConcernRefs = (item: CoachItem): CoachItem => (!item.ref && item.kind !== "distractor" && CONCERN.test(item.label) ? { ...item, ref: CONCERN_REFS } : item);
 
 export interface ClinicVisit {
   pilot: AssessmentPilot;
@@ -27,7 +36,7 @@ export interface ClinicVisit {
   later?: ReviewVisitData;
 }
 
-type Extra = { action?: string; say?: string; result?: string; after?: string; ref?: { title: string; source: string; url: string } };
+type Extra = { action?: string; say?: string; result?: string; after?: string; ref?: { title: string; source: string; url: string } | { title: string; source: string; url: string }[] };
 const q = (id: string, kind: CoachKind, label: string, response: string, x: Extra = {}): CoachItem => ({ id, kind, label, response, ...(x.ref ? { ref: x.ref } : {}), ...(x.action ? { actionId: x.action } : {}), ...(x.say ? { say: x.say } : {}), ...(x.result ? { result: x.result } : {}), ...(x.after ? { after: x.after } : {}) });
 const opt = (id: string, text: string, quality: "best" | "acceptable" | "unsafe", feedback: string, source: string, consequence: string) => ({ id, text, quality, feedback, source, consequence });
 const plan = (id: string, text: string, quality: CloseOption["quality"], why: string, monitoring = false): CloseOption => ({ id, text, quality, why, ...(monitoring ? { monitoring: true } : {}) });
@@ -2048,7 +2057,9 @@ const takeAwayFor: Record<string, (v: ClinicVisit) => TakeAway> = {
 export const clinicVisits: Record<string, ClinicVisit> = Object.fromEntries(Object.entries(visitsBase).map(([id, v]) => {
   const r = reasons[id];
   if (!r) return [id, v];
-  const opening = q(`${r[0]}:reason`, "useful", REASON_LABEL, REASON_WHY, { say: r[1] });
-  return [id, { ...v, stages: v.stages.map((st, n) => (n === 0 ? { ...st, bank: [opening, ...st.bank] } : st)), rubric: { ...v.rubric, reason: opening.id }, takeAway: v.takeAway ?? takeAwayFor[id]?.(v), review: reviewFor[id], later: laterFor[id] }];
+  const opening = q(`${r[0]}:reason`, "useful", REASON_LABEL, REASON_WHY, { say: r[1], ref: REASON_REFS });
+  const review = reviewFor[id], later = laterFor[id];
+  const tag = (x?: ReviewVisitData) => (x ? { ...x, stage: { ...x.stage, bank: x.stage.bank.map(withConcernRefs) } } : undefined);
+  return [id, { ...v, stages: v.stages.map((st, n) => ({ ...st, bank: (n === 0 ? [opening, ...st.bank] : st.bank).map(withConcernRefs) })), rubric: { ...v.rubric, reason: opening.id }, takeAway: v.takeAway ?? takeAwayFor[id]?.(v), review: tag(review), later: tag(later) }];
 }));
 
