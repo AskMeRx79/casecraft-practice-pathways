@@ -5,6 +5,8 @@
 import type { Decision } from "./data";
 import type { LabReport, TakeAway, AssessmentPilot, CloseOption, CoachItem, CoachKind, CoachStage, ConsultationCue, PatientRecord, VisitObservations } from "./assessment-pilot";
 import { cite, guidelineLink, recLink } from "./guidelines";
+import { decisionSources, itemSources } from "./item-sources";
+import { citeLine, refs } from "./sources";
 /** The opening question in every clinic visit: why the patient has come and what they hope for. */
 export const REASON_LABEL = "What were you hoping we could do today?";
 export const REASON_WHY = "Useful. Opening with the reason for the visit tells you what the patient expects, before you start on your own agenda.";
@@ -16,6 +18,11 @@ export const REASON_REFS = [recLink("ng197", "1.2.7"), recLink("cg138", "1.1.4")
 export const CONCERN_REFS = [recLink("cg138", "1.2.4"), BELIEFS];
 /** Follow-up questions that explore the patient's worries, expectations or understanding, not a clinical finding. */
 const CONCERN = /worr|bother|wind(s)? you up|matters most|like to happen|like to understand|like to know|been told|feel about|like to do, now/i;
+/** The audited sources for one answer, where the audit set them (see item-sources.ts). */
+export const withSources = (caseId: string, scope: string) => (item: CoachItem): CoachItem => {
+  const cites = itemSources[`${caseId}|${scope}|${item.id}`];
+  return cites ? { ...item, ref: refs(cites) } : item;
+};
 const withConcernRefs = (item: CoachItem): CoachItem => (!item.ref && item.kind !== "distractor" && CONCERN.test(item.label) ? { ...item, ref: CONCERN_REFS } : item);
 
 export interface ClinicVisit {
@@ -349,7 +356,7 @@ const P = "first-prescription-assessment";
 const firstPrescription: ClinicVisit = {
   pilot: pilotOf(
     decision(P, ["symptoms", "home", "bloods"], [
-      opt("a", "Stage 2 hypertension: offer treatment now", "best", "A daytime ambulatory average of 150/95 or more is stage 2, and drug treatment is offered whatever the cardiovascular risk. She has no red-flag symptoms and normal baseline tests, so this is a planned shared decision.", DX, "You offer treatment alongside lifestyle advice."),
+      opt("a", "Stage 2 hypertension: offer treatment now", "best", "A clinic reading of 160/100 or more with a daytime ambulatory average of 150/95 or more is stage 2, and drug treatment is offered whatever the cardiovascular risk. She has no red-flag symptoms and normal baseline tests, so this is a planned shared decision.", DX, "You offer treatment alongside lifestyle advice."),
       opt("b", "Stage 1 hypertension: lifestyle advice only", "unsafe", "Her ambulatory average of 156/96 is above the stage 2 threshold of 150/95. Lifestyle advice alone leaves stage 2 hypertension untreated.", DX, "Stage 2 hypertension is left untreated."),
       opt("c", "Stage 2, but repeat the monitoring first", "acceptable", "The ambulatory result is already valid and clearly in the stage 2 range. Repeating it only delays a decision she is ready to make.", DX, "Treatment is delayed for no gain."),
       opt("d", "Severe hypertension: same-day referral", "acceptable", "Same-day referral is for 180/120 or more with red-flag symptoms or signs. She has neither, so this is managed in primary care.", "NICE NG136 · referral for same-day specialist review", "An unnecessary urgent referral."),
@@ -380,7 +387,7 @@ const firstPrescription: ClinicVisit = {
     ]),
     stage("readings", P, "Check her readings", "Clinic BP was 164/100. What do you look at?", [
       q("p:repeat", "distractor", "Repeat the clinic reading until it falls", "Repeating until you like the number is not a valid measurement.", { result: "Third reading: 160/98 mmHg." }),
-      q("p:abpm", "key", "Review her ambulatory monitoring result", "This is the key check. A daytime average of 150/95 or more is stage 2.", { action: "home", result: "Daytime ambulatory average 156/96 mmHg." }),
+      q("p:abpm", "key", "Review her ambulatory monitoring result", "This is the key check. With a clinic reading of 160/100 or more, a daytime average of 150/95 or more is stage 2.", { action: "home", result: "Daytime ambulatory average 156/96 mmHg." }),
       q("p:legs", "distractor", "Measure blood pressure in her legs", "Not indicated here.", { result: "No leg cuff is available in the room today." }),
       q("p:exam", "useful", "Examine her: pulse, standing blood pressure and fundi", "Useful. No postural drop and normal fundi.", { action: "examination", result: "Pulse regular. Standing 158/98 mmHg at one minute. Fundi normal." }),
     ]),
@@ -422,7 +429,7 @@ const youngAdult: ClinicVisit = {
     decision(Y, ["history", "home", "bloods"], [
       opt("a", "Hypertension under 40: possible secondary cause", "best", "Hypertension is confirmed on ambulatory monitoring at 32, and his potassium is low before any treatment with nothing he takes to explain it. That combination needs specialist assessment for a secondary cause.", "NICE NG136 · specialist investigations", "You look for a cause before settling on lifelong treatment."),
       opt("b", "Essential hypertension: treat in primary care", "unsafe", "At 32 with an unexplained low potassium, assuming essential hypertension risks missing a treatable cause such as primary aldosteronism.", "NICE NG136 · specialist investigations", "A treatable cause is missed."),
-      opt("c", "Stage 1 hypertension: repeat the bloods first", "acceptable", "Repeating the potassium is sensible, but his age alone already warrants specialist assessment. Do both; do not wait for one before the other.", "NICE NG136 · specialist investigations", "The referral is delayed."),
+      opt("c", "Stage 1 hypertension: repeat the bloods first", "acceptable", "Repeating the potassium is sensible, but at under 40 NICE advises considering specialist assessment, and the low potassium makes it clear. Do both; do not wait for one before the other.", "NICE NG136 · specialist investigations", "The referral is delayed."),
       opt("d", "Anxiety-related readings: reassure", "unsafe", "Ambulatory monitoring has confirmed sustained hypertension, so this is not an effect of anxiety in the surgery.", DX, "Confirmed hypertension is dismissed."),
     ]),
     [
@@ -451,7 +458,7 @@ const youngAdult: ClinicVisit = {
     ]),
     stage("readings", Y, "Check his readings", "Clinic BP was 158/98. What do you look at?", [
       q("y:repeat", "distractor", "Repeat the clinic reading until it falls", "Repeating until you like the number is not a valid measurement.", { result: "Third reading: 154/96 mmHg." }),
-      q("y:abpm", "key", "Review his ambulatory monitoring result", "This is the key check. A daytime average of 135/85 or more confirms hypertension.", { action: "home", result: "Daytime ambulatory average 148/94 mmHg." }),
+      q("y:abpm", "key", "Review his ambulatory monitoring result", "This is the key check. With a clinic reading of 140/90 or more, a daytime average of 135/85 or more confirms hypertension.", { action: "home", result: "Daytime ambulatory average 148/94 mmHg." }),
       q("y:exercise", "distractor", "Measure his blood pressure after exercise", "Not how hypertension is assessed.", { result: "Not measured: exercise readings are not used for diagnosis." }),
       q("y:exam", "useful", "Examine him: pulse, radio-femoral delay, renal bruits and standing blood pressure", "Useful. No signs of coarctation or renal artery stenosis.", { action: "examination", result: "Pulse 72, regular. No radio-femoral delay or renal bruit. BMI 24. Standing blood pressure unchanged." }),
     ]),
@@ -586,7 +593,7 @@ const aceRenal: ClinicVisit = {
     ]),
     stage("medicines", R, "Check his medicines", "He started ramipril two weeks ago. What do you check?", [
       q("r:brand", "distractor", "Ask which brand of ramipril he was given", "Brand is not the question.", { say: "I couldn’t tell you. It’s a little capsule." }),
-      q("r:otc", "key", "What do you take for your knee? Anything you buy yourself?", "This is the key question. Regular ibuprofen with an ACE inhibitor during dehydration causes acute kidney injury.", { action: "meds", say: "Ibuprofen from the chemist, three times a day. It’s the only thing that touches it." }),
+      q("r:otc", "key", "What do you take for your knee? Anything you buy yourself?", "This is the key question. Regular ibuprofen with an ACE inhibitor during dehydration raises the risk of acute kidney injury.", { action: "meds", say: "Ibuprofen from the chemist, three times a day. It’s the only thing that touches it." }),
       q("r:allergy", "useful", "Any allergies or reactions to medicines?", "Useful to record before changing his medicines.", { action: "allergy", say: "No allergies." }),
       q("r:pharmacy", "distractor", "Ask which pharmacy he uses", "Administrative.", { say: "The one by the bus stop." }),
       q("r:pathway", "useful", "Check the local acute kidney injury guidance", "Useful. It tells you how soon to repeat the bloods.", { action: "formulary", result: "Illustrative local guidance: withhold ACE inhibitors and NSAIDs during dehydrating illness and repeat U&Es within days. Check your own ICB guidance." }),
@@ -812,7 +819,7 @@ const frailty: ClinicVisit = {
     ]),
     stage("readings", T, "Check his readings", "Seated BP is 132/74. What do you measure?", [
       q("t:seated", "distractor", "Repeat the seated reading", "It tells you nothing new. The question is what happens when he stands.", { result: "Seated 130/74 mmHg." }),
-      q("t:standing", "key", "Measure his blood pressure standing, at one minute", "This is the key check. A fall of 30 mmHg with dizziness is postural hypotension.", { action: "examination", result: "Seated 132/74. Standing 102/62 at one minute, with dizziness. Pulse 64, regular." }),
+      q("t:standing", "key", "Measure his blood pressure standing, at one minute", "This is the key check. A systolic fall of 20 mmHg or more (here 30) is postural hypotension.", { action: "examination", result: "Seated 132/74. Standing 102/62 at one minute, with dizziness. Pulse 64, regular." }),
       q("t:legs", "distractor", "Measure blood pressure in his legs", "Not indicated here.", { result: "No leg cuff is available in the room today." }),
       q("t:previous", "useful", "Look at his readings over the past year", "Useful. He has been well below target for a year, so there is room to reduce.", { action: "home", result: "No home readings. Clinic BP has been below 140/80 for the past year." }),
     ]),
@@ -1038,7 +1045,7 @@ const albuminuricCkd: ClinicVisit = {
     ]),
     stage("results", B, "Check results and history", "Before you close, what else do you need to see?", [
       q("b:cxr", "distractor", "Request a chest X-ray", "Nothing calls for it.", { result: "Chest X-ray requested. There is no result today." }),
-      q("b:bloods", "key", "Check his urine ACR, kidney function and potassium", "This is the key check. An ACR of 70 or more changes both the medicine and the target.", { action: "bloods", result: "Urine ACR 85 mg/mmol, confirmed on a second sample. eGFR 48, creatinine 126 µmol/L. Potassium 4.4, sodium 138 mmol/L." }),
+      q("b:bloods", "key", "Check his urine ACR, kidney function and potassium", "This is the key check. With diabetes, an ACR of 3 or more already calls for an ACE inhibitor or ARB; 70 or more also lowers the target to below 130/80.", { action: "bloods", result: "Urine ACR 85 mg/mmol, confirmed on a second sample. eGFR 48, creatinine 126 µmol/L. Potassium 4.4, sodium 138 mmol/L." }),
       q("b:biopsy", "distractor", "Request a kidney biopsy", "That is a specialist decision, and nothing here calls for it.", { result: "Not requested." }),
       q("b:history", "useful", "Review his other conditions", "Useful. Diabetes with CKD is why the albuminuria matters so much.", { action: "history", result: "Type 2 diabetes for 8 years, on metformin. CKD stage 3a. No visible blood in the urine." }),
     ]),
@@ -1267,7 +1274,7 @@ const dysphagia: ClinicVisit = {
     ]),
     stage("readings", H, "Check her readings", "Seated BP is 128/72. What do you measure?", [
       q("h:seated", "distractor", "Repeat the seated reading", "It tells you nothing new. The question is what happens when she stands.", { result: "Seated 126/72 mmHg." }),
-      q("h:standing", "key", "Measure her blood pressure standing, at one minute", "This is the key check. A fall of 30 mmHg with dizziness means she is over-treated.", { action: "examination", result: "Seated 128/72. Standing 98/60 at one minute, with dizziness." }),
+      q("h:standing", "key", "Measure her blood pressure standing, at one minute", "This is the key check. A systolic fall of 20 mmHg or more (here 30) is postural hypotension; her blood pressure medicines are a likely cause.", { action: "examination", result: "Seated 128/72. Standing 98/60 at one minute, with dizziness." }),
       q("h:legs", "distractor", "Measure blood pressure in her legs", "Not indicated here.", { result: "No leg cuff is available in the room today." }),
       q("h:chart", "useful", "Look at the care home blood pressure chart", "Useful. She has been low-normal for a month, so there is room to reduce.", { action: "home", result: "Seated systolic 118 to 130 mmHg over the past month." }),
     ]),
@@ -1352,7 +1359,7 @@ const contextBlack48: ClinicVisit = {
     ]),
     stage("readings", X, "Check her readings", "Clinic BP was 164/100. What do you look at?", [
       q("c:repeat", "distractor", "Repeat the clinic reading until it falls", "Repeating until you like the number is not a valid measurement.", { result: "Third reading: 160/98 mmHg." }),
-      q("c:abpm", "key", "Review her ambulatory monitoring result", "This is the key check. A daytime average of 150/95 or more is stage 2.", { action: "home", result: "Daytime ambulatory average 156/96 mmHg." }),
+      q("c:abpm", "key", "Review her ambulatory monitoring result", "This is the key check. With a clinic reading of 160/100 or more, a daytime average of 150/95 or more is stage 2.", { action: "home", result: "Daytime ambulatory average 156/96 mmHg." }),
       q("c:legs", "distractor", "Measure blood pressure in her legs", "Not indicated here.", { result: "No leg cuff is available in the room today." }),
       q("c:exam", "useful", "Examine her: pulse, standing blood pressure and fundi", "Useful. No postural drop and normal fundi.", { action: "examination", result: "Pulse regular. Standing 160/98 mmHg at one minute. Fundi normal." }),
     ]),
@@ -1422,7 +1429,7 @@ const contextSouthAsian48: ClinicVisit = {
     ]),
     stage("readings", N, "Check his readings", "Clinic BP was 164/100. What do you look at?", [
       q("n:repeat", "distractor", "Repeat the clinic reading until it falls", "Repeating until you like the number is not a valid measurement.", { result: "Third reading: 160/98 mmHg." }),
-      q("n:abpm", "key", "Review his ambulatory monitoring result", "This is the key check. A daytime average of 150/95 or more is stage 2.", { action: "home", result: "Daytime ambulatory average 156/96 mmHg." }),
+      q("n:abpm", "key", "Review his ambulatory monitoring result", "This is the key check. With a clinic reading of 160/100 or more, a daytime average of 150/95 or more is stage 2.", { action: "home", result: "Daytime ambulatory average 156/96 mmHg." }),
       q("n:legs", "distractor", "Measure blood pressure in his legs", "Not indicated here.", { result: "No leg cuff is available in the room today." }),
       q("n:exam", "useful", "Examine him: pulse, standing blood pressure and fundi", "Useful. No postural drop and normal fundi.", { action: "examination", result: "Pulse regular. Standing 160/98 mmHg at one minute. Fundi normal." }),
     ]),
@@ -1481,7 +1488,7 @@ const contextBlackDiabetes: ClinicVisit = {
     stage("ask", D2, "Ask the patient", "He has diabetes and now a high blood pressure. What do you ask?", [
       q("d:job", "distractor", "What do you do for work?", "Background. It does not decide the treatment.", { say: "I’m an electrician." }),
       q("d:why", "useful", "What would you like to understand about the choice of tablet?", "Useful. He wants the reasoning explained.", { action: "adherence", say: "Why one tablet over another. I take the metformin every day; I just want it explained.", after: "d:origin" }),
-      origin("d:origin", "My family’s Nigerian; I’d say Black African. Does that change what you give me, with my diabetes?", "This is the key question. With type 2 diabetes his family origin decides between an ARB and an ACE inhibitor. Never infer it from appearance."),
+      origin("d:origin", "My family’s Nigerian; I’d say Black African. Does that change what you give me, with my diabetes?", "This is the key question. With type 2 diabetes, Black African or African-Caribbean family origin makes an ARB the one to consider first. Never infer it from appearance."),
       q("d:sleep", "distractor", "How are you sleeping?", "Not what decides today’s question.", { say: "Fine." }),
       q("d:symptoms", "useful", "Any headaches, chest pain, breathlessness or vision problems?", "Useful. No red-flag symptoms.", { action: "symptoms", say: "No, none of those. I feel well." }),
       q("d:lifestyle", "useful", "Tell me about diet, exercise and smoking", "Useful. He is already making changes.", { action: "lifestyle", say: "I’ve cut down sugary drinks, I play five-a-side every week and I don’t smoke." }),
@@ -1495,7 +1502,7 @@ const contextBlackDiabetes: ClinicVisit = {
     ]),
     stage("readings", D2, "Check his readings", "Clinic BP was 164/100. What do you look at?", [
       q("d:repeat", "distractor", "Repeat the clinic reading until it falls", "Repeating until you like the number is not a valid measurement.", { result: "Third reading: 160/98 mmHg." }),
-      q("d:abpm", "key", "Review his ambulatory monitoring result", "This is the key check. A daytime average of 150/95 or more is stage 2.", { action: "home", result: "Daytime ambulatory average 156/96 mmHg." }),
+      q("d:abpm", "key", "Review his ambulatory monitoring result", "This is the key check. With a clinic reading of 160/100 or more, a daytime average of 150/95 or more is stage 2.", { action: "home", result: "Daytime ambulatory average 156/96 mmHg." }),
       q("d:legs", "distractor", "Measure blood pressure in his legs", "Not indicated here.", { result: "No leg cuff is available in the room today." }),
       q("d:exam", "useful", "Examine him: pulse, standing blood pressure and fundi", "Useful. No postural drop and normal fundi.", { action: "examination", result: "Pulse regular. Standing 160/98 mmHg at one minute. Fundi normal." }),
     ]),
@@ -1565,7 +1572,7 @@ const contextAge58: ClinicVisit = {
     ]),
     stage("readings", W, "Check her readings", "Clinic BP was 164/100. What do you look at?", [
       q("w:repeat", "distractor", "Repeat the clinic reading until it falls", "Repeating until you like the number is not a valid measurement.", { result: "Third reading: 160/98 mmHg." }),
-      q("w:abpm", "key", "Review her ambulatory monitoring result", "This is the key check. A daytime average of 150/95 or more is stage 2.", { action: "home", result: "Daytime ambulatory average 156/96 mmHg." }),
+      q("w:abpm", "key", "Review her ambulatory monitoring result", "This is the key check. With a clinic reading of 160/100 or more, a daytime average of 150/95 or more is stage 2.", { action: "home", result: "Daytime ambulatory average 156/96 mmHg." }),
       q("w:legs", "distractor", "Measure blood pressure in her legs", "Not indicated here.", { result: "No leg cuff is available in the room today." }),
       q("w:exam", "useful", "Examine her: pulse, standing blood pressure and fundi", "Useful. No postural drop and normal fundi.", { action: "examination", result: "Pulse regular. Standing 160/98 mmHg at one minute. Fundi normal." }),
     ]),
@@ -1621,7 +1628,7 @@ const contextAlbuminuria: ClinicVisit = {
     stage("ask", L, "Ask the patient", "She asks whether the protein and her blood pressure are linked. What do you ask?", [
       q("l:job", "distractor", "What do you do for work?", "Background. It does not decide the treatment.", { say: "I’m a care assistant." }),
       q("l:linked", "useful", "What have you been told about the protein in your urine?", "Useful. She needs the link explained, and what it means for her kidneys.", { action: "adherence", say: "Only that it’s there. I take my metformin every day. Is it my kidneys?", after: "l:origin" }),
-      origin("l:origin", "Jamaican; I’d say African-Caribbean. Are the protein and my blood pressure linked?", "This is the key question. Her family origin decides between an ARB and an ACE inhibitor. Never infer it from appearance."),
+      origin("l:origin", "Jamaican; I’d say African-Caribbean. Are the protein and my blood pressure linked?", "This is the key question. Black African or African-Caribbean family origin makes an ARB the one to consider first. Never infer it from appearance."),
       q("l:sleep", "distractor", "How are you sleeping?", "Not what decides today’s question.", { say: "Fine." }),
       q("l:symptoms", "useful", "Any swelling, breathlessness or trouble passing urine?", "Useful. No symptoms.", { action: "symptoms", say: "No swelling, no breathlessness, no trouble passing water. I feel well." }),
       q("l:lifestyle", "useful", "Tell me about diet, exercise and smoking", "Useful. Salt from processed food is something she can change.", { action: "lifestyle", say: "A lot of processed food and not much exercise. I don’t smoke." }),
@@ -1635,13 +1642,13 @@ const contextAlbuminuria: ClinicVisit = {
     ]),
     stage("readings", L, "Check her readings", "Clinic BP was 164/100. What do you look at?", [
       q("l:repeat", "distractor", "Repeat the clinic reading until it falls", "Repeating until you like the number is not a valid measurement.", { result: "Third reading: 160/98 mmHg." }),
-      q("l:abpm", "key", "Review her ambulatory monitoring result", "This is the key check. A daytime average of 150/95 or more is stage 2.", { action: "home", result: "Daytime ambulatory average 156/96 mmHg." }),
+      q("l:abpm", "key", "Review her ambulatory monitoring result", "This is the key check. With a clinic reading of 160/100 or more, a daytime average of 150/95 or more is stage 2.", { action: "home", result: "Daytime ambulatory average 156/96 mmHg." }),
       q("l:legs", "distractor", "Measure blood pressure in her legs", "Not indicated here.", { result: "No leg cuff is available in the room today." }),
       q("l:exam", "useful", "Check her pulse, ankles and standing blood pressure", "Useful. No oedema and no postural drop.", { action: "examination", result: "Pulse regular. Standing 160/98 mmHg; no postural drop. No oedema." }),
     ]),
     stage("results", L, "Check results and history", "Before you close, what else do you need to see?", [
       q("l:cxr", "distractor", "Request a chest X-ray", "Nothing calls for it.", { result: "Chest X-ray requested. There is no result today." }),
-      q("l:bloods", "key", "Check her urine ACR, kidney function and potassium", "This is the key check. An ACR of 70 or more changes both the medicine and the target.", { action: "bloods", result: "Urine ACR 85 mg/mmol, confirmed on a second sample. eGFR 48, creatinine 126 µmol/L. Potassium 4.4, sodium 138 mmol/L." }),
+      q("l:bloods", "key", "Check her urine ACR, kidney function and potassium", "This is the key check. With diabetes, an ACR of 3 or more already calls for an ACE inhibitor or ARB; 70 or more also lowers the target to below 130/80.", { action: "bloods", result: "Urine ACR 85 mg/mmol, confirmed on a second sample. eGFR 48, creatinine 126 µmol/L. Potassium 4.4, sodium 138 mmol/L." }),
       q("l:biopsy", "distractor", "Request a kidney biopsy", "That is a specialist decision, and nothing here calls for it.", { result: "Not requested." }),
       q("l:history", "useful", "Review her other conditions", "Useful. Ten years of diabetes is why the albuminuria matters so much.", { action: "history", result: "Type 2 diabetes for 10 years, on metformin. No cardiovascular disease or heart failure." }),
     ]),
@@ -1715,7 +1722,7 @@ const diabetesLiver: ClinicVisit = {
     ]),
     stage("readings", Z, "Check her readings", "Clinic BP was 164/100. What do you look at?", [
       q("z:repeat", "distractor", "Repeat the clinic reading until it falls", "Repeating until you like the number is not a valid measurement.", { result: "Third reading: 160/98 mmHg." }),
-      q("z:abpm", "key", "Review her ambulatory monitoring result", "This is the key check. A daytime average of 150/95 or more is stage 2.", { action: "home", result: "Daytime ambulatory average 156/96 mmHg." }),
+      q("z:abpm", "key", "Review her ambulatory monitoring result", "This is the key check. With a clinic reading of 160/100 or more, a daytime average of 150/95 or more is stage 2.", { action: "home", result: "Daytime ambulatory average 156/96 mmHg." }),
       q("z:legs", "distractor", "Measure blood pressure in her legs", "Not indicated here.", { result: "No leg cuff is available in the room today." }),
       q("z:exam", "useful", "Measure her weight, height and standing blood pressure", "Useful. A BMI of 33 matters for diabetes, blood pressure and, later, her liver.", { action: "examination", result: "Weight 92 kg, height 1.67 m (BMI 33). Standing 158/98 mmHg; no postural drop." }),
     ]),
@@ -1760,7 +1767,7 @@ const diabetesLiver: ClinicVisit = {
     title: "Two diagnoses at once: what to do",
     points: [
       "HbA1c 48 or more without symptoms: repeat it to confirm before diagnosing type 2 diabetes.",
-      "Daytime ambulatory average 150/95 or more is stage 2: offer a medicine as well as lifestyle advice.",
+      "Clinic 160/100 or more with a daytime ambulatory average of 150/95 or more is stage 2: offer a medicine as well as lifestyle advice.",
       "Type 2 diabetes changes step 1: an ACE inhibitor or ARB, at any age or family origin.",
       "Black African or African-Caribbean family origin with diabetes: an ARB is preferred.",
     ],
@@ -1858,7 +1865,7 @@ const reviewFor: Record<string, ReviewVisitData> = {
     },
     stage: stage("review", "context-diabetes-liver-review", "Go through her results", "She is back after the diabetes nurse appointment. What do you do?", [
       q("z2:holiday", "distractor", "Ask about her holiday plans", "Friendly, but it does not move the decision on.", { say: "Nothing booked yet." }),
-      q("z2:kidneys", "useful", "What would you like to know about a blood pressure tablet?", "Useful. Her question is the reason for the choice: an ARB protects the kidneys in diabetes, and you will check them after starting.", { say: "Will it harm my kidneys? The nurse said diabetes can damage them.", after: "z2:hba1c" }),
+      q("z2:kidneys", "useful", "What would you like to know about a blood pressure tablet?", "Useful. Her question is the reason for the choice: an ARB is the first choice in diabetes, and you will check her kidneys before and after starting.", { say: "Will it harm my kidneys? The nurse said diabetes can damage them.", after: "z2:hba1c" }),
       q("z2:hba1c", "key", "Review the repeat HbA1c", "This is the key check. Two results of 48 or more confirm type 2 diabetes, which makes an ACE inhibitor or ARB her first blood pressure tablet.", { result: "HbA1c 56 mmol/mol, two weeks after the first result of 52." }),
       q("z2:letter", "useful", "Read the diabetes nurse’s letter", "Useful. It tells you what has been started, so nothing is duplicated, and what still needs deciding.", { result: "Modified-release metformin started, increasing weekly; an SGLT-2 inhibitor to follow once the dose is reached. Atorvastatin 20 mg started. QRISK3 14%. Education and eye screening booked." }),
       q("z2:metformin", "useful", "How are you getting on with the metformin?", "Useful. Stomach upset is common early on and usually settles; it affects whether she keeps taking it.", { say: "My stomach was a bit upset the first week. It’s settled now." }),
@@ -1939,7 +1946,7 @@ const reviewFor: Record<string, ReviewVisitData> = {
     stage: stage("review", "severe-bp-review", "Go through her week", "She is back after a week of home readings. What do you do?", [
       q("v2:work", "distractor", "Ask how work has been this week", "Friendly, but it does not move the decision on.", { say: "Still busy." }),
       q("v2:tablet", "useful", "How do you feel about starting a tablet?", "Useful. She is willing, and wants to know what to expect.", { say: "If it stops me going the way my neighbour did, yes. Tell me what to expect.", after: "v2:home" }),
-      q("v2:home", "key", "Review her home blood pressure diary", "This is the key check. NICE: a home average of 150/95 or more is stage 2 hypertension, and a medicine is offered at any age.", { result: "Seven days, morning and evening; day one discarded. Average 166/104 mmHg." }),
+      q("v2:home", "key", "Review her home blood pressure diary", "This is the key check. NICE: with clinic readings of 160/100 or more, a home average of 150/95 or more is stage 2 hypertension, and a medicine is offered at any age.", { result: "Seven days, morning and evening; day one discarded. Average 166/104 mmHg." }),
       q("v2:clinic", "useful", "Repeat her clinic blood pressure", "Useful. Lower than last week and below 180/120, with no symptoms.", { result: "172/108 mmHg, then 170/106 after five minutes." }),
       q("v2:results", "useful", "Review her blood, urine and ECG results", "Useful. No target-organ damage. The raised gamma GT and cholesterol are worth a conversation about alcohol and risk.", { result: "Renal profile and full blood count within range. Gamma GT 58. Cholesterol 5.9. Urine ACR 2.0. ECG: no left ventricular hypertrophy." }),
       q("v2:origin", "useful", "How would you describe your family origin?", "Useful to record in her words. At 55 or over without type 2 diabetes, step 1 is a calcium channel blocker whatever the family origin.", { say: "I’m from Cork originally. I’d say White Irish." }),
@@ -1948,7 +1955,7 @@ const reviewFor: Record<string, ReviewVisitData> = {
     decision: { prompt: "What do you offer?", options: [
       { id: "a", text: "Still an emergency: send her to hospital today", quality: "acceptable", feedback: "Her readings are now below 180/120, and she has no red-flag symptoms or organ damage. She needs treatment started, not admission.", source: SAME_DAY },
       { id: "b", text: "White-coat effect: no treatment needed", quality: "unsafe", feedback: "Her home average is 166/104. Readings that high away from the clinic are not a white-coat effect.", source: DX },
-      { id: "c", text: "Stage 2 confirmed: offer a calcium channel blocker and lifestyle advice", quality: "best", feedback: "A home average of 150/95 or more is stage 2, so a medicine is offered. At 59 without type 2 diabetes, step 1 is a calcium channel blocker.", source: START },
+      { id: "c", text: "Stage 2 confirmed: offer a calcium channel blocker and lifestyle advice", quality: "best", feedback: "Clinic readings of 160/100 or more with a home average of 150/95 or more are stage 2, so a medicine is offered. At 59 without type 2 diabetes, step 1 is a calcium channel blocker.", source: START },
       { id: "d", text: "Ask for another month of home readings first", quality: "unsafe", feedback: "The diagnosis is confirmed. Another month untreated at this level adds risk for no gain.", source: START },
     ] },
     explain: "Your home readings confirm high blood pressure: the average is 166 over 104, and we want it below 135 over 85 at home. Your kidneys, heart tracing and urine are all fine, so nothing has been damaged. I’d like to start a tablet called a calcium channel blocker, which is the first choice at your age. It can cause ankle swelling, flushing or headaches; tell us if it does. Cutting down on alcohol will help too. I’ll see you in four weeks.",
@@ -1991,14 +1998,14 @@ const laterFor: Record<string, ReviewVisitData> = {
     ]),
     decision: { prompt: "What is your plan?", options: [
       { id: "a", text: "Stop metformin and atorvastatin: they caused it", quality: "unsafe", feedback: "Her ALT was already raised before treatment. NICE: keep statins in MASLD unless liver enzymes double within three months of starting; hers went from 46 to 84, less than double. Stopping loses her diabetes and heart protection.", source: cite("ng49", "1.7.2") },
-      { id: "b", text: "Indeterminate FIB-4: liver screen, stop turmeric, request an ELF test", quality: "best", feedback: "A FIB-4 of 1.60 sits between 1.3 and 3.25, so advanced fibrosis is neither ruled in nor out. NICE: an ELF test decides who needs a liver specialist. Rule out other causes and stop the supplement meanwhile.", source: LIVER },
+      { id: "b", text: "Indeterminate FIB-4: liver screen, stop turmeric, request an ELF test", quality: "best", feedback: "A FIB-4 of 1.60 sits between 1.3 and 3.25, so advanced fibrosis is neither ruled in nor out. An ELF test (NICE NG49) then decides who needs a liver specialist. Rule out other causes and stop the supplement meanwhile.", source: LIVER },
       { id: "c", text: "FIB-4 is low: reassure and repeat in three years", quality: "unsafe", feedback: "1.60 is above the low-risk cut-off of 1.3. Treating it as low risk could miss advanced fibrosis.", source: LIVER },
       { id: "d", text: "Refer to the liver clinic straight away", quality: "acceptable", feedback: "Not wrong, but an ELF test first spares most people with an indeterminate FIB-4 an unnecessary referral.", source: LIVER },
     ] },
     explain: "Your liver test is mildly raised. With diabetes and extra weight, the most common reason is fat building up in the liver. None of your prescribed tablets need stopping, but please stop the turmeric, as some supplements can affect the liver. A score from your blood tests is in the middle range, so one more blood test, called ELF, will tell us whether the liver is scarred. Losing some weight and keeping your sugar down both help the liver.",
     needsPrescription: false,
     resources: [
-      { title: "FIB-4 calculator", source: "Built into Flexylen", when: "A raised ALT or suspected fatty liver: score the risk of scarring from age, AST, ALT and platelets. Below 1.3 low; 1.3 to 3.25 indeterminate; above 3.25 high." },
+      { title: "FIB-4 calculator", source: "Built into Flexylen", when: "A raised ALT or suspected fatty liver: score the risk of scarring from age, AST, ALT and platelets. Below 1.3 low; 1.3 to 3.25 indeterminate; above 3.25 high. Thresholds from the BSG 2018 guideline and local pathways, not NICE." },
       { title: NG49.title, source: NG49.source, url: NG49.url, when: "Suspected MASLD: test for advanced fibrosis with ELF (10.51 or above means refer); keep statins unless liver enzymes double within three months of starting. Renamed and updated July 2026." },
       { title: BSG_LFT.title, source: BSG_LFT.source, url: BSG_LFT.url, when: "Any abnormal liver blood test: the standard liver screen, and when to refer." },
       { title: "Atorvastatin", source: "BNF", url: "https://bnf.nice.org.uk/drugs/atorvastatin/", when: "Before changing a statin: dose, liver monitoring and interactions." },
@@ -2034,17 +2041,17 @@ const reasons: Record<string, [string, string]> = {
 /** What the learner should leave knowing, for each visit: [index of the source in learnMore, title, points, local-practice questions]. */
 const takeAwayFor: Record<string, (v: ClinicVisit) => TakeAway> = {
   "intermediate": (v) => ({ title: "High in clinic, fine at home: what to do", points: ["Clinic reading above target: check home or ambulatory readings before changing treatment.", "Home readings: twice a day for at least four days, ideally seven. Discard day one and average the rest.", "The home target is 5 mmHg lower: below 135/85 under 80, below 145/85 at 80 or over.", "Check the monitor is validated and the cuff fits before trusting the numbers."], source: v.learnMore[0]!, practice: [{ id: "a", ask: "Does your practice keep a list of validated home monitors to recommend?" }, { id: "b", ask: "How do patients send in home readings, and who reviews them?" }, { id: "c", ask: "Who do you ask when clinic and home readings disagree by a lot?" }] }),
-  "advanced": (v) => ({ title: "Dizzy on standing: what to do", points: ["Measure blood pressure lying or seated, then again after standing for at least one minute.", "A fall in systolic pressure of 20 mmHg or more, with symptoms, is postural hypotension.", "Review the medicines, and use the standing reading to guide treatment from then on.", "At 80 or over the clinic target is below 150/90; use clinical judgement in frailty."], source: v.learnMore[0]!, practice: [{ id: "a", ask: "Is standing blood pressure part of your practice's review template for older patients?" }, { id: "b", ask: "How does your practice refer to the falls service?" }, { id: "c", ask: "Who do you ask about which medicine to reduce first?" }] }),
+  "advanced": (v) => ({ title: "Dizzy on standing: what to do", points: ["Measure blood pressure lying or seated, then again after standing for at least one minute.", "A fall in systolic pressure of 20 mmHg or more, or diastolic of 10 or more, is postural hypotension, with or without symptoms.", "Review the medicines, and use the standing reading to guide treatment from then on.", "At 80 or over the clinic target is below 150/90; use clinical judgement in frailty."], source: v.learnMore[0]!, practice: [{ id: "a", ask: "Is standing blood pressure part of your practice's review template for older patients?" }, { id: "b", ask: "How does your practice refer to the falls service?" }, { id: "c", ask: "Who do you ask about which medicine to reduce first?" }] }),
   "first-prescription": (v) => ({ title: "Starting the first medicine: what to do", points: ["Stage 2 on home or ambulatory readings: offer a medicine as well as lifestyle advice, at any age.", "Step 1 under 55, or with type 2 diabetes at any age: an ACE inhibitor or ARB.", "Step 1 at 55 or over, or with Black African or African-Caribbean family origin and no diabetes: a calcium channel blocker.", "Agree the choice with the patient, then review blood pressure and side effects after starting."], source: v.learnMore[0]!, practice: [{ id: "a", ask: "Which first-line medicines does your local formulary list?" }, { id: "b", ask: "Who books the review after a new prescription, and when?" }, { id: "c", ask: "Who do you ask if the patient declines treatment?" }] }),
   "young-adult": (v) => ({ title: "High blood pressure under 40: what to do", points: ["Under 40 with hypertension: consider specialist assessment for a secondary cause and for long-term risk.", "Ten-year risk scores can underestimate lifetime risk in younger adults.", "A low potassium before any treatment raises the question of an aldosterone problem.", "Look for clues: sudden onset, kidney disease, and medicines or drugs that raise blood pressure."], source: v.learnMore[0]!, practice: [{ id: "a", ask: "Where does your practice refer suspected secondary hypertension?" }, { id: "b", ask: "Which tests does the local clinic want done before referral?" }, { id: "c", ask: "Who do you ask about starting treatment while he waits?" }] }),
   "step-two": (v) => ({ title: "Above target on one medicine: what to do", points: ["Check adherence and home readings before adding anything.", "Make sure the current medicine is at the best dose he tolerates.", "Step 2 after an ACE inhibitor or ARB: add a calcium channel blocker or a thiazide-like diuretic.", "Targets under 80: clinic below 140/90, home average below 135/85."], source: v.learnMore[0]!, practice: [{ id: "a", ask: "Can you change doses under your own prescribing scope, or does the GP sign off?" }, { id: "b", ask: "How soon after a change does your practice recheck bloods and blood pressure?" }, { id: "c", ask: "Who do you ask when a patient is reluctant to add a second medicine?" }] }),
-  "ace-renal": (v) => ({ title: "Kidney result worse on an ACE inhibitor: what to do", points: ["Compare with baseline: a creatinine rise of 30% or more, or an eGFR fall of 25% or more, needs action.", "Look for causes: dehydration, vomiting and anti-inflammatory painkillers.", "During illness with fluid loss, pause the ACE inhibitor and the painkiller until he is eating and drinking normally.", "Potassium of 6.0 or more: stop the ACE inhibitor and get same-day advice."], source: v.learnMore[1]!, practice: [{ id: "a", ask: "What is your practice's sick-day guidance, and is there a leaflet to give?" }, { id: "b", ask: "How do urgent blood results reach a prescriber the same day?" }, { id: "c", ask: "Who do you ask about same-day assessment for acute kidney injury?" }] }),
+  "ace-renal": (v) => ({ title: "Kidney result worse on an ACE inhibitor: what to do", points: ["Compare with baseline: a creatinine rise of 30% or more, or an eGFR fall of 25% or more, needs action.", "Look for causes: dehydration, vomiting and anti-inflammatory painkillers.", "With fluid loss, pause the ACE inhibitor until he eats and drinks normally. Avoid anti-inflammatory painkillers with it; offer another painkiller.", "Potassium of 6.0 or more: stop the ACE inhibitor and get same-day advice."], source: v.learnMore[1]!, practice: [{ id: "a", ask: "What is your practice's sick-day guidance, and is there a leaflet to give?" }, { id: "b", ask: "How do urgent blood results reach a prescriber the same day?" }, { id: "c", ask: "Who do you ask about same-day assessment for acute kidney injury?" }] }),
   "severe-bp": (v) => ({ title: "180/120 or more: what to do", points: ["Look for red flags: confusion, chest pain, signs of heart failure, acute kidney injury, retinal haemorrhage or papilloedema.", "Red flags, or suspected phaeochromocytoma: refer for specialist assessment the same day.", "No red flags: check for target-organ damage as soon as possible.", "Damage found: consider starting treatment now. None found: repeat the clinic reading within seven days."], source: v.learnMore[0]!, practice: [{ id: "a", ask: "Can your practice do a same-day ECG, urine test and bloods?" }, { id: "b", ask: "Who examines the fundi in your practice?" }, { id: "c", ask: "Who do you ask, and which number do you ring, for same-day specialist advice?" }] }),
   "pregnancy-planning": (v) => ({ title: "Planning a pregnancy on blood pressure medicine: what to do", points: ["ACE inhibitors and ARBs raise the risk of birth defects: discuss alternatives before she conceives.", "Thiazide and thiazide-like diuretics may also carry a risk; discuss alternatives.", "Choose the alternative with her other conditions in mind: asthma makes a beta blocker unsuitable.", "If she becomes pregnant on an ACE inhibitor: stop it and offer an alternative, ideally within two working days."], source: v.learnMore[1]!, practice: [{ id: "a", ask: "Who offers pre-pregnancy advice for women on long-term medicines in your area?" }, { id: "b", ask: "Does your system flag women of childbearing age on ACE inhibitors or ARBs?" }, { id: "c", ask: "Who do you ask about switching before conception?" }] }),
   "frailty": (v) => ({ title: "Falls and frailty: what to do", points: ["Measure standing blood pressure in anyone with falls or dizziness.", "At 80 or over the clinic target is below 150/90.", "In frailty or multimorbidity, use clinical judgement: fewer medicines may be the right plan.", "Reduce one medicine at a time, then recheck standing blood pressure and bloods."], source: v.learnMore[0]!, practice: [{ id: "a", ask: "How does your practice record frailty, and who reviews it?" }, { id: "b", ask: "How are carers told about a change to the medicines box?" }, { id: "c", ask: "Who do you ask before stopping a medicine: the GP or the frailty team?" }] }),
   "resistant-ckd": (v) => ({ title: "True resistant hypertension: what to do", points: ["Confirm it first: adherence checked, and out-of-office readings still high on three medicines.", "Potassium 4.5 or less: consider low-dose spironolactone, with caution if eGFR is reduced.", "Potassium above 4.5: consider an alpha blocker or beta blocker instead.", "Still uncontrolled on four medicines at best doses: seek specialist advice."], source: v.learnMore[0]!, practice: [{ id: "a", ask: "Who checks potassium after a change, and how quickly?" }, { id: "b", ask: "Where is your local hypertension or kidney clinic, and how do you refer?" }, { id: "c", ask: "Who do you ask before adding a fourth medicine in CKD?" }] }),
   "amlodipine-oedema": (v) => ({ title: "Ankle swelling on amlodipine: what to do", points: ["Exclude other causes first: heart failure, a clot in one leg, kidney disease.", "Ask about missed doses: side effects are a common reason readings stay high.", "NICE: if a calcium channel blocker is not tolerated because of oedema, offer a thiazide-like diuretic.", "Do not add a loop diuretic for the swelling; change what is causing it."], source: v.learnMore[0]!, practice: [{ id: "a", ask: "Which alternatives does your formulary list, and is lercanidipine one of them?" }, { id: "b", ask: "Who reviews the patient about four weeks after a switch?" }, { id: "c", ask: "Who do you ask if the swelling is in one leg only?" }] }),
-  "albuminuric-ckd": (v) => ({ title: "Protein in the urine: what to do", points: ["Diabetes and CKD with an ACR of 3 or more, or any CKD with ACR 70 or more: offer an ACE inhibitor or ARB.", "ACR of 70 or more: aim for a clinic blood pressure below 130/80.", "Check U&Es before starting, and one to two weeks after starting or changing the dose.", "Do not start if potassium is above 5.0; stop if it reaches 6.0."], source: v.learnMore[1]!, practice: [{ id: "a", ask: "Who repeats the urine ACR, and how is the result flagged?" }, { id: "b", ask: "Does your practice start SGLT2 inhibitors, or refer?" }, { id: "c", ask: "Who do you ask about referral to the kidney clinic?" }] }),
+  "albuminuric-ckd": (v) => ({ title: "Protein in the urine: what to do", points: ["CKD: offer an ACE inhibitor or ARB at ACR 3 or more with diabetes, over 30 with hypertension, or 70 or more.", "ACR of 70 or more: aim for a clinic blood pressure below 130/80.", "Check U&Es before starting, and one to two weeks after starting or changing the dose.", "Do not start if potassium is above 5.0; stop if it reaches 6.0."], source: v.learnMore[1]!, practice: [{ id: "a", ask: "Who repeats the urine ACR, and how is the result flagged?" }, { id: "b", ask: "Does your practice start SGLT2 inhibitors, or refer?" }, { id: "c", ask: "Who do you ask about referral to the kidney clinic?" }] }),
   "supply-shortage": (v) => ({ title: "Medicine out of stock: what to do", points: ["Check how many doses are left, so you know how urgent it is.", "Check an official source for the shortage: which product, how long, and what is advised.", "Modified-release and standard tablets are not the same dose for dose; check before switching.", "Any substitute needs the same checks as a new medicine, and a plan to review."], source: v.learnMore[1]!, practice: [{ id: "a", ask: "Who in your team has access to the Medicines Supply Tool?" }, { id: "b", ask: "How does your local pharmacy tell the practice about a shortage?" }, { id: "c", ask: "Who do you ask before switching a patient to a different medicine?" }] }),
   "pregnancy-26": (v) => ({ title: "Pregnant with high blood pressure and symptoms: what to do", points: ["160/110 or more in pregnancy is severe hypertension: hospital assessment the same day.", "Headache, visual disturbance, pain under the ribs, vomiting or sudden swelling suggest pre-eclampsia.", "Test the urine for protein, but do not wait for results before you refer.", "Reduced baby movements need assessment the same day."], source: v.learnMore[0]!, practice: [{ id: "a", ask: "What is the number for your maternity assessment unit?" }, { id: "b", ask: "Who arranges transport if she cannot get there safely?" }, { id: "c", ask: "Who do you ask in the practice before she leaves the building?" }] }),
   "carehome-dysphagia": (v) => ({ title: "Cannot swallow tablets: what to do", points: ["Ask for a swallowing assessment before changing how medicines are given.", "Never crush modified-release tablets: the whole dose is released at once.", "Crushing or opening is usually outside the licence; look for a licensed liquid or check a specialist source first.", "Covert administration needs a capacity assessment and a best-interests decision. She has asked to be consulted."], source: v.learnMore[1]!, practice: [{ id: "a", ask: "How are changes written on the care home's medicines chart?" }, { id: "b", ask: "Who refers to speech and language therapy?" }, { id: "c", ask: "Who do you ask whether a tablet can be crushed?" }] }),
@@ -2059,7 +2066,7 @@ export const clinicVisits: Record<string, ClinicVisit> = Object.fromEntries(Obje
   if (!r) return [id, v];
   const opening = q(`${r[0]}:reason`, "useful", REASON_LABEL, REASON_WHY, { say: r[1], ref: REASON_REFS });
   const review = reviewFor[id], later = laterFor[id];
-  const tag = (x?: ReviewVisitData) => (x ? { ...x, stage: { ...x.stage, bank: x.stage.bank.map(withConcernRefs) } } : undefined);
-  return [id, { ...v, stages: v.stages.map((st, n) => ({ ...st, bank: (n === 0 ? [opening, ...st.bank] : st.bank).map(withConcernRefs) })), rubric: { ...v.rubric, reason: opening.id }, takeAway: v.takeAway ?? takeAwayFor[id]?.(v), review: tag(review), later: tag(later) }];
+  const tag = (x: ReviewVisitData | undefined, scope: string) => (x ? { ...x, stage: { ...x.stage, bank: x.stage.bank.map(withConcernRefs).map(withSources(id, scope)) }, decision: { ...x.decision, options: x.decision.options.map((o) => { const c = decisionSources[`${scope}|${id}|${o.id}`]; return c ? { ...o, source: citeLine(c) } : o; }) } } : undefined);
+  return [id, { ...v, stages: v.stages.map((st, n) => ({ ...st, bank: (n === 0 ? [opening, ...st.bank] : st.bank).map(withConcernRefs).map(withSources(id, "stage")) })), rubric: { ...v.rubric, reason: opening.id }, takeAway: v.takeAway ?? takeAwayFor[id]?.(v), review: tag(review, "review"), later: tag(later, "later") }];
 }));
 

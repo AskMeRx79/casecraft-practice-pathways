@@ -5,7 +5,9 @@
 import type { Decision, PathwayCase } from "./data";
 import type { CaseProgress } from "./store";
 import type { ReleaseSwitch } from "./topics";
-import { REASON_LABEL, REASON_REFS, REASON_WHY, clinicVisits } from "./clinic-visits";
+import { REASON_LABEL, REASON_REFS, REASON_WHY, clinicVisits, withSources } from "./clinic-visits";
+import { takeAwaySources, withDecisionSources } from "./item-sources";
+import { refs } from "./sources";
 const fromVisits = <T,>(pick: (v: (typeof clinicVisits)[string]) => T): Record<string, T> => Object.fromEntries(Object.entries(clinicVisits).map(([id, v]) => [id, pick(v)]));
 
 /** RELEASE SWITCH. While draft, only the educator view gets the pilot; learners keep the current case. */
@@ -52,7 +54,7 @@ const complex: AssessmentPilot = {
   modelExplanation: "Your tablets can only work on the days you take them, and the swollen ankles and night-time trips to the toilet have understandably made that hard. The ibuprofen for your knee also pushes blood pressure up and is putting a strain on your kidneys. So before adding another tablet, I’d like to change the ibuprofen for something safer, sort out those side effects, repeat your kidney blood test this week and get a week of proper home readings. Then we’ll know what your blood pressure really is and what you actually need.",
 };
 
-export const assessmentPilots: Record<string, AssessmentPilot> = { complex, ...fromVisits((v) => v.pilot) };
+export const assessmentPilots: Record<string, AssessmentPilot> = Object.fromEntries(Object.entries({ complex, ...fromVisits((v) => v.pilot) }).map(([id, p]) => [id, { ...p, decisions: withDecisionSources("pilot", id, p.decisions) }]));
 // ---- The patient record shown before the consultation (DRAFT — pending clinical review) ----
 /** A simulated clinic letter, laid out as the document a GP practice would receive. Entirely fictional. */
 export interface ClinicLetter { id: string; title: string; from: string; department: string; address: string[]; date: string; to: string; diagnoses: string[]; examination: string[]; results: string[]; recommendations: string[] }
@@ -211,6 +213,8 @@ export const coachStages: Record<string, CoachStage[]> = {
   ],
   ...fromVisits((v) => v.stages),
 };
+// Case 4 is written here rather than in clinic-visits.ts, so its audited sources are applied here.
+coachStages["complex"] = coachStages["complex"]!.map((st) => ({ ...st, bank: st.bank.map(withSources("complex", "stage")) }));
 /** Picks so far against a stage: which items are answered, whether the key ones are found, and the unhelpful count. */
 export function stageState(stage: CoachStage, picks: string[]) {
   const picked = stage.bank.filter((i) => picks.includes(i.id));
@@ -338,11 +342,12 @@ type DecisionRecord = CaseProgress["decisionRecords"][number];
  * time are reported for evaluation and never change a score.
  */
 /** What the learner should leave knowing: the few guideline steps this visit used, and what to find out locally. */
-export interface TakeAway { title: string; points: string[]; source: { title: string; source: string; url: string }; practice: { id: string; ask: string }[] }
+export interface TakeAway { title: string; points: string[]; source: { title: string; source: string; url: string }; /** Audited sources; shown instead of `source` when set. */ sources?: { title: string; source: string; url: string }[]; practice: { id: string; ask: string }[] }
 export const takeAways: Record<string, TakeAway> = {
   complex: { title: "Still high on three medicines: what to check first", points: ["Before step 4, confirm the readings with home or ambulatory monitoring.", "Ask about missed doses without blame, and ask why they are missed.", "Look for medicines that raise blood pressure, such as anti-inflammatory painkillers.", "Only then is it resistant hypertension: consider low-dose spironolactone if potassium is 4.5 or less, or seek specialist advice."], source: { title: "Hypertension in adults: diagnosis and management (NG136)", source: "NICE", url: "https://www.nice.org.uk/guidance/ng136" }, practice: [{ id: "a", ask: "How does your practice record missed doses so the next clinician sees them?" }, { id: "b", ask: "Which blood pressure medicines can you change yourself, and which need the GP?" }, { id: "c", ask: "Who do you ask before starting spironolactone?" }] },
   ...Object.fromEntries(Object.entries(fromVisits((v) => v.takeAway)).filter((e): e is [string, TakeAway] => Boolean(e[1]))),
 };
+for (const [id, t] of Object.entries(takeAways)) { const c = takeAwaySources[id]; if (c) takeAways[id] = { ...t, sources: refs(c) }; }
 export type { ReviewVisitData } from "./clinic-visits";
 /** Cases with a later review after the prescription (draft pilot). */
 export const laterVisits = Object.fromEntries(Object.entries(fromVisits((v) => v.later)).filter((e): e is [string, NonNullable<(typeof e)[1]>] => Boolean(e[1])));

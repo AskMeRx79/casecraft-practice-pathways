@@ -227,7 +227,7 @@ export function AssessmentDebrief({ c, pilot, progress, onExplain, onReview, onF
           <p className="text-xl font-extrabold text-navy">Take away</p>
           <p className="text-sm font-semibold text-muted-foreground">{take.title}</p>
           <ul className="mt-2 list-disc space-y-1 pl-5">{take.points.map((x) => <li key={x}>{x}</li>)}</ul>
-          <p className="mt-2 text-sm"><a className="font-semibold text-primary underline" href={take.source.url} target="_blank" rel="noreferrer">{take.source.title}</a> · {take.source.source}</p>
+          <p className="mt-2 text-sm" data-take-source>{(take.sources ?? [take.source]).map((s, n) => <span key={s.url + n}>{n > 0 && "; "}<a className="font-semibold text-primary underline" href={s.url} target="_blank" rel="noreferrer">{s.title}</a> · {s.source}</span>)}</p>
           <div className="mt-4 border-t pt-3" data-practice-checks>
             <p className="text-lg font-bold text-navy">In your practice</p>
             <p className="text-xs text-muted-foreground">Not scored. Tap one for each.</p>
