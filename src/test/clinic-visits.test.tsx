@@ -6,6 +6,7 @@ import { clinicVisits } from "@/lib/clinic-visits";
 import { assessmentPilotFor, bmi, pilotCase, reviewDialogue, rubricScores, consultationSummary } from "@/lib/assessment-pilot";
 import { scenarioFor } from "@/lib/prescribing";
 import { clipUrl, getClip } from "@/lib/voice";
+import { fib4, fib4Band } from "@/components/Fib4Calculator";
 import { CLINIC_READING, clinicReadingItem, reviewVisits, takeAways } from "@/lib/assessment-pilot";
 import { topicCases } from "@/lib/case-list";
 const hypertensionCasesAll = topicCases.hypertension;
@@ -21,7 +22,7 @@ const ids = Object.keys(clinicVisits);
 describe("Clinic visits rolled out beyond case 4 (draft): content", () => {
   it("covers every hypertension case except case 4, which has its own file, and stays a draft for educators", () => {
     expect(["complex", ...ids].sort()).toEqual(hypertensionCasesAll.map((c) => c.id).sort());
-    expect(ids).toEqual(["foundation", "intermediate", "advanced", "first-prescription", "young-adult", "step-two", "ace-renal", "severe-bp", "pregnancy-planning", "frailty", "resistant-ckd", "amlodipine-oedema", "albuminuric-ckd", "supply-shortage", "pregnancy-26", "carehome-dysphagia", "context-black-48", "context-south-asian-48", "context-black-diabetes", "context-age-58", "context-albuminuria"]);
+    expect(ids).toEqual(["foundation", "intermediate", "advanced", "first-prescription", "young-adult", "step-two", "ace-renal", "severe-bp", "pregnancy-planning", "frailty", "resistant-ckd", "amlodipine-oedema", "albuminuric-ckd", "supply-shortage", "pregnancy-26", "carehome-dysphagia", "context-black-48", "context-south-asian-48", "context-black-diabetes", "context-age-58", "context-albuminuria", "context-diabetes-liver"]);
     for (const id of ids) { expect(assessmentPilotFor(id, false), id).toBeUndefined(); expect(assessmentPilotFor(id, true), id).toBe(clinicVisits[id]!.pilot); }
   });
   it.each(ids)("%s: four stages, one key question each, not listed first, with distractors and a reply or result for everything", (id) => {
@@ -51,7 +52,7 @@ describe("Clinic visits rolled out beyond case 4 (draft): content", () => {
     expect(d.prompt).toBe("What is your assessment?");
     expect(d.options).toHaveLength(4);
     expect(d.options.filter((o) => o.quality === "best")).toHaveLength(1);
-    for (const o of d.options) { expect(words(o.text), o.id).toBeLessThanOrEqual(10); expect(words(o.feedback), o.id).toBeLessThanOrEqual(50); expect(o.source).toMatch(/NICE NG(136|148|133|203)|Specialist Pharmacy Service/); }
+    for (const o of d.options) { expect(words(o.text), o.id).toBeLessThanOrEqual(10); expect(words(o.feedback), o.id).toBeLessThanOrEqual(50); expect(o.source).toMatch(/NICE NG(136|148|133|203|28)|Specialist Pharmacy Service/); }
     const keys = v.stages.flatMap((s) => s.bank).filter((i) => i.kind === "key").map((i) => i.actionId);
     const essential = v.pilot.essential[d.id]!;
     expect(essential.length).toBeGreaterThanOrEqual(3);
@@ -224,7 +225,7 @@ describe("Clinic visits rolled out beyond case 4 (draft): each case opens and ru
     else { fireEvent.click(screen.getByRole("button", { name: "Write the prescription" })); expect(screen.getByRole("region", { name: "Simulated prescription pad" })).toBeVisible(); }
   });
   it("case 1 has a results visit: stage 1 with a 12% risk, a shared decision, and a prescription to follow", () => {
-    expect(Object.keys(reviewVisits)).toEqual(["foundation", "young-adult", "severe-bp"]);
+    expect(Object.keys(reviewVisits)).toEqual(["foundation", "young-adult", "severe-bp", "context-diabetes-liver"]);
     const r = reviewVisits["foundation"]!;
     expect(r.when).toBe("Two weeks later");
     expect(r.record.letters[0]!.results.join(" ")).toMatch(/146\/92/);
@@ -263,12 +264,33 @@ describe("Clinic visits rolled out beyond case 4 (draft): each case opens and ru
     expect(r.decision.options.filter((o) => o.quality === "best")).toHaveLength(1);
     expect(r.decision.options[0]!.quality).not.toBe("best");
     expect(r.decision.options.some((o) => o.quality === "unsafe")).toBe(true);
-    for (const o of r.decision.options) { expect(o.text.split(/\s+/).length, o.text).toBeLessThanOrEqual(14); expect(o.feedback.split(/\s+/).length, o.text).toBeLessThanOrEqual(50); expect(o.source).toMatch(/NICE NG136/); }
+    for (const o of r.decision.options) { expect(o.text.split(/\s+/).length, o.text).toBeLessThanOrEqual(14); expect(o.feedback.split(/\s+/).length, o.text).toBeLessThanOrEqual(50); expect(o.source).toMatch(/NICE NG(136|28|49)|BSG/); }
     // Full reports, each with ranges; a flag only ever sits on a test that has a range
     expect(r.record.reports!.length).toBeGreaterThanOrEqual(6);
     for (const rep of r.record.reports!) for (const t of rep.tests ?? []) expect(t.range, `${rep.id} ${t.name}`).toBeTruthy();
     // Whether a prescription is right at this visit matches what the pad accepts
     const drugs = scenarioFor(id)!.safeDrugs.filter((d) => d !== "none");
     expect(drugs.length > 0).toBe(r.needsPrescription);
+  });
+  it("case 23: two new diagnoses, then a raised ALT three months later worked up with FIB-4", () => {
+    const v = clinicVisits["context-diabetes-liver"]!;
+    expect(v.pilot.decisions[0]!.options.find((o) => o.quality === "best")!.text).toBe("Stage 2 hypertension; HbA1c needs repeating to confirm diabetes");
+    // The diabetes nurse starts the diabetes treatment; the learner chooses the blood pressure tablet
+    const r = v.review!;
+    expect(r.record.letters[0]!.from).toMatch(/Diabetes Specialist Nurse/);
+    expect(r.record.medicines.map((m) => m.name)).toEqual(expect.arrayContaining([expect.stringMatching(/^Metformin/)]));
+    expect(r.decision.options.find((o) => o.quality === "best")!.text).toMatch(/ARB such as losartan/);
+    expect(scenarioFor("context-diabetes-liver")!.safeDrugs).toEqual(["losartan"]);
+    // Three months later: raised ALT, an indeterminate FIB-4, and the resources to manage it
+    const l = v.later!;
+    expect(l.askRx).toBe(false); expect(l.tool).toBe("fib4");
+    expect(fib4(46, 58, 84, 182)!.toFixed(2)).toBe("1.60");
+    expect(fib4Band(1.6, 46).band).toBe("indeterminate"); expect(fib4Band(1.2, 46).band).toBe("low"); expect(fib4Band(1.8, 70).band).toBe("low"); expect(fib4Band(3.4, 46).band).toBe("high"); expect(fib4Band(1, 30).band).toBe("not-valid");
+    const liver = l.record.reports!.find((x) => x.id === "liver")!;
+    expect(liver.tests!.filter((t) => t.flag).map((t) => t.name)).toEqual(["ALT", "AST", "Gamma GT"]);
+    expect(l.record.reports!.find((x) => x.id === "fbc")!.tests!.find((t) => t.name === "Platelets")!.value).toBe("182");
+    expect(l.decision.options.find((o) => o.quality === "best")!.text).toMatch(/ELF/);
+    for (const rs of [r.resources!, l.resources!]) for (const x of rs) expect(x.when.length, x.title).toBeGreaterThan(30);
+    expect(l.resources!.map((x) => x.source)).toEqual(expect.arrayContaining(["NICE", "British Society of Gastroenterology"]));
   });
 });

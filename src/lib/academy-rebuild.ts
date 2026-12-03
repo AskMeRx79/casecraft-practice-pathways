@@ -474,6 +474,25 @@ export const rebuilds: Record<string, Rebuild> = {
       ["Switch amlodipine for an ACE inhibitor", "acceptable", "Switching is for intolerance. For a partial response, step 2 adds a second medicine.", `${NG136} · step 2 treatment`],
     ] },
   },
+  "context-diabetes-liver": {
+    sex: "Female", summary: "Raised blood pressure and a raised HbA1c found at a health check; no regular medicines.",
+    find: { ...stage2Find("Female", false), bloods: "HbA1c 52 mmol/mol on a single sample. eGFR 96, potassium 4.2, sodium 139. Urine ACR 1.1 mg/mmol. ALT 38.", lifestyle: "Takeaways most nights; little exercise; about 10 units of alcohol a week; never smoked.", pregnancy: "Not pregnant. Has a contraceptive coil and is not planning a pregnancy. ACE inhibitors and ARBs must be avoided in pregnancy: discuss this when starting one.", "family-origin": originNote("African-Caribbean (Trinidadian)") },
+    say: {
+      symptoms: ["Any thirst, passing more urine, weight loss or blurred vision?", "No, none of that. A bit tired, but I work long hours."],
+      "family-origin": [originQ, "African-Caribbean. My parents came from Trinidad."],
+    },
+    first: { prompt: "What must happen before step 1 is chosen?", requires: ["bloods", "symptoms"], options: [
+      ["Repeat the HbA1c: one raised result without symptoms does not confirm diabetes, and diabetes decides the first blood pressure tablet", "best", "An HbA1c of 48 or more needs a second test when there are no symptoms. If diabetes is confirmed, step 1 is an ACE inhibitor or ARB, with an ARB preferred for her family origin.", "NICE NG28 · diagnosing type 2 diabetes"],
+      ["Start a calcium channel blocker today for her family origin", "acceptable", "That fits African-Caribbean family origin without diabetes. Waiting a few days for the repeat HbA1c avoids choosing the wrong class.", `${NG136} · step 1 treatment`],
+      ["Diagnose diabetes now and start metformin", "unsafe", "A single HbA1c without symptoms does not diagnose type 2 diabetes. Confirm it first.", "NICE NG28 · diagnosing type 2 diabetes"],
+    ] },
+    third: ["Offer an ACE inhibitor once diabetes is confirmed", "acceptable", "The right class. For African-Caribbean family origin an ARB is preferred, partly because angioedema with ACE inhibitors is more common.", `${NG136} · step 1 treatment`],
+    last: { prompt: "What follow-up fits an ARB in new type 2 diabetes?", options: [
+      ["U&Es 1–2 weeks after starting, blood pressure review in four weeks, and her annual diabetes checks including urine ACR and eye screening", "best", "ARBs need early kidney and potassium checks. New diabetes starts the annual checks that find kidney and eye problems early.", "NICE NG28; NICE NG136"],
+      ["No blood tests unless she is unwell", "unsafe", "Kidney function and potassium can change without symptoms soon after starting an ARB.", "BNF losartan"],
+      ["Blood pressure review only", "acceptable", "Needed, but the kidney blood test and the diabetes checks are part of safe care.", "NICE NG28"],
+    ] },
+  },
   "context-albuminuria": {
     sex: "Female", summary: "Type 2 diabetes and CKD stage 3a with heavy albuminuria; new stage 2 hypertension.",
     find: {

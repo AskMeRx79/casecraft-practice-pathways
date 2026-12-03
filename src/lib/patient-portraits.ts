@@ -23,6 +23,7 @@ import pd4 from "@/assets/portrait-d4.jpg";
 import pd5 from "@/assets/portrait-d5.jpg";
 import pc2 from "@/assets/portrait-c2.jpg";
 import pd6 from "@/assets/portrait-d6.jpg";
+import pe1 from "@/assets/portrait-e1.jpg";
 import lf from "@/assets/patient-foundation.jpg";
 import li from "@/assets/patient-intermediate.jpg";
 import la from "@/assets/patient-advanced.jpg";
@@ -50,6 +51,7 @@ export const inclusivePatientImages:Record<string,string> = {
  "context-black-diabetes":pa3,
  "context-age-58":pa4,
  "context-albuminuria":pc1,
+ "context-diabetes-liver":pe1,
 };
 
 // Lipids pilot (draft): only portraits no hypertension case uses, so no face is shared between

@@ -22,6 +22,8 @@ export interface ClinicVisit {
   takeAway?: TakeAway;
   /** The patient comes back for results: a second, shorter visit that completes the story. */
   review?: ReviewVisitData;
+  /** A later review, after the prescription (for example three months on). */
+  later?: ReviewVisitData;
 }
 
 type Extra = { action?: string; say?: string; result?: string; after?: string; ref?: { title: string; source: string; url: string } };
@@ -1658,7 +1660,109 @@ const contextAlbuminuria: ClinicVisit = {
   learnMore: [NG136, { title: "Chronic kidney disease: assessment and management (NG203)", source: "NICE", url: "https://www.nice.org.uk/guidance/ng203" }],
 };
 
-const visitsBase: Record<string, ClinicVisit> = { foundation, intermediate, advanced, "first-prescription": firstPrescription, "young-adult": youngAdult, "step-two": stepTwo, "ace-renal": aceRenal, "severe-bp": severeBp, "pregnancy-planning": pregnancyPlanning, frailty, "resistant-ckd": resistantCkd, "amlodipine-oedema": oedema, "albuminuric-ckd": albuminuricCkd, "supply-shortage": supplyShortage, "pregnancy-26": pregnancy26, "carehome-dysphagia": dysphagia, "context-black-48": contextBlack48, "context-south-asian-48": contextSouthAsian48, "context-black-diabetes": contextBlackDiabetes, "context-age-58": contextAge58, "context-albuminuria": contextAlbuminuria };
+/** A laboratory panel: [test, value, unit, reference range, flag]. Fictional laboratory. */
+const lab = (id: string, title: string, when: string, tests: [string, string, string, string, ("H" | "L")?][]): LabReport => ({ id, title, when, from: "Northfield Pathology (fictional)", tests: tests.map(([name, value, unit, range, flag]) => ({ name, value, ...(unit ? { unit } : {}), range, ...(flag ? { flag } : {}) })) });
+const NG28 = { title: "Type 2 diabetes in adults: management (NG28)", source: "NICE", url: "https://www.nice.org.uk/guidance/ng28" };
+const NG49 = { title: "Non-alcoholic fatty liver disease: assessment and management (NG49)", source: "NICE", url: "https://www.nice.org.uk/guidance/ng49" };
+const BSG_LFT = { title: "Guidelines on the management of abnormal liver blood tests (Gut 2018;67:6–19)", source: "British Society of Gastroenterology", url: "https://doi.org/10.1136/gutjnl-2017-314924" };
+const DIAG_T2 = "NICE NG28 · diagnosing type 2 diabetes";
+const LIVER = "NICE NG49 · fatty liver disease: testing for advanced fibrosis";
+// ---------------------------------------------------------------- Case 23: Two New Diagnoses, Then the Liver
+const Z = "context-diabetes-liver-assessment";
+const diabetesLiver: ClinicVisit = {
+  pilot: pilotOf(
+    decision(Z, ["symptoms", "home", "bloods"], [
+      opt("a", "Type 2 diabetes and stage 2 hypertension: treat both today", "acceptable", "Her blood pressure is confirmed, but one HbA1c without symptoms does not diagnose diabetes. Repeat it first: the result decides her first blood pressure tablet.", DIAG_T2, "A diagnosis is made on one unconfirmed test."),
+      opt("b", "Stage 2 hypertension; HbA1c needs repeating to confirm diabetes", "best", "A daytime average of 156/96 is stage 2. An HbA1c of 48 or more needs a second test when there are no symptoms. Diabetes would make an ARB her first tablet, so confirm it: it takes days, not months.", DIAG_T2, "You confirm before you label and treat."),
+      opt("c", "Prediabetes: lifestyle advice only", "unsafe", "An HbA1c of 52 is above the diabetes threshold of 48, not in the prediabetes range. Her blood pressure is stage 2 and needs treatment too.", DIAG_T2, "Both conditions are left untreated."),
+      opt("d", "Stage 2 hypertension: amlodipine for her family origin", "acceptable", "That fits African-Caribbean family origin without diabetes. If the repeat test confirms diabetes, an ARB comes first, so wait the few days for the result.", STEP1, "The first tablet may be the wrong class."),
+    ]),
+    [
+      { id: "symptoms", why: "No thirst, weight loss or blurred vision, so one HbA1c is not enough: it must be repeated." },
+      { id: "home", why: "A daytime ambulatory average of 156/96 is stage 2." },
+      { id: "bloods", why: "An HbA1c of 52 on one sample is in the diabetes range but unconfirmed." },
+    ],
+    "You correctly confirmed the diabetes before letting it decide her first blood pressure tablet.",
+    "Your monitor confirms your blood pressure is high, and your sugar test is in the range for diabetes. Without symptoms we always repeat that test before calling it diabetes, and the answer matters: if you have diabetes, the best blood pressure tablet is a different one. I’ll repeat the test this week and see you in two weeks to agree treatment. If it is diabetes, the diabetes nurse will see you as well.",
+  ),
+  stages: [
+    stage("ask", Z, "Ask the patient", "She has two raised results from a health check. What do you ask?", [
+      q("z:job", "distractor", "What do you do for work?", "Background. It does not change today’s decision.", { say: "I run the front desk at a dental surgery." }),
+      q("z:worry", "useful", "What worries you most about the sugar result?", "Useful. Her fear is specific, and it gives you something to talk through: what treatment and the yearly checks prevent.", { action: "adherence", say: "My mum went blind from her diabetes. I don’t want to end up like her.", after: "z:symptoms" }),
+      q("z:symptoms", "key", "Any thirst, passing more urine, weight loss or blurred vision?", "This is the key question. Without symptoms, NICE says repeat an HbA1c of 48 or more before diagnosing type 2 diabetes.", { action: "symptoms", say: "No, none of that. A bit tired, but I work long hours. I’m frightened about the sugar result, though." }),
+      q("z:sleep", "distractor", "How are you sleeping?", "Not what decides today’s question.", { say: "Not bad." }),
+      q("z:origin", "useful", "How would you describe your family origin?", "Useful to record in her own words. With diabetes it changes which blood pressure tablet is preferred.", { action: "family-origin", say: "My parents came from Trinidad. I’d say African-Caribbean." }),
+      q("z:lifestyle", "useful", "Tell me about diet, exercise, alcohol and smoking", "Useful. Diet, weight and activity matter for both conditions, and later for her liver.", { action: "lifestyle", say: "Takeaways most nights and no real exercise. About ten units a week. I’ve never smoked." }),
+    ]),
+    stage("medicines", Z, "Check what she takes", "Her record shows no repeat medicines. What do you check?", [
+      q("z:pharmacy", "distractor", "Ask which pharmacy she uses", "Administrative.", { say: "The one on the high street." }),
+      q("z:meds", "key", "Do you take any medicines, or anything you buy yourself?", "This is the key question. Nothing she takes raises blood pressure or glucose, but note the supplement: it matters later.", { action: "meds", say: "Nothing on prescription. I take turmeric capsules from the health shop for my knees." }),
+      q("z:allergy", "useful", "Any allergies or reactions to medicines?", "Useful to record before any new medicine.", { action: "allergy", say: "None that I know of." }),
+      q("z:pregnancy", "useful", "Could you be pregnant, or are you planning a pregnancy?", "Useful. ACE inhibitors and ARBs must be avoided in pregnancy, so ask before starting one.", { action: "pregnancy", say: "No. I’ve had the coil for years, and we’re not planning any more children." }),
+      q("z:liquid", "distractor", "Ask whether she would prefer liquid medicines", "Too soon. No medicine has been decided.", { say: "Tablets are fine." }),
+      q("z:formulary", "useful", "Check the local formulary", "Useful. Suitability for the patient comes first, then the formulary.", { action: "formulary", result: "Illustrative formulary: metformin for type 2 diabetes; losartan the listed ARB; ramipril the listed ACE inhibitor. Check your own ICB formulary." }),
+    ]),
+    stage("readings", Z, "Check her readings", "Clinic BP was 164/100. What do you look at?", [
+      q("z:repeat", "distractor", "Repeat the clinic reading until it falls", "Repeating until you like the number is not a valid measurement.", { result: "Third reading: 160/98 mmHg." }),
+      q("z:abpm", "key", "Review her ambulatory monitoring result", "This is the key check. A daytime average of 150/95 or more is stage 2.", { action: "home", result: "Daytime ambulatory average 156/96 mmHg." }),
+      q("z:legs", "distractor", "Measure blood pressure in her legs", "Not indicated here.", { result: "No leg cuff is available in the room today." }),
+      q("z:exam", "useful", "Measure her weight, height and standing blood pressure", "Useful. A BMI of 33 matters for diabetes, blood pressure and, later, her liver.", { action: "examination", result: "Weight 92 kg, height 1.67 m (BMI 33). Standing 158/98 mmHg; no postural drop." }),
+    ]),
+    stage("results", Z, "Check results and history", "Before you close, what else do you need to see?", [
+      q("z:cxr", "distractor", "Request a chest X-ray", "Not part of the assessment.", { result: "Chest X-ray requested. There is no result today." }),
+      q("z:bloods", "key", "Review her blood and urine results", "This is the key check. One HbA1c of 52 is in the diabetes range; normal kidney function and urine mean no kidney involvement yet.", { action: "bloods", result: "HbA1c 52 mmol/mol on a single sample. eGFR 96, potassium 4.2. Urine ACR 1.1 mg/mmol. ALT 38. Full reports are in her record." }),
+      q("z:ogtt", "distractor", "Arrange an oral glucose tolerance test", "Not needed. A repeat HbA1c is the confirmatory test here.", { result: "Not requested." }),
+      q("z:history", "useful", "Review her other conditions and family history", "Useful. A mother with type 2 diabetes and a father with a stroke add to her risk.", { action: "history", result: "No kidney, heart or liver disease recorded. Mother had type 2 diabetes; father had a stroke at 62." }),
+    ]),
+  ],
+  record: {
+    appointment: { time: "11:30", reason: "Raised blood pressure and sugar test" },
+    problems: ["Raised blood pressure (confirmed on ABPM)", "HbA1c in the diabetes range: one sample"], medicines: [], medicinesNote: "No repeat medicines.",
+    results: [{ when: "Last week", text: "Health check bloods and urine reported" }],
+    reports: [
+      lab("hba1c", "HbA1c", "Last week", [["HbA1c", "52", "mmol/mol", "Less than 42", "H"]]),
+      lab("renal", "Renal profile", "Last week", [["Sodium", "139", "mmol/L", "133–146"], ["Potassium", "4.2", "mmol/L", "3.5–5.3"], ["Urea", "4.4", "mmol/L", "2.5–7.8"], ["Creatinine", "62", "µmol/L", "45–84"], ["eGFR", "96", "mL/min/1.73 m²", "60 or more"]]),
+      lab("liver", "Liver profile", "Last week", [["ALT", "38", "U/L", "Up to 40"], ["Alkaline phosphatase", "81", "U/L", "30–130"], ["Bilirubin", "8", "µmol/L", "Up to 21"], ["Albumin", "42", "g/L", "35–50"]]),
+      lab("fbc", "Full blood count", "Last week", [["Haemoglobin", "131", "g/L", "115–165"], ["White cell count", "6.6", "×10⁹/L", "4.0–11.0"], ["Platelets", "196", "×10⁹/L", "150–400"]]),
+      lab("lipids", "Lipid profile (non-fasting)", "Last week", [["Total cholesterol", "5.8", "mmol/L", "5.0 or less", "H"], ["HDL cholesterol", "1.1", "mmol/L", "More than 1.2", "L"], ["Non-HDL cholesterol", "4.7", "mmol/L", "4.0 or less", "H"], ["Triglycerides", "2.4", "mmol/L", "Less than 2.3", "H"]]),
+      lab("urine", "Urine albumin:creatinine ratio", "Last week", [["Albumin:creatinine ratio", "1.1", "mg/mmol", "Less than 3"]]),
+    ],
+    letters: abpmLetter("156/96", "her"),
+    observations: [{ when: "Three weeks ago", text: "Health check BP 164/100 mmHg" }],
+  },
+  observations: { bp: { systolic: 164, diastolic: 100, heartRate: 80, recorded: "Reading taken by the healthcare assistant today: 164/100 mmHg, seated.", arm: "Her upper arm measures 35 cm round.", positions: positions("her"), cuffs: cuffs("large") }, body: { weightKg: 92, heightM: 1.67 } },
+  cues: [{ id: "worry", raisedBy: "z:symptoms", followUp: "z:worry", missed: "The patient said she was frightened about the sugar result. You moved on without exploring it.", practise: "Ask what frightens her, then explain what treatment and the yearly checks prevent." }],
+  plan: [
+    plan("amlodipine", "Start amlodipine today because of her family origin", "weak", "With diabetes likely, an ARB may be the right first tablet. Wait for the repeat test."),
+    plan("repeat", "Repeat the HbA1c this week", "right", "A second result of 48 or more confirms type 2 diabetes.", true),
+    plan("metformin", "Tell her she has diabetes and start metformin today", "unsafe", "One HbA1c without symptoms does not diagnose diabetes."),
+    plan("nurse", "Refer to the diabetes nurse once the repeat test confirms it", "right", "The diabetes nurse takes her profile, starts treatment and arranges education."),
+    plan("lifestyle", "Agree diet, activity and alcohol goals", "right", "Weight, diet and activity help both conditions."),
+    plan("wait", "Wait three months before deciding on blood pressure treatment", "unsafe", "Stage 2 hypertension should not wait months for a decision."),
+    plan("review", "See her in two weeks to agree blood pressure treatment", "right", "By then the repeat HbA1c decides the first tablet.", true),
+    plan("ogtt", "Arrange an oral glucose tolerance test", "weak", "Not needed: a repeat HbA1c confirms the diagnosis."),
+  ],
+  safetyNet: [net.vague, plan("hyper", "Very thirsty, passing a lot of urine, losing weight or vomiting: contact us the same day", "right", "These are symptoms of high blood sugar that need prompt review."), net.none, net.redflags, plan("results", "If you have not heard about your results in two weeks: contact us", "right", "It closes the loop on the repeat test.")],
+  rubric: { concerns: { full: ["z:worry"], partial: ["z:symptoms"] }, serious: { full: ["z:symptoms"], partial: ["z:exam"] }, history: ["z:meds", "z:allergy", "z:history"] },
+  learnMore: [NG136, NG28],
+  takeAway: {
+    title: "Two diagnoses at once: what to do",
+    points: [
+      "HbA1c 48 or more without symptoms: repeat it to confirm before diagnosing type 2 diabetes.",
+      "Daytime ambulatory average 150/95 or more is stage 2: offer a medicine as well as lifestyle advice.",
+      "Type 2 diabetes changes step 1: an ACE inhibitor or ARB, at any age or family origin.",
+      "Black African or African-Caribbean family origin with diabetes: an ARB is preferred.",
+    ],
+    source: NG136,
+    practice: [
+      { id: "a", ask: "How does your practice refer someone with new type 2 diabetes to the diabetes nurse?" },
+      { id: "b", ask: "Which structured diabetes education course does your area offer, and how is it booked?" },
+      { id: "c", ask: "Who do you ask if you are unsure whether to treat before a diagnosis is confirmed?" },
+    ],
+  },
+};
+
+const visitsBase: Record<string, ClinicVisit> = { foundation, intermediate, advanced, "first-prescription": firstPrescription, "young-adult": youngAdult, "step-two": stepTwo, "ace-renal": aceRenal, "severe-bp": severeBp, "pregnancy-planning": pregnancyPlanning, frailty, "resistant-ckd": resistantCkd, "amlodipine-oedema": oedema, "albuminuric-ckd": albuminuricCkd, "supply-shortage": supplyShortage, "pregnancy-26": pregnancy26, "carehome-dysphagia": dysphagia, "context-black-48": contextBlack48, "context-south-asian-48": contextSouthAsian48, "context-black-diabetes": contextBlackDiabetes, "context-age-58": contextAge58, "context-albuminuria": contextAlbuminuria , "context-diabetes-liver": diabetesLiver };
 /** A follow-up visit for results. Only where the first visit cannot settle the question. */
 export interface ReviewVisitData {
   when: string; reason: string; opening: string;
@@ -1669,10 +1773,15 @@ export interface ReviewVisitData {
   explain: string;
   /** True where the shared decision ends in a prescription. */
   needsPrescription: boolean;
+  /** False where this visit does not ask whether to prescribe (a later review with no medicine decision). */
+  askRx?: boolean;
+  /** The resources a clinician would reach for here: what each is for, and when to use it. */
+  resources?: { title: string; source: string; url?: string; when: string }[];
+  /** A built-in tool the learner can use at this visit. */
+  tool?: "fib4";
 }
-/** A laboratory panel: [test, value, unit, reference range, flag]. Fictional laboratory. */
-const lab = (id: string, title: string, when: string, tests: [string, string, string, string, ("H" | "L")?][]): LabReport => ({ id, title, when, from: "Northfield Pathology (fictional)", tests: tests.map(([name, value, unit, range, flag]) => ({ name, value, ...(unit ? { unit } : {}), range, ...(flag ? { flag } : {}) })) });
 const START = "NICE NG136 · starting antihypertensive drug treatment";
+
 const reviewFor: Record<string, ReviewVisitData> = {
   foundation: {
     when: "Two weeks later", reason: "Results review",
@@ -1714,6 +1823,49 @@ const reviewFor: Record<string, ReviewVisitData> = {
     ] },
     explain: "Your monitor confirms mild high blood pressure, which we call stage 1. Your blood, urine and heart tests are normal. Your chance of a heart attack or stroke in the next ten years is about 12 in 100, and a tablet together with less salt and more activity brings that down. For your age the first choice is a tablet called an ACE inhibitor. I’ll check a blood test a week or two after you start, and your blood pressure in four weeks.",
     needsPrescription: true,
+  },
+  "context-diabetes-liver": {
+    when: "Two weeks later", reason: "Repeat HbA1c and blood pressure plan",
+    opening: "The diabetes nurse started me on metformin. Now what about my blood pressure?",
+    record: {
+      appointment: { time: "11:50", reason: "Repeat HbA1c and blood pressure plan" },
+      problems: ["Type 2 diabetes (new)", "Hypertension, stage 2"],
+      medicines: [{ name: "Metformin modified-release 500 mg tablets", directions: "One with the evening meal, increasing weekly as the nurse advised" }, { name: "Atorvastatin 20 mg tablets", directions: "One at night" }],
+      medicinesNote: "Started by the diabetes nurse last week.",
+      results: [{ when: "This week", text: "Repeat HbA1c reported" }],
+      reports: [
+        lab("hba1c-2", "HbA1c (repeat)", "This week", [["HbA1c", "56", "mmol/mol", "Less than 42", "H"]]),
+        lab("hba1c", "HbA1c (first sample)", "Three weeks ago", [["HbA1c", "52", "mmol/mol", "Less than 42", "H"]]),
+        lab("renal", "Renal profile", "Three weeks ago", [["Sodium", "139", "mmol/L", "133–146"], ["Potassium", "4.2", "mmol/L", "3.5–5.3"], ["Creatinine", "62", "µmol/L", "45–84"], ["eGFR", "96", "mL/min/1.73 m²", "60 or more"]]),
+        lab("urine", "Urine albumin:creatinine ratio", "Three weeks ago", [["Albumin:creatinine ratio", "1.1", "mg/mmol", "Less than 3"]]),
+        lab("liver", "Liver profile", "Three weeks ago", [["ALT", "38", "U/L", "Up to 40"], ["AST", "30", "U/L", "Up to 40"], ["Alkaline phosphatase", "81", "U/L", "30–130"], ["Bilirubin", "8", "µmol/L", "Up to 21"]]),
+        lab("lipids", "Lipid profile (non-fasting)", "Three weeks ago", [["Total cholesterol", "5.8", "mmol/L", "5.0 or less", "H"], ["Non-HDL cholesterol", "4.7", "mmol/L", "4.0 or less", "H"]]),
+        { id: "qrisk", title: "Cardiovascular risk (QRISK3)", when: "Last week", from: "Diabetes clinic (fictional)", text: ["10-year risk of heart attack or stroke: 14%."] },
+      ],
+      letters: doc("nurse", "Diabetes nurse: new diagnosis review", "H. Sample, Diabetes Specialist Nurse", "Practice diabetes clinic", PRACTICE, "Last week", ["Type 2 diabetes, confirmed on a second HbA1c (52, then 56 mmol/mol)"], ["Age 46. BMI 33. eGFR 96; urine ACR normal.", "No cardiovascular disease, heart failure or liver disease recorded.", "10-year cardiovascular risk (QRISK3) 14%."], ["HbA1c 52, then 56 mmol/mol"], ["Modified-release metformin started: 500 mg with the evening meal, increasing weekly to 2 g once daily if tolerated.", "An SGLT-2 inhibitor will be added as soon as metformin reaches the highest tolerated dose (NICE NG28 1.13.1 and 1.20.2). No raised risk of ketoacidosis found.", "Atorvastatin 20 mg started for a 10-year risk over 10%.", "Structured education course booked; eye screening referral sent.", "Please review her blood pressure treatment."]),
+      observations: [{ when: "Today", text: "Clinic BP 160/98 mmHg" }, { when: "Two weeks ago", text: "Clinic BP 164/100 mmHg" }],
+    },
+    stage: stage("review", "context-diabetes-liver-review", "Go through her results", "She is back after the diabetes nurse appointment. What do you do?", [
+      q("z2:holiday", "distractor", "Ask about her holiday plans", "Friendly, but it does not move the decision on.", { say: "Nothing booked yet." }),
+      q("z2:kidneys", "useful", "What would you like to know about a blood pressure tablet?", "Useful. Her question is the reason for the choice: an ARB protects the kidneys in diabetes, and you will check them after starting.", { say: "Will it harm my kidneys? The nurse said diabetes can damage them.", after: "z2:hba1c" }),
+      q("z2:hba1c", "key", "Review the repeat HbA1c", "This is the key check. Two results of 48 or more confirm type 2 diabetes, which makes an ACE inhibitor or ARB her first blood pressure tablet.", { result: "HbA1c 56 mmol/mol, two weeks after the first result of 52." }),
+      q("z2:letter", "useful", "Read the diabetes nurse’s letter", "Useful. It tells you what has been started, so nothing is duplicated, and what still needs deciding.", { result: "Modified-release metformin started, increasing weekly; an SGLT-2 inhibitor to follow once the dose is reached. Atorvastatin 20 mg started. QRISK3 14%. Education and eye screening booked." }),
+      q("z2:metformin", "useful", "How are you getting on with the metformin?", "Useful. Stomach upset is common early on and usually settles; it affects whether she keeps taking it.", { say: "My stomach was a bit upset the first week. It’s settled now." }),
+      q("z2:fasting", "distractor", "Request a fasting glucose", "Not needed. Two HbA1c results already confirm the diagnosis.", { result: "Not requested." }),
+    ]),
+    decision: { prompt: "What do you offer for her blood pressure?", options: [
+      { id: "a", text: "Amlodipine, for her family origin", quality: "acceptable", feedback: "It would lower her blood pressure, but with type 2 diabetes NICE puts an ACE inhibitor or ARB first, at any age or family origin.", source: STEP1 },
+      { id: "b", text: "An ARB such as losartan, with kidney blood tests in 1–2 weeks", quality: "best", feedback: "Diabetes is confirmed, so step 1 is an ACE inhibitor or ARB, and an ARB is preferred for African-Caribbean family origin. Check kidney function and potassium one to two weeks after starting.", source: STEP1 },
+      { id: "c", text: "No blood pressure tablet until her diabetes is controlled", quality: "unsafe", feedback: "Her blood pressure is stage 2 now. Waiting adds to her heart, stroke and kidney risk; both conditions are treated together.", source: START },
+      { id: "d", text: "Ramipril, an ACE inhibitor", quality: "acceptable", feedback: "The right class. For African-Caribbean family origin an ARB is preferred, partly because angioedema with ACE inhibitors is more common.", source: STEP1 },
+    ] },
+    explain: "Your second test confirms type 2 diabetes, and the nurse has started treatment for it. For your blood pressure, the best first tablet when someone has diabetes is one that also protects the kidneys, called an ARB. It won’t harm your kidneys; I’ll check them with a blood test one to two weeks after you start, and your blood pressure in four weeks.",
+    needsPrescription: true,
+    resources: [
+      { title: NG28.title, source: NG28.source, url: NG28.url, when: "An HbA1c of 48 or more: repeat it to confirm if there are no symptoms. First-line treatment is modified-release metformin plus an SGLT-2 inhibitor, started one at a time (updated February 2026)." },
+      { title: NG136.title, source: NG136.source, url: NG136.url, when: "Choosing the first blood pressure tablet: type 2 diabetes comes before age and family origin." },
+      { title: "Losartan potassium", source: "BNF", url: "https://bnf.nice.org.uk/drugs/losartan-potassium/", when: "Before you prescribe: starting dose, kidney and potassium monitoring, and interactions." },
+    ],
   },
   "young-adult": {
     when: "Three weeks later", reason: "Repeat bloods and specialist advice",
@@ -1792,6 +1944,56 @@ const reviewFor: Record<string, ReviewVisitData> = {
   },
 };
 
+/** A later review, after the prescription. Draft pilot. */
+const laterFor: Record<string, ReviewVisitData> = {
+  "context-diabetes-liver": {
+    when: "Three months later", reason: "Three-month review: liver blood test",
+    opening: "The nurse rang about my liver test. Is it the new tablets?",
+    askRx: false, tool: "fib4",
+    record: {
+      appointment: { time: "15:20", reason: "Three-month review: liver blood test" },
+      problems: ["Type 2 diabetes", "Hypertension, stage 2", "Raised ALT (new)"],
+      medicines: [{ name: "Metformin modified-release 500 mg tablets", directions: "Four once daily with the evening meal" }, { name: "Dapagliflozin 10 mg tablets", directions: "One daily (started six weeks ago)" }, { name: "Losartan 50 mg tablets", directions: "One daily" }, { name: "Atorvastatin 20 mg tablets", directions: "One at night" }],
+      medicinesNote: "Prescribed items only.",
+      results: [{ when: "This week", text: "Three-month bloods reported" }],
+      reports: [
+        lab("liver", "Liver profile", "This week", [["ALT", "84", "U/L", "Up to 40", "H"], ["AST", "58", "U/L", "Up to 40", "H"], ["Gamma GT", "66", "U/L", "Up to 38", "H"], ["Alkaline phosphatase", "88", "U/L", "30–130"], ["Bilirubin", "11", "µmol/L", "Up to 21"], ["Albumin", "41", "g/L", "35–50"]]),
+        lab("fbc", "Full blood count", "This week", [["Haemoglobin", "128", "g/L", "115–165"], ["White cell count", "6.4", "×10⁹/L", "4.0–11.0"], ["Platelets", "182", "×10⁹/L", "150–400"]]),
+        lab("renal", "Renal profile", "This week", [["Sodium", "140", "mmol/L", "133–146"], ["Potassium", "4.6", "mmol/L", "3.5–5.3"], ["Creatinine", "66", "µmol/L", "45–84"], ["eGFR", "93", "mL/min/1.73 m²", "60 or more"]]),
+        lab("hba1c", "HbA1c", "This week", [["HbA1c", "50", "mmol/mol", "Less than 42", "H"]]),
+        lab("lipids", "Lipid profile (non-fasting)", "This week", [["Total cholesterol", "4.2", "mmol/L", "5.0 or less"], ["Non-HDL cholesterol", "3.0", "mmol/L", "4.0 or less"], ["Triglycerides", "2.1", "mmol/L", "Less than 2.3"]]),
+        lab("liver-first", "Liver profile (before treatment)", "Four months ago", [["ALT", "38", "U/L", "Up to 40"], ["AST", "30", "U/L", "Up to 40"]]),
+        { id: "home", title: "Home blood pressure diary", when: "Last seven days", from: "Recorded by the patient", text: ["Average 132/82 mmHg."] },
+      ],
+      letters: [],
+      observations: [{ when: "Today", text: "Clinic BP 134/82 mmHg. Weight 90 kg (BMI 32)." }, { when: "Three months ago", text: "Clinic BP 160/98 mmHg" }],
+    },
+    stage: stage("later", "context-diabetes-liver-later", "Work up the raised liver test", "Her ALT has risen since she started treatment. What do you do?", [
+      q("z3:weekend", "distractor", "Ask about her weekend", "Friendly, but it does not move the decision on.", { say: "Quiet. Gardening." }),
+      q("z3:worry", "useful", "What worries you about your liver?", "Useful. Her family history explains her fear; tell her what the score shows and what happens next.", { say: "My uncle died of liver disease. He drank, but I don’t much.", after: "z3:fib4" }),
+      q("z3:fib4", "key", "Calculate her FIB-4 score from today’s results", "This is the key check. FIB-4 estimates the risk of liver scarring: below 1.3 low, 1.3 to 3.25 indeterminate, above 3.25 high. An indeterminate score needs a second test.", { result: "Age 46, AST 58, ALT 84, platelets 182. FIB-4 = (46 × 58) ÷ (182 × √84) = 1.60." }),
+      q("z3:alcohol", "useful", "Ask about alcohol using AUDIT-C", "Useful. Alcohol is a common cause of raised liver tests; her intake is within low-risk limits.", { say: "About ten units a week, mostly wine at the weekend. I’ve cut down since the diabetes." }),
+      q("z3:otc", "useful", "Ask about anything she buys herself", "Useful. Herbal supplements, turmeric included, can injure the liver. Stopping it is part of the plan.", { say: "Still the turmeric capsules for my knees. Are they a problem?" }),
+      q("z3:screen", "useful", "Request a liver screen and an ultrasound", "Useful. Other causes must be ruled out before calling it fatty liver disease.", { result: "Requested: hepatitis B and C, ferritin and transferrin saturation, liver autoantibodies and immunoglobulins, and a liver ultrasound." }),
+      q("z3:stop", "distractor", "Stop all her medicines until the liver settles", "Not needed. Her ALT is under three times the upper limit, and stopping everything loses her diabetes, blood pressure and heart protection.", { result: "Not done." }),
+    ]),
+    decision: { prompt: "What is your plan?", options: [
+      { id: "a", text: "Stop metformin and atorvastatin: they caused it", quality: "unsafe", feedback: "Metformin is not the usual cause, and atorvastatin is stopped only if ALT rises above three times the upper limit. Stopping them loses her diabetes and heart protection.", source: "BSG · abnormal liver blood tests" },
+      { id: "b", text: "Indeterminate FIB-4: liver screen, stop turmeric, request an ELF test", quality: "best", feedback: "A FIB-4 of 1.60 sits between 1.3 and 3.25, so advanced fibrosis is neither ruled in nor out. NICE: an ELF test decides who needs a liver specialist. Rule out other causes and stop the supplement meanwhile.", source: LIVER },
+      { id: "c", text: "FIB-4 is low: reassure and repeat in three years", quality: "unsafe", feedback: "1.60 is above the low-risk cut-off of 1.3. Treating it as low risk could miss advanced fibrosis.", source: LIVER },
+      { id: "d", text: "Refer to the liver clinic straight away", quality: "acceptable", feedback: "Not wrong, but an ELF test first spares most people with an indeterminate FIB-4 an unnecessary referral.", source: LIVER },
+    ] },
+    explain: "Your liver test is mildly raised. With diabetes and extra weight, the most common reason is fat building up in the liver. None of your prescribed tablets need stopping, but please stop the turmeric, as some supplements can affect the liver. A score from your blood tests is in the middle range, so one more blood test, called ELF, will tell us whether the liver is scarred. Losing some weight and keeping your sugar down both help the liver.",
+    needsPrescription: false,
+    resources: [
+      { title: "FIB-4 calculator", source: "Built into Flexylen", when: "A raised ALT or suspected fatty liver: score the risk of scarring from age, AST, ALT and platelets. Below 1.3 low; 1.3 to 3.25 indeterminate; above 3.25 high." },
+      { title: NG49.title, source: NG49.source, url: NG49.url, when: "Suspected fatty liver disease: who should have an ELF test, and who should be referred." },
+      { title: BSG_LFT.title, source: BSG_LFT.source, url: BSG_LFT.url, when: "Any abnormal liver blood test: the standard liver screen, and when to refer." },
+      { title: "Atorvastatin", source: "BNF", url: "https://bnf.nice.org.uk/drugs/atorvastatin/", when: "A raised ALT on a statin: when to keep it and when to stop it." },
+    ],
+  },
+};
+
 /** Why each patient has come, in their words. Asked with the same opening question in every visit. */
 const reasons: Record<string, [string, string]> = {
   "foundation": ["f", "To find out whether I really need tablets. I’d rather avoid them if I can."],
@@ -1814,6 +2016,7 @@ const reasons: Record<string, [string, string]> = {
   "context-south-asian-48": ["n", "To find out which tablet would suit me, and why."],
   "context-black-diabetes": ["d", "To find out what the blood pressure means on top of my diabetes."],
   "context-age-58": ["w", "To find out whether I need a tablet, and whether my age changes which one."],
+  "context-diabetes-liver": ["z", "To find out whether the sugar and the blood pressure are linked, and what I need to do."],
   "context-albuminuria": ["l", "To find out whether the protein and my blood pressure are linked."],
 };
 /** What the learner should leave knowing, for each visit: [index of the source in learnMore, title, points, local-practice questions]. */
@@ -1843,6 +2046,6 @@ export const clinicVisits: Record<string, ClinicVisit> = Object.fromEntries(Obje
   const r = reasons[id];
   if (!r) return [id, v];
   const opening = q(`${r[0]}:reason`, "useful", REASON_LABEL, REASON_WHY, { say: r[1] });
-  return [id, { ...v, stages: v.stages.map((st, n) => (n === 0 ? { ...st, bank: [opening, ...st.bank] } : st)), rubric: { ...v.rubric, reason: opening.id }, takeAway: v.takeAway ?? takeAwayFor[id]?.(v), review: reviewFor[id] }];
+  return [id, { ...v, stages: v.stages.map((st, n) => (n === 0 ? { ...st, bank: [opening, ...st.bank] } : st)), rubric: { ...v.rubric, reason: opening.id }, takeAway: v.takeAway ?? takeAwayFor[id]?.(v), review: reviewFor[id], later: laterFor[id] }];
 }));
 

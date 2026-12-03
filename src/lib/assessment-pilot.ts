@@ -344,6 +344,8 @@ export const takeAways: Record<string, TakeAway> = {
   ...Object.fromEntries(Object.entries(fromVisits((v) => v.takeAway)).filter((e): e is [string, TakeAway] => Boolean(e[1]))),
 };
 export type { ReviewVisitData } from "./clinic-visits";
+/** Cases with a later review after the prescription (draft pilot). */
+export const laterVisits = Object.fromEntries(Object.entries(fromVisits((v) => v.later)).filter((e): e is [string, NonNullable<(typeof e)[1]>] => Boolean(e[1])));
 /** Cases where the patient comes back for results (draft pilot). */
 export const reviewVisits = Object.fromEntries(Object.entries(fromVisits((v) => v.review)).filter((e): e is [string, NonNullable<(typeof e)[1]>] => Boolean(e[1])));
 /** Today's clinic reading, offered as a finding at the close of every clinic visit. */

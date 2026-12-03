@@ -4,7 +4,7 @@ import { hypertensionCases } from '@/lib/data';
 const valid = (): LabRequest => ({ ...emptyLabRequest(), stage: 'details', tests: ['renal', 'acr'], clinician: 'Fictional GP', clinicalDetails: 'Fictional hypertension review' });
 describe('two-step laboratory request', () => {
   it('automatically offers laboratory practice in all current cases with blood-test investigations', () => {
-    expect(hypertensionCases).toHaveLength(22);
+    expect(hypertensionCases).toHaveLength(23);
     expect(hypertensionCases.filter(caseHasLabTests).map(c => c.id)).toEqual(hypertensionCases.map(c => c.id));
   });
   it('does not offer laboratory requesting for observation-only cases', () => {

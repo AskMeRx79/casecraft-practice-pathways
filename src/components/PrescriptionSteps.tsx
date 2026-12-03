@@ -94,7 +94,7 @@ function ResourceCards({ items }: { items: PlanResource[] }) {
   return <div data-plan-resources><h4 className="mt-5 text-lg font-bold">Resources for this plan</h4><ul className="mt-2 space-y-2">{items.map((r) => <li key={r.id}><a href={r.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-xl border bg-card p-3"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft text-primary"><Link2 className="size-4" aria-hidden /></span><span className="min-w-0 flex-1"><span className="block font-semibold text-primary">{r.title} · {r.source} <ExternalLink className="inline size-3.5" aria-hidden /></span><span className="block text-sm text-muted-foreground">{r.why}</span></span><ChevronRight className="size-4 text-muted-foreground" aria-hidden /></a></li>)}</ul></div>;
 }
 
-export function PrescriptionSteps({ c, catalogue, practice = "practice", onContinue }: { c: PathwayCase; /** Draft pilot: type-ahead catalogue search; the learner chooses strength, dose, frequency, duration and quantity. */ catalogue?: boolean; /** Draft pilot: "assessment" holds the matched patient resources back until after submission. */ practice?: "practice" | "assessment"; /** Own-page mode: the result replaces the form, and this moves on from it. */ onContinue?: () => void }) {
+export function PrescriptionSteps({ c, catalogue, practice = "practice", onContinue, continueLabel = "Finish the case" }: { c: PathwayCase; continueLabel?: string; /** Draft pilot: type-ahead catalogue search; the learner chooses strength, dose, frequency, duration and quantity. */ catalogue?: boolean; /** Draft pilot: "assessment" holds the matched patient resources back until after submission. */ practice?: "practice" | "assessment"; /** Own-page mode: the result replaces the form, and this moves on from it. */ onContinue?: () => void }) {
   const { state, update } = useApp();
   const d = state.prescriptionDrafts[c.id] ?? emptyPrescription();
   const f = getFormulary(state.formularyId);
@@ -310,7 +310,7 @@ export function PrescriptionSteps({ c, catalogue, practice = "practice", onConti
         <details><summary className="cursor-pointer text-sm font-bold">Attempt history ({attempts.length})</summary>{attempts.map((a, i) => <p className="mt-2 text-xs" key={`${a.at}-${i}`}>{i + 1} · {a.at} · {a.result.passed ? "safe" : "not passed"} · {a.draft.plan} / {a.draft.drug} · {a.result.critical.length} critical omissions</p>)}</details>
       </div>}
       {last && showFeedback && catalogue && <div ref={resultRef} tabIndex={-1} className="scroll-mt-4" data-pad-result>
-        <RxFeedback c={c} attempt={last} attempts={attempts} signedBy={state.settings.learnerName || "Signed"} prescriber={prescriberLine} resources={practice === "assessment" ? resourcesFor(last.draft.followUps) : []} onRetry={() => { setShowFeedback(false); go(0); }} onContinue={onContinue} />
+        <RxFeedback c={c} attempt={last} attempts={attempts} signedBy={state.settings.learnerName || "Signed"} prescriber={prescriberLine} resources={practice === "assessment" ? resourcesFor(last.draft.followUps) : []} onRetry={() => { setShowFeedback(false); go(0); }} onContinue={onContinue} continueLabel={continueLabel} />
       </div>}
     </section>
   );
@@ -324,7 +324,7 @@ const tidy = (text: string) => { const parts = text.split(": "); return parts.le
  * Feedback on the prescription in the same three cards as the consultation debrief: the medicine choice, what to
  * correct, and what to practise next, with the signed prescription alongside. Draft pilot (catalogue page only).
  */
-function RxFeedback({ c, attempt, attempts, signedBy, prescriber, resources, onRetry, onContinue }: { c: PathwayCase; attempt: PrescribingAttempt; attempts: PrescribingAttempt[]; signedBy: string; prescriber: string; resources: ReturnType<typeof resourcesFor>; onRetry: () => void; onContinue?: () => void }) {
+function RxFeedback({ c, attempt, attempts, signedBy, prescriber, resources, onRetry, onContinue, continueLabel }: { c: PathwayCase; attempt: PrescribingAttempt; attempts: PrescribingAttempt[]; signedBy: string; prescriber: string; resources: ReturnType<typeof resourcesFor>; onRetry: () => void; onContinue?: () => void; continueLabel: string }) {
   const { choice, confirmed, passed, items } = prescribingSummary(attempt);
   const good = choice.status === "correct" || choice.status === "no-drug-correct";
   const unsafe = choice.status === "unsafe";
@@ -347,7 +347,7 @@ function RxFeedback({ c, attempt, attempts, signedBy, prescriber, resources, onR
         {!passed && practise && <div className="rounded-xl bg-primary-soft p-4" data-card="practise"><p className="text-xl font-extrabold text-primary">Practise next</p><p className="mt-1">{practise}</p></div>}
         {prescribed && <div className="rounded-xl border bg-card p-4 text-sm" data-rx-recorded><p className="font-bold text-navy">What you prescribed</p><p className="mt-1">{describeProduct(name, product!)}</p>{q && <p className={cn("mt-1 font-semibold", q.ok ? "text-success-strong" : "text-destructive")} data-quantity-check={q.ok ? "ok" : "mismatch"}>{q.ok ? "Quantity matches the dose, frequency and duration." : `Quantity does not match: this dose, frequency and duration need ${q.needed}.`}</p>}<p className="mt-1 text-muted-foreground">Strength and dose are recorded for your supervisor. They are not marked automatically yet.</p></div>}
         {resources.length > 0 && <ResourceCards items={resources} />}
-        <div className="flex flex-wrap items-center gap-2">{onContinue ? <Button size="lg" onClick={onContinue}>Finish the case<ArrowRight aria-hidden /></Button> : <Button asChild size="lg"><Link to="/passport">Continue to Skills Passport</Link></Button>}<Button size="lg" variant="outline" onClick={onRetry}>Correct and resubmit</Button></div>
+        <div className="flex flex-wrap items-center gap-2">{onContinue ? <Button size="lg" onClick={onContinue}>{continueLabel}<ArrowRight aria-hidden /></Button> : <Button asChild size="lg"><Link to="/passport">Continue to Skills Passport</Link></Button>}<Button size="lg" variant="outline" onClick={onRetry}>Correct and resubmit</Button></div>
         <details className="text-sm" data-rx-all-checks><summary className="cursor-pointer font-semibold text-primary">All checks and references</summary>
           {other.length > 0 && <ul className="mt-2 list-disc space-y-1 pl-5">{other.map((t) => <li key={t.key}>{tidy(t.text)}</li>)}</ul>}
           {!confirmed && <p className="mt-2 text-muted-foreground">The medicine choice is not confirmed, so this attempt cannot pass.</p>}

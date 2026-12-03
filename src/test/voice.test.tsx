@@ -20,16 +20,16 @@ beforeEach(() => { h.saved = undefined; });
 describe("voice clips stay in step with the on-screen text", () => {
   it("every opening clip matches its case's current opening line (released or draft); regenerate if the text changes", () => {
     const openings = voiceClips.filter((c) => c.id.startsWith("case:"));
-    expect(openings).toHaveLength(28);
+    expect(openings).toHaveLength(29);
     for (const c of openings) {
       const kase = [...lipidCases, ...hypertensionCases].find((k) => `case:${k.id}` === c.id);
       expect(kase, c.id).toBeDefined();
       expect(c.matches, c.id).toBe(kase!.draftOpening ?? kase!.opening);
     }
-    expect(Object.keys(draftOpenings)).toHaveLength(18);
+    expect(Object.keys(draftOpenings)).toHaveLength(19);
     expect(OPENINGS_RELEASE).toEqual({ status: "approved", on: "2026-11-29" });
     for (const k of hypertensionCases.slice(4)) { expect(k.opening, k.id).toBe(draftOpenings[k.id]); expect(k.draftOpening).toBeUndefined(); }
-    expect(new Set(hypertensionCases.map((k) => k.opening)).size).toBe(22);
+    expect(new Set(hypertensionCases.map((k) => k.opening)).size).toBe(23);
     const gated = openingFor("frailty", { status: "draft" });
     expect(gated.opening).toMatch(/safest for me/); expect(gated.draftOpening).toBe(draftOpenings["frailty"]);
   });
@@ -50,8 +50,8 @@ describe("voice clips stay in step with the on-screen text", () => {
     // Lercanidipine is text-only for now: no narration has been recorded for it
     const narrated = drugMonographs.filter((d) => d.id !== "lercanidipine");
     for (const d of narrated) expect(voiceClips.find((c) => c.id === `monograph:${d.id}`)?.matches, d.id).toBe(monographNarration(d));
-    expect(voiceClips).toHaveLength(28 + 16 + coachClips.length + clinicalTechniques.length + 1 + narrated.length);
-    expect(coachClips).toHaveLength(11 + 28 + 187);
+    expect(voiceClips).toHaveLength(29 + 16 + coachClips.length + clinicalTechniques.length + 1 + narrated.length);
+    expect(coachClips).toHaveLength(11 + 28 + 187 + 21);
   });
   it("spoken scripts say symbols and codes in words", () => {
     expect(toSpoken("Severe BP ≥180/120 mmHg | see NG136")).toBe("Severe BP at least 180 over 120 millimetres of mercury. see N G 1 3 6");
