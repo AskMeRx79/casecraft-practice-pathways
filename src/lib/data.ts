@@ -209,7 +209,7 @@ export const cohort = [
 ];
 
 export const modulePacks = [
-  { id: "pack-htn", title: "Hypertension pathway & academy", sizeMb: 18.4, contents: "22 cases, inclusive portraits, 7 examination diagrams, 6 monographs, dated curated summaries, Journal Club, demo formulary/supply, prescribing rules and reflection" },
+  { id: "pack-htn", title: "Hypertension pathway & academy", sizeMb: 18.4, contents: "23 cases, inclusive portraits, 7 examination diagrams, 6 monographs, dated curated summaries, Journal Club, demo formulary/supply, prescribing rules and reflection" },
   { id: "pack-ckd", title: "CKD & medicines (coming soon)", sizeMb: 14.1, contents: "Pre-release" },
 ];
 

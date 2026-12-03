@@ -54,7 +54,8 @@ export const draftOpenings:Record<string,string>={
  "context-south-asian-48": "My readings have been high. I’d like to know which tablet would suit me best.",
  "context-black-diabetes": "I already take metformin for my diabetes. Now they say my blood pressure is high too.",
  "context-age-58": "I’ve just turned 58 and my blood pressure is up. Does my age change which tablet I’d get?",
- "context-albuminuria": "They found protein in my urine, and my blood pressure is high. Are the two linked?"
+ "context-albuminuria": "They found protein in my urine, and my blood pressure is high. Are the two linked?",
+ "context-diabetes-liver": "The nurse said my sugar test and my blood pressure both came back high. Is that two problems or one?"
 };
 export function openingFor(id:string,release:ReleaseSwitch=OPENINGS_RELEASE):{opening:string;draftOpening?:string}{
  const line=draftOpenings[id];

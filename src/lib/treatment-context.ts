@@ -19,5 +19,6 @@ export const contrastContexts:Record<string,TreatmentContext> = {
  'context-black-diabetes':{age:48,familyOrigin:'Black African family origin',blackAfricanCaribbean:true,diabetes:true},
  'context-age-58':{age:58,familyOrigin:'East Asian family origin',blackAfricanCaribbean:false,diabetes:false},
  'context-albuminuria':{age:58,familyOrigin:'African-Caribbean family origin',blackAfricanCaribbean:true,diabetes:true,albuminuria:true},
+ 'context-diabetes-liver':{age:46,familyOrigin:'African-Caribbean family origin',blackAfricanCaribbean:true,diabetes:true},
 };
 export const isContrastCase=(id:string)=>Object.hasOwn(contrastContexts,id);
