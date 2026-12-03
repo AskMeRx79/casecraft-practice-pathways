@@ -13,6 +13,11 @@ vi.mock("@tanstack/react-router", () => ({ Link: ({ children }: { children: Reac
 vi.mock("@/components/EvidenceDrawer", () => ({ EvidenceDrawer: () => null }));
 vi.mock("@/components/AdvisorLadder", () => ({ AdvisorLadder: () => null }));
 vi.mock("@/components/OfflineDownload", () => ({ OfflineDownload: () => null }));
+// Hypertension cases now open as clinic visits. This file tests the plain case flow, which cases without a clinic
+// visit still use, so case 1 is shown here without its clinic visit, prescription page or scene.
+vi.mock("@/lib/assessment-pilot", async (orig) => ({ ...(await orig<typeof import("@/lib/assessment-pilot")>()), assessmentPilotFor: () => undefined }));
+vi.mock("@/lib/clinic-scene", async (orig) => ({ ...(await orig<typeof import("@/lib/clinic-scene")>()), clinicSceneFor: () => undefined }));
+vi.mock("@/lib/medicine-catalogue", async (orig) => ({ ...(await orig<typeof import("@/lib/medicine-catalogue")>()), rxPageFor: () => false }));
 afterEach(cleanup);
 const foundation = hypertensionCases[0];
 describe("Initiation teaching rules", () => {

@@ -20,10 +20,10 @@ const words = (t: string) => t.trim().split(/\s+/).length;
 const ids = Object.keys(clinicVisits);
 
 describe("Clinic visits rolled out beyond case 4 (draft): content", () => {
-  it("covers every hypertension case except case 4, which has its own file, and stays a draft for educators", () => {
+  it("covers every hypertension case except case 4, which has its own file, and is released to learners", () => {
     expect(["complex", ...ids].sort()).toEqual(hypertensionCasesAll.map((c) => c.id).sort());
     expect(ids).toEqual(["foundation", "intermediate", "advanced", "first-prescription", "young-adult", "step-two", "ace-renal", "severe-bp", "pregnancy-planning", "frailty", "resistant-ckd", "amlodipine-oedema", "albuminuric-ckd", "supply-shortage", "pregnancy-26", "carehome-dysphagia", "context-black-48", "context-south-asian-48", "context-black-diabetes", "context-age-58", "context-albuminuria", "context-diabetes-liver"]);
-    for (const id of ids) { expect(assessmentPilotFor(id, false), id).toBeUndefined(); expect(assessmentPilotFor(id, true)?.decisions.map((d) => d.id), id).toEqual(clinicVisits[id]!.pilot.decisions.map((d) => d.id)); }
+    for (const id of ids) for (const educator of [false, true]) expect(assessmentPilotFor(id, educator)?.decisions.map((d) => d.id), id).toEqual(clinicVisits[id]!.pilot.decisions.map((d) => d.id));
   });
   it.each(ids)("%s: four stages, one key question each, not listed first, with distractors and a reply or result for everything", (id) => {
     const v = clinicVisits[id]!, c = hypertensionCases.find((x) => x.id === id)!;
@@ -272,6 +272,9 @@ describe("Clinic visits rolled out beyond case 4 (draft): each case opens and ru
     // Whether a prescription is right at this visit matches what the pad accepts
     const drugs = scenarioFor(id)!.safeDrugs.filter((d) => d !== "none");
     expect(drugs.length > 0).toBe(r.needsPrescription);
+    // The patient speaks the opening and every reply, from the exact on-screen text
+    expect(getClip(`review:${id}`)?.matches, `review:${id}`).toBe(r.opening);
+    for (const i of r.stage.bank.filter((x) => x.say)) expect(getClip(`coach:${id}:${i.id}`)?.matches, i.id).toBe(i.say);
   });
   it("case 23: two new diagnoses, then a raised ALT three months later worked up with FIB-4", () => {
     const v = clinicVisits["context-diabetes-liver"]!;
