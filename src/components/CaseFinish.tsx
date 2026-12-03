@@ -35,9 +35,10 @@ export function CaseFinish({ c, pilot, progress, attempt, expectsPrescription, n
   const next = [...(summary?.practise ?? []), ...(rx && !rx.passed ? rx.items.slice(0, 1).map((t) => t.detail && t.detail !== t.text ? t.detail : tidy(t.text)) : []), ...toFind].slice(0, 4);
   const carry = next.length ? next : (take?.points ?? []).slice(0, 2);
   return (
-    <section className="max-w-2xl space-y-5" aria-label="Case complete" data-case-finish>
+    <section className="space-y-5" aria-label="Case complete" data-case-finish>
       <Button variant="ghost" className="-ml-3" onClick={onBack}><ArrowLeft aria-hidden />Back</Button>
       <h2 className="text-2xl font-extrabold">Case complete</h2>
+      <div className="grid items-start gap-5 min-[900px]:grid-cols-2">
       <div className="rounded-xl border bg-card p-4" data-finish-summary>
         <div className="flex items-baseline justify-between gap-2"><p className="text-xl font-extrabold text-navy">Your consultation</p>{rubric && <p className="text-xl font-extrabold text-navy" data-finish-score>{rubric.total} / {rubric.max}</p>}</div>
         <ul className="mt-2 divide-y">{rows.map((r) => <li key={r.id} className="flex items-start gap-3 py-2.5" data-finish-row={r.id} data-ok={r.ok ? "yes" : "no"}>
@@ -46,6 +47,7 @@ export function CaseFinish({ c, pilot, progress, attempt, expectsPrescription, n
         </li>)}</ul>
       </div>
       {carry.length > 0 && <div className="rounded-xl bg-primary-soft p-4" data-finish-carry><p className="text-xl font-extrabold text-primary">Take to your next clinic</p><ul className="mt-1 list-disc space-y-1 pl-5">{carry.map((x) => <li key={x}>{x}</li>)}</ul></div>}
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         {nextCase ? <Button asChild size="lg"><CaseLink topic={topic} caseId={nextCase.id}>Next case: {nextCase.title}<ArrowRight aria-hidden /></CaseLink></Button> : <Button asChild size="lg"><Link to="/passport">See your Skills Passport<ArrowRight aria-hidden /></Link></Button>}
         {declined && !noDrugIsRight && onWritePrescription && <Button size="lg" variant="outline" onClick={onWritePrescription} data-write-rx>Write the prescription</Button>}

@@ -206,7 +206,7 @@ export function AssessmentDebrief({ c, pilot, progress, onExplain, onReview, onF
         {mode === "guided" && coach.picks > 0 && <p className="mt-1 text-sm" data-coach-summary>You found {coach.keysFound} of {coach.keys} key questions in {coach.picks} picks{coach.unhelpful ? `, ${coach.unhelpful} of them unhelpful` : ", none of them unhelpful"}.</p>}
       </div>
 
-      {hybrid && first?.dialogue && summary && <>
+      {hybrid && first?.dialogue && summary && <div className="grid items-start gap-5 min-[900px]:grid-cols-[minmax(0,1fr)_21rem]" data-debrief-layout><div className="min-w-0 space-y-5">
         <div className={cn("rounded-xl border p-4", first.dialogue.classificationCorrect ? "border-success bg-success-soft" : "border-destructive bg-destructive-soft")} data-card="decision" data-correct={first.dialogue.classificationCorrect ? "yes" : "no"}>
           <p className={cn("flex items-center gap-2 text-xl font-extrabold", first.dialogue.classificationCorrect ? "text-success-strong" : "text-destructive")}>{first.dialogue.classificationCorrect ? <CheckCircle2 className="size-6" aria-hidden /> : <XCircle className="size-6" aria-hidden />}{pilot.nouns[first.decisionId] ?? "Decision"} {first.dialogue.classificationCorrect ? "correct" : "not supported"}</p>
           <p className="mt-1">{first.dialogue.classificationCorrect ? pilot.correctLine : `You chose “${chosen?.text}”. ${chosen?.feedback ?? ""}`}</p>
@@ -222,6 +222,7 @@ export function AssessmentDebrief({ c, pilot, progress, onExplain, onReview, onF
             <ul className="mt-2 divide-y text-sm">{rubric.rows.map((r) => <li key={r.id} className="flex items-start gap-3 py-2" data-rubric-row={r.id} data-rubric-score={r.score}><span className={cn("grid size-7 shrink-0 place-items-center rounded-md text-sm font-extrabold", tone[r.score])} aria-label={`Score ${r.score} of 2`}>{r.score}</span><span className="min-w-0"><span className="block font-semibold text-navy">{r.criterion}</span><span className="block text-muted-foreground">{r.note}</span></span></li>)}</ul>
             <details className="mt-2 text-xs text-muted-foreground"><summary className="cursor-pointer font-semibold text-primary">How this is scored</summary><p className="mt-1">Each line is scored 0, 1 or 2 from the practice consultation form. Every line is scored from what you asked and what you chose. Nothing depends on typing. Not assessed here: {rubricNotAssessed.join("; ").toLowerCase()}.</p></details>
           </div>); })()}
+        </div><aside className="min-w-0 space-y-5" aria-label="Take away and evidence">
         {take && <div className="rounded-xl border bg-card p-4" data-card="take-away">
           <p className="text-xl font-extrabold text-navy">Take away</p>
           <p className="text-sm font-semibold text-muted-foreground">{take.title}</p>
@@ -248,7 +249,7 @@ export function AssessmentDebrief({ c, pilot, progress, onExplain, onReview, onF
             <Button size="sm" variant="outline" onClick={() => onReview(first.decisionId)}>Try the decision again</Button>
           </div>
         </details>
-      </>}
+      </aside></div>}
 
       <div hidden={hybrid} className="grid overflow-hidden rounded-xl border sm:grid-cols-3" role="tablist" aria-label="Debrief sections">
         {([["result", "Your result"], ["checked", "What you checked"], ["explain", "Explain it"]] as const).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cn("min-h-11 px-3 py-2 text-sm font-bold", tab === id ? "bg-primary text-primary-foreground" : "bg-card text-navy")}>{label}</button>)}

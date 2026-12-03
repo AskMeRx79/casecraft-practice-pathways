@@ -267,7 +267,7 @@ main summary { padding-block: 0.625rem; }
 main p:not([class*="flex"]):not([class*="grid"]), main li > span.block { max-width: 75ch; }
 main [data-prescription-paper] .text-xs { font-size: 0.75rem; line-height: 1rem; }
 main [data-prescription-paper] p { max-width: none; }
-main [data-case-steps] button { min-height: 0; }
+main [data-case-steps] button { min-height: 0 !important; }
 main [data-case-steps] li { white-space: nowrap; }
 
 /* One card style everywhere: a flat surface with the section's coloured top edge, no gloss or lift. */
