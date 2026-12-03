@@ -167,7 +167,7 @@ export const gems: Gem[] = [
     topic: "lipids",
     governance: releasedGovernance("NICE NG238 (2023); NICE CG71; NICE TA385, TA694, TA733; NHS England AAC lipid summary", "2026-11-28"),
     boxes: [
-      { title: "Assess", icon: "ask", kind: "list", items: ["Full lipid profile with **non-HDL**; **no fasting**", "**QRISK3** — not in **T1DM, CKD, FH, age ≥85**", "Exclude **secondary causes**: TSH, HbA1c, ALT, eGFR, ACR, alcohol"], source: "Based on NICE NG238 (risk assessment) · checked 28 Nov 2026" },
+      { title: "Assess", icon: "ask", kind: "list", items: ["Lipid profile with **non-HDL**; **no fasting**", "**QRISK3** — not in **T1DM, CKD, FH, age ≥85**", "**Secondary causes**: HbA1c, ALT, eGFR, ACR, alcohol; TSH if symptomatic"], source: "Based on NICE NG238 (risk assessment) · checked 28 Nov 2026" },
       { title: "Primary prevention", icon: "target", kind: "list", tone: "do", items: ["**QRISK3 ≥10%** → offer **atorvastatin 20 mg**", "**Below 10%** → **lifestyle first**", "Share **absolute risk**; decide together"],
         detail: ["A statin can still be offered below 10% if, after discussing risks and benefits, the person wants one, or if QRISK3 may underestimate their risk (NICE NG238 1.6)."], source: "Based on NICE NG238 (primary prevention) · checked 28 Nov 2026" },
       lipidLifestyleBox,
