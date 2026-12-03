@@ -52,7 +52,7 @@ describe("Clinic visits rolled out beyond case 4 (draft): content", () => {
     expect(d.prompt).toBe("What is your assessment?");
     expect(d.options).toHaveLength(4);
     expect(d.options.filter((o) => o.quality === "best")).toHaveLength(1);
-    for (const o of d.options) { expect(words(o.text), o.id).toBeLessThanOrEqual(10); expect(words(o.feedback), o.id).toBeLessThanOrEqual(50); expect(o.source).toMatch(/NICE NG(136|148|133|203|28)|Specialist Pharmacy Service/); }
+    for (const o of d.options) { expect(words(o.text), o.id).toBeLessThanOrEqual(10); expect(words(o.feedback), o.id).toBeLessThanOrEqual(50); expect(o.source).toMatch(/NICE (NG(136|148|133|203|28)|PH38)|Specialist Pharmacy Service/); }
     const keys = v.stages.flatMap((s) => s.bank).filter((i) => i.kind === "key").map((i) => i.actionId);
     const essential = v.pilot.essential[d.id]!;
     expect(essential.length).toBeGreaterThanOrEqual(3);
@@ -264,7 +264,7 @@ describe("Clinic visits rolled out beyond case 4 (draft): each case opens and ru
     expect(r.decision.options.filter((o) => o.quality === "best")).toHaveLength(1);
     expect(r.decision.options[0]!.quality).not.toBe("best");
     expect(r.decision.options.some((o) => o.quality === "unsafe")).toBe(true);
-    for (const o of r.decision.options) { expect(o.text.split(/\s+/).length, o.text).toBeLessThanOrEqual(14); expect(o.feedback.split(/\s+/).length, o.text).toBeLessThanOrEqual(50); expect(o.source).toMatch(/NICE NG(136|28|49)|BSG/); }
+    for (const o of r.decision.options) { expect(o.text.split(/\s+/).length, o.text).toBeLessThanOrEqual(14); expect(o.feedback.split(/\s+/).length, o.text).toBeLessThanOrEqual(50); expect(o.source).toMatch(/NICE (NG(136|28|49)|PH38)|BSG/); }
     // Full reports, each with ranges; a flag only ever sits on a test that has a range
     expect(r.record.reports!.length).toBeGreaterThanOrEqual(6);
     for (const rep of r.record.reports!) for (const t of rep.tests ?? []) expect(t.range, `${rep.id} ${t.name}`).toBeTruthy();

@@ -9,7 +9,7 @@ every Sunday evening and opens a pull request. Nothing goes live until the clini
 |---|---|---|
 | PubMed | PubMed connector: `search_articles`, then `get_article_metadata` | Covers Lancet, NEJM, JAMA, BMJ, Eur Heart J, Hypertension, J Hypertens and others |
 | MHRA Drug Safety Update | `https://www.gov.uk/api/search.json?filter_format=drug_safety_update&order=-public_timestamp&count=20&fields=title,link,public_timestamp,description`, then `https://www.gov.uk/api/content<link>` | Needs `www.gov.uk` allowed |
-| NICE | `https://www.nice.org.uk/guidance/<id>` for each guideline the cases cite (NG136, NG133, NG203, NG148) | Needs `www.nice.org.uk` allowed. Record only a change of "last updated" date and what changed |
+| NICE | `https://www.nice.org.uk/guidance/<id>` for every guideline in `src/lib/guidelines.ts`, and `.../chapter/Update-information` when the date has moved | Needs `www.nice.org.uk` allowed. NICE CKS is UK-only and licensed separately: do not use it |
 | BNF | Not reachable (UK visitors only) | Link only; the clinical lead checks |
 
 ## Each week
@@ -18,7 +18,7 @@ every Sunday evening and opens a pull request. Nothing goes live until the clini
 2. Search for items from the last 14 days (the overlap catches late indexing):
    - PubMed: randomised trials, meta-analyses and guidelines on hypertension in adults in the journals above.
    - MHRA: any update naming a medicine in `src/lib/medicine-catalogue.ts`, or about blood pressure.
-   - NICE: the "last updated" date of each guideline, compared with the date in the last entry for it.
+   - NICE: the "last updated" date of each guideline in `src/lib/guidelines.ts`, compared with its `lastUpdated`. If it has moved, read the Update information page, update `lastUpdated`, `checked` and `latestChange`, and correct any summarised recommendation that changed. List every case that cites a changed recommendation in the pull request.
 3. Keep only what could change what a pharmacist prescriber does or says in a UK primary-care consultation.
    Leave out pulmonary hypertension, surgery, devices, animal work and health-system studies. Aim for 0 to 6 items; an empty week is fine.
 4. Write each item in our own words: `summary` (what it found, with the main number) and `practice` (what it means at the consultation). Two sentences each at most. Never copy the abstract.

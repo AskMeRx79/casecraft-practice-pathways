@@ -4,6 +4,7 @@
 // Everything here is fictional and written for training. Patient replies have no voice clips yet.
 import type { Decision } from "./data";
 import type { LabReport, TakeAway, AssessmentPilot, CloseOption, CoachItem, CoachKind, CoachStage, ConsultationCue, PatientRecord, VisitObservations } from "./assessment-pilot";
+import { cite, guidelineLink } from "./guidelines";
 /** The opening question in every clinic visit: why the patient has come and what they hope for. */
 export const REASON_LABEL = "What were you hoping we could do today?";
 export const REASON_WHY = "Useful. Opening with the reason for the visit tells you what the patient expects, before you start on your own agenda.";
@@ -30,7 +31,7 @@ type Extra = { action?: string; say?: string; result?: string; after?: string; r
 const q = (id: string, kind: CoachKind, label: string, response: string, x: Extra = {}): CoachItem => ({ id, kind, label, response, ...(x.ref ? { ref: x.ref } : {}), ...(x.action ? { actionId: x.action } : {}), ...(x.say ? { say: x.say } : {}), ...(x.result ? { result: x.result } : {}), ...(x.after ? { after: x.after } : {}) });
 const opt = (id: string, text: string, quality: "best" | "acceptable" | "unsafe", feedback: string, source: string, consequence: string) => ({ id, text, quality, feedback, source, consequence });
 const plan = (id: string, text: string, quality: CloseOption["quality"], why: string, monitoring = false): CloseOption => ({ id, text, quality, why, ...(monitoring ? { monitoring: true } : {}) });
-const NG136 = { title: "Hypertension in adults: diagnosis and management (NG136)", source: "NICE", url: "https://www.nice.org.uk/guidance/ng136" };
+const NG136 = guidelineLink("ng136");
 const BHF_HOME = { title: "How to measure your blood pressure at home", source: "British Heart Foundation", url: "https://www.bhf.org.uk/informationsupport/heart-matters-magazine/medical/tests/blood-pressure-measuring-at-home" };
 const positions = (who: "her" | "his") => [
   { id: "couch", text: `Sitting on the couch edge, legs hanging, arm at ${who} side` },
@@ -1662,11 +1663,12 @@ const contextAlbuminuria: ClinicVisit = {
 
 /** A laboratory panel: [test, value, unit, reference range, flag]. Fictional laboratory. */
 const lab = (id: string, title: string, when: string, tests: [string, string, string, string, ("H" | "L")?][]): LabReport => ({ id, title, when, from: "Northfield Pathology (fictional)", tests: tests.map(([name, value, unit, range, flag]) => ({ name, value, ...(unit ? { unit } : {}), range, ...(flag ? { flag } : {}) })) });
-const NG28 = { title: "Type 2 diabetes in adults: management (NG28)", source: "NICE", url: "https://www.nice.org.uk/guidance/ng28" };
-const NG49 = { title: "Non-alcoholic fatty liver disease: assessment and management (NG49)", source: "NICE", url: "https://www.nice.org.uk/guidance/ng49" };
+const NG28 = guidelineLink("ng28");
+const NG49 = guidelineLink("ng49");
+const PH38 = guidelineLink("ph38");
 const BSG_LFT = { title: "Guidelines on the management of abnormal liver blood tests (Gut 2018;67:6–19)", source: "British Society of Gastroenterology", url: "https://doi.org/10.1136/gutjnl-2017-314924" };
-const DIAG_T2 = "NICE NG28 · diagnosing type 2 diabetes";
-const LIVER = "NICE NG49 · fatty liver disease: testing for advanced fibrosis";
+const DIAG_T2 = cite("ph38", "1.5.7");
+const LIVER = cite("ng49", "1.3.2");
 // ---------------------------------------------------------------- Case 23: Two New Diagnoses, Then the Liver
 const Z = "context-diabetes-liver-assessment";
 const diabetesLiver: ClinicVisit = {
@@ -1710,7 +1712,7 @@ const diabetesLiver: ClinicVisit = {
     ]),
     stage("results", Z, "Check results and history", "Before you close, what else do you need to see?", [
       q("z:cxr", "distractor", "Request a chest X-ray", "Not part of the assessment.", { result: "Chest X-ray requested. There is no result today." }),
-      q("z:bloods", "key", "Review her blood and urine results", "This is the key check. One HbA1c of 52 is in the diabetes range; normal kidney function and urine mean no kidney involvement yet.", { action: "bloods", result: "HbA1c 52 mmol/mol on a single sample. eGFR 96, potassium 4.2. Urine ACR 1.1 mg/mmol. ALT 38. Full reports are in her record." }),
+      q("z:bloods", "key", "Review her blood and urine results", "This is the key check. One HbA1c of 52 is in the diabetes range; normal kidney function and urine mean no kidney involvement yet.", { action: "bloods", result: "HbA1c 52 mmol/mol on a single sample. eGFR 96, potassium 4.2. Urine ACR 1.1 mg/mmol. ALT 46. Full reports are in her record." }),
       q("z:ogtt", "distractor", "Arrange an oral glucose tolerance test", "Not needed. A repeat HbA1c is the confirmatory test here.", { result: "Not requested." }),
       q("z:history", "useful", "Review her other conditions and family history", "Useful. A mother with type 2 diabetes and a father with a stroke add to her risk.", { action: "history", result: "No kidney, heart or liver disease recorded. Mother had type 2 diabetes; father had a stroke at 62." }),
     ]),
@@ -1722,7 +1724,7 @@ const diabetesLiver: ClinicVisit = {
     reports: [
       lab("hba1c", "HbA1c", "Last week", [["HbA1c", "52", "mmol/mol", "Less than 42", "H"]]),
       lab("renal", "Renal profile", "Last week", [["Sodium", "139", "mmol/L", "133–146"], ["Potassium", "4.2", "mmol/L", "3.5–5.3"], ["Urea", "4.4", "mmol/L", "2.5–7.8"], ["Creatinine", "62", "µmol/L", "45–84"], ["eGFR", "96", "mL/min/1.73 m²", "60 or more"]]),
-      lab("liver", "Liver profile", "Last week", [["ALT", "38", "U/L", "Up to 40"], ["Alkaline phosphatase", "81", "U/L", "30–130"], ["Bilirubin", "8", "µmol/L", "Up to 21"], ["Albumin", "42", "g/L", "35–50"]]),
+      lab("liver", "Liver profile", "Last week", [["ALT", "46", "U/L", "Up to 40", "H"], ["Alkaline phosphatase", "81", "U/L", "30–130"], ["Bilirubin", "8", "µmol/L", "Up to 21"], ["Albumin", "42", "g/L", "35–50"]]),
       lab("fbc", "Full blood count", "Last week", [["Haemoglobin", "131", "g/L", "115–165"], ["White cell count", "6.6", "×10⁹/L", "4.0–11.0"], ["Platelets", "196", "×10⁹/L", "150–400"]]),
       lab("lipids", "Lipid profile (non-fasting)", "Last week", [["Total cholesterol", "5.8", "mmol/L", "5.0 or less", "H"], ["HDL cholesterol", "1.1", "mmol/L", "More than 1.2", "L"], ["Non-HDL cholesterol", "4.7", "mmol/L", "4.0 or less", "H"], ["Triglycerides", "2.4", "mmol/L", "Less than 2.3", "H"]]),
       lab("urine", "Urine albumin:creatinine ratio", "Last week", [["Albumin:creatinine ratio", "1.1", "mg/mmol", "Less than 3"]]),
@@ -1838,7 +1840,7 @@ const reviewFor: Record<string, ReviewVisitData> = {
         lab("hba1c", "HbA1c (first sample)", "Three weeks ago", [["HbA1c", "52", "mmol/mol", "Less than 42", "H"]]),
         lab("renal", "Renal profile", "Three weeks ago", [["Sodium", "139", "mmol/L", "133–146"], ["Potassium", "4.2", "mmol/L", "3.5–5.3"], ["Creatinine", "62", "µmol/L", "45–84"], ["eGFR", "96", "mL/min/1.73 m²", "60 or more"]]),
         lab("urine", "Urine albumin:creatinine ratio", "Three weeks ago", [["Albumin:creatinine ratio", "1.1", "mg/mmol", "Less than 3"]]),
-        lab("liver", "Liver profile", "Three weeks ago", [["ALT", "38", "U/L", "Up to 40"], ["AST", "30", "U/L", "Up to 40"], ["Alkaline phosphatase", "81", "U/L", "30–130"], ["Bilirubin", "8", "µmol/L", "Up to 21"]]),
+        lab("liver", "Liver profile", "Three weeks ago", [["ALT", "46", "U/L", "Up to 40", "H"], ["AST", "34", "U/L", "Up to 40"], ["Alkaline phosphatase", "81", "U/L", "30–130"], ["Bilirubin", "8", "µmol/L", "Up to 21"]]),
         lab("lipids", "Lipid profile (non-fasting)", "Three weeks ago", [["Total cholesterol", "5.8", "mmol/L", "5.0 or less", "H"], ["Non-HDL cholesterol", "4.7", "mmol/L", "4.0 or less", "H"]]),
         { id: "qrisk", title: "Cardiovascular risk (QRISK3)", when: "Last week", from: "Diabetes clinic (fictional)", text: ["10-year risk of heart attack or stroke: 14%."] },
       ],
@@ -1862,7 +1864,8 @@ const reviewFor: Record<string, ReviewVisitData> = {
     explain: "Your second test confirms type 2 diabetes, and the nurse has started treatment for it. For your blood pressure, the best first tablet when someone has diabetes is one that also protects the kidneys, called an ARB. It won’t harm your kidneys; I’ll check them with a blood test one to two weeks after you start, and your blood pressure in four weeks.",
     needsPrescription: true,
     resources: [
-      { title: NG28.title, source: NG28.source, url: NG28.url, when: "An HbA1c of 48 or more: repeat it to confirm if there are no symptoms. First-line treatment is modified-release metformin plus an SGLT-2 inhibitor, started one at a time (updated February 2026)." },
+      { title: PH38.title, source: PH38.source, url: PH38.url, when: "An HbA1c of 48 or more without symptoms: carry out a second test before diagnosing type 2 diabetes (1.5.7)." },
+      { title: NG28.title, source: NG28.source, url: NG28.url, when: "Type 2 diabetes confirmed: first-line treatment is modified-release metformin plus an SGLT-2 inhibitor, started one at a time (updated February 2026)." },
       { title: NG136.title, source: NG136.source, url: NG136.url, when: "Choosing the first blood pressure tablet: type 2 diabetes comes before age and family origin." },
       { title: "Losartan potassium", source: "BNF", url: "https://bnf.nice.org.uk/drugs/losartan-potassium/", when: "Before you prescribe: starting dose, kidney and potassium monitoring, and interactions." },
     ],
@@ -1962,7 +1965,7 @@ const laterFor: Record<string, ReviewVisitData> = {
         lab("renal", "Renal profile", "This week", [["Sodium", "140", "mmol/L", "133–146"], ["Potassium", "4.6", "mmol/L", "3.5–5.3"], ["Creatinine", "66", "µmol/L", "45–84"], ["eGFR", "93", "mL/min/1.73 m²", "60 or more"]]),
         lab("hba1c", "HbA1c", "This week", [["HbA1c", "50", "mmol/mol", "Less than 42", "H"]]),
         lab("lipids", "Lipid profile (non-fasting)", "This week", [["Total cholesterol", "4.2", "mmol/L", "5.0 or less"], ["Non-HDL cholesterol", "3.0", "mmol/L", "4.0 or less"], ["Triglycerides", "2.1", "mmol/L", "Less than 2.3"]]),
-        lab("liver-first", "Liver profile (before treatment)", "Four months ago", [["ALT", "38", "U/L", "Up to 40"], ["AST", "30", "U/L", "Up to 40"]]),
+        lab("liver-first", "Liver profile (before treatment)", "Four months ago", [["ALT", "46", "U/L", "Up to 40", "H"], ["AST", "34", "U/L", "Up to 40"]]),
         { id: "home", title: "Home blood pressure diary", when: "Last seven days", from: "Recorded by the patient", text: ["Average 132/82 mmHg."] },
       ],
       letters: [],
@@ -1975,10 +1978,10 @@ const laterFor: Record<string, ReviewVisitData> = {
       q("z3:alcohol", "useful", "Ask about alcohol using AUDIT-C", "Useful. Alcohol is a common cause of raised liver tests; her intake is within low-risk limits.", { say: "About ten units a week, mostly wine at the weekend. I’ve cut down since the diabetes." }),
       q("z3:otc", "useful", "Ask about anything she buys herself", "Useful. Herbal supplements, turmeric included, can injure the liver. Stopping it is part of the plan.", { say: "Still the turmeric capsules for my knees. Are they a problem?" }),
       q("z3:screen", "useful", "Request a liver screen and an ultrasound", "Useful. Other causes must be ruled out before calling it fatty liver disease.", { result: "Requested: hepatitis B and C, ferritin and transferrin saturation, liver autoantibodies and immunoglobulins, and a liver ultrasound." }),
-      q("z3:stop", "distractor", "Stop all her medicines until the liver settles", "Not needed. Her ALT is under three times the upper limit, and stopping everything loses her diabetes, blood pressure and heart protection.", { result: "Not done." }),
+      q("z3:stop", "distractor", "Stop all her medicines until the liver settles", "Not needed. Her ALT was raised before treatment and has not doubled since the statin, and stopping everything loses her diabetes, blood pressure and heart protection.", { result: "Not done." }),
     ]),
     decision: { prompt: "What is your plan?", options: [
-      { id: "a", text: "Stop metformin and atorvastatin: they caused it", quality: "unsafe", feedback: "Metformin is not the usual cause, and atorvastatin is stopped only if ALT rises above three times the upper limit. Stopping them loses her diabetes and heart protection.", source: "BSG · abnormal liver blood tests" },
+      { id: "a", text: "Stop metformin and atorvastatin: they caused it", quality: "unsafe", feedback: "Her ALT was already raised before treatment. NICE: keep statins in MASLD unless liver enzymes double within three months of starting; hers went from 46 to 84, less than double. Stopping loses her diabetes and heart protection.", source: cite("ng49", "1.7.2") },
       { id: "b", text: "Indeterminate FIB-4: liver screen, stop turmeric, request an ELF test", quality: "best", feedback: "A FIB-4 of 1.60 sits between 1.3 and 3.25, so advanced fibrosis is neither ruled in nor out. NICE: an ELF test decides who needs a liver specialist. Rule out other causes and stop the supplement meanwhile.", source: LIVER },
       { id: "c", text: "FIB-4 is low: reassure and repeat in three years", quality: "unsafe", feedback: "1.60 is above the low-risk cut-off of 1.3. Treating it as low risk could miss advanced fibrosis.", source: LIVER },
       { id: "d", text: "Refer to the liver clinic straight away", quality: "acceptable", feedback: "Not wrong, but an ELF test first spares most people with an indeterminate FIB-4 an unnecessary referral.", source: LIVER },
@@ -1987,9 +1990,9 @@ const laterFor: Record<string, ReviewVisitData> = {
     needsPrescription: false,
     resources: [
       { title: "FIB-4 calculator", source: "Built into Flexylen", when: "A raised ALT or suspected fatty liver: score the risk of scarring from age, AST, ALT and platelets. Below 1.3 low; 1.3 to 3.25 indeterminate; above 3.25 high." },
-      { title: NG49.title, source: NG49.source, url: NG49.url, when: "Suspected fatty liver disease: who should have an ELF test, and who should be referred." },
+      { title: NG49.title, source: NG49.source, url: NG49.url, when: "Suspected MASLD: test for advanced fibrosis with ELF (10.51 or above means refer); keep statins unless liver enzymes double within three months of starting. Renamed and updated July 2026." },
       { title: BSG_LFT.title, source: BSG_LFT.source, url: BSG_LFT.url, when: "Any abnormal liver blood test: the standard liver screen, and when to refer." },
-      { title: "Atorvastatin", source: "BNF", url: "https://bnf.nice.org.uk/drugs/atorvastatin/", when: "A raised ALT on a statin: when to keep it and when to stop it." },
+      { title: "Atorvastatin", source: "BNF", url: "https://bnf.nice.org.uk/drugs/atorvastatin/", when: "Before changing a statin: dose, liver monitoring and interactions." },
     ],
   },
 };

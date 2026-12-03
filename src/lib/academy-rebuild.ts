@@ -482,9 +482,9 @@ export const rebuilds: Record<string, Rebuild> = {
       "family-origin": [originQ, "African-Caribbean. My parents came from Trinidad."],
     },
     first: { prompt: "What must happen before step 1 is chosen?", requires: ["bloods", "symptoms"], options: [
-      ["Repeat the HbA1c: one raised result without symptoms does not confirm diabetes, and diabetes decides the first blood pressure tablet", "best", "An HbA1c of 48 or more needs a second test when there are no symptoms. If diabetes is confirmed, step 1 is an ACE inhibitor or ARB, with an ARB preferred for her family origin.", "NICE NG28 · diagnosing type 2 diabetes"],
+      ["Repeat the HbA1c: one raised result without symptoms does not confirm diabetes, and diabetes decides the first blood pressure tablet", "best", "An HbA1c of 48 or more needs a second test when there are no symptoms. If diabetes is confirmed, step 1 is an ACE inhibitor or ARB, with an ARB preferred for her family origin.", "NICE PH38 1.5.7 · confirming type 2 diabetes"],
       ["Start a calcium channel blocker today for her family origin", "acceptable", "That fits African-Caribbean family origin without diabetes. Waiting a few days for the repeat HbA1c avoids choosing the wrong class.", `${NG136} · step 1 treatment`],
-      ["Diagnose diabetes now and start metformin", "unsafe", "A single HbA1c without symptoms does not diagnose type 2 diabetes. Confirm it first.", "NICE NG28 · diagnosing type 2 diabetes"],
+      ["Diagnose diabetes now and start metformin", "unsafe", "A single HbA1c without symptoms does not diagnose type 2 diabetes. Confirm it first.", "NICE PH38 1.5.7 · confirming type 2 diabetes"],
     ] },
     third: ["Offer an ACE inhibitor once diabetes is confirmed", "acceptable", "The right class. For African-Caribbean family origin an ARB is preferred, partly because angioedema with ACE inhibitors is more common.", `${NG136} · step 1 treatment`],
     last: { prompt: "What follow-up fits an ARB in new type 2 diabetes?", options: [
