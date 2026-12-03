@@ -1830,7 +1830,7 @@ const reviewFor: Record<string, ReviewVisitData> = {
     record: {
       appointment: { time: "11:50", reason: "Repeat HbA1c and blood pressure plan" },
       problems: ["Type 2 diabetes (new)", "Hypertension, stage 2"],
-      medicines: [{ name: "Metformin 500 mg tablets", directions: "One with the evening meal, increasing weekly as the nurse advised" }, { name: "Atorvastatin 20 mg tablets", directions: "One at night" }],
+      medicines: [{ name: "Metformin modified-release 500 mg tablets", directions: "One with the evening meal, increasing weekly as the nurse advised" }, { name: "Atorvastatin 20 mg tablets", directions: "One at night" }],
       medicinesNote: "Started by the diabetes nurse last week.",
       results: [{ when: "This week", text: "Repeat HbA1c reported" }],
       reports: [
@@ -1842,14 +1842,14 @@ const reviewFor: Record<string, ReviewVisitData> = {
         lab("lipids", "Lipid profile (non-fasting)", "Three weeks ago", [["Total cholesterol", "5.8", "mmol/L", "5.0 or less", "H"], ["Non-HDL cholesterol", "4.7", "mmol/L", "4.0 or less", "H"]]),
         { id: "qrisk", title: "Cardiovascular risk (QRISK3)", when: "Last week", from: "Diabetes clinic (fictional)", text: ["10-year risk of heart attack or stroke: 14%."] },
       ],
-      letters: doc("nurse", "Diabetes nurse: new diagnosis review", "H. Sample, Diabetes Specialist Nurse", "Practice diabetes clinic", PRACTICE, "Last week", ["Type 2 diabetes, confirmed on a second HbA1c (52, then 56 mmol/mol)"], ["Age 46. BMI 33. eGFR 96; urine ACR normal.", "No cardiovascular disease, heart failure or liver disease recorded.", "10-year cardiovascular risk (QRISK3) 14%."], ["HbA1c 52, then 56 mmol/mol"], ["Metformin started: 500 mg with the evening meal, increasing weekly to 1 g twice daily if tolerated.", "Atorvastatin 20 mg started for a 10-year risk over 10%.", "Structured education course booked; eye screening referral sent.", "Adding an SGLT2 inhibitor to be considered at review, in line with current NICE NG28.", "Please review her blood pressure treatment."]),
+      letters: doc("nurse", "Diabetes nurse: new diagnosis review", "H. Sample, Diabetes Specialist Nurse", "Practice diabetes clinic", PRACTICE, "Last week", ["Type 2 diabetes, confirmed on a second HbA1c (52, then 56 mmol/mol)"], ["Age 46. BMI 33. eGFR 96; urine ACR normal.", "No cardiovascular disease, heart failure or liver disease recorded.", "10-year cardiovascular risk (QRISK3) 14%."], ["HbA1c 52, then 56 mmol/mol"], ["Modified-release metformin started: 500 mg with the evening meal, increasing weekly to 2 g once daily if tolerated.", "An SGLT-2 inhibitor will be added as soon as metformin reaches the highest tolerated dose (NICE NG28 1.13.1 and 1.20.2). No raised risk of ketoacidosis found.", "Atorvastatin 20 mg started for a 10-year risk over 10%.", "Structured education course booked; eye screening referral sent.", "Please review her blood pressure treatment."]),
       observations: [{ when: "Today", text: "Clinic BP 160/98 mmHg" }, { when: "Two weeks ago", text: "Clinic BP 164/100 mmHg" }],
     },
     stage: stage("review", "context-diabetes-liver-review", "Go through her results", "She is back after the diabetes nurse appointment. What do you do?", [
       q("z2:holiday", "distractor", "Ask about her holiday plans", "Friendly, but it does not move the decision on.", { say: "Nothing booked yet." }),
       q("z2:kidneys", "useful", "What would you like to know about a blood pressure tablet?", "Useful. Her question is the reason for the choice: an ARB protects the kidneys in diabetes, and you will check them after starting.", { say: "Will it harm my kidneys? The nurse said diabetes can damage them.", after: "z2:hba1c" }),
       q("z2:hba1c", "key", "Review the repeat HbA1c", "This is the key check. Two results of 48 or more confirm type 2 diabetes, which makes an ACE inhibitor or ARB her first blood pressure tablet.", { result: "HbA1c 56 mmol/mol, two weeks after the first result of 52." }),
-      q("z2:letter", "useful", "Read the diabetes nurse’s letter", "Useful. It tells you what has been started, so nothing is duplicated, and what still needs deciding.", { result: "Metformin started, increasing weekly. Atorvastatin 20 mg started. QRISK3 14%. Education course and eye screening booked." }),
+      q("z2:letter", "useful", "Read the diabetes nurse’s letter", "Useful. It tells you what has been started, so nothing is duplicated, and what still needs deciding.", { result: "Modified-release metformin started, increasing weekly; an SGLT-2 inhibitor to follow once the dose is reached. Atorvastatin 20 mg started. QRISK3 14%. Education and eye screening booked." }),
       q("z2:metformin", "useful", "How are you getting on with the metformin?", "Useful. Stomach upset is common early on and usually settles; it affects whether she keeps taking it.", { say: "My stomach was a bit upset the first week. It’s settled now." }),
       q("z2:fasting", "distractor", "Request a fasting glucose", "Not needed. Two HbA1c results already confirm the diagnosis.", { result: "Not requested." }),
     ]),
@@ -1862,7 +1862,7 @@ const reviewFor: Record<string, ReviewVisitData> = {
     explain: "Your second test confirms type 2 diabetes, and the nurse has started treatment for it. For your blood pressure, the best first tablet when someone has diabetes is one that also protects the kidneys, called an ARB. It won’t harm your kidneys; I’ll check them with a blood test one to two weeks after you start, and your blood pressure in four weeks.",
     needsPrescription: true,
     resources: [
-      { title: NG28.title, source: NG28.source, url: NG28.url, when: "An HbA1c of 48 or more: repeat it to confirm if there are no symptoms. Also covers first diabetes medicines and the yearly checks." },
+      { title: NG28.title, source: NG28.source, url: NG28.url, when: "An HbA1c of 48 or more: repeat it to confirm if there are no symptoms. First-line treatment is modified-release metformin plus an SGLT-2 inhibitor, started one at a time (updated February 2026)." },
       { title: NG136.title, source: NG136.source, url: NG136.url, when: "Choosing the first blood pressure tablet: type 2 diabetes comes before age and family origin." },
       { title: "Losartan potassium", source: "BNF", url: "https://bnf.nice.org.uk/drugs/losartan-potassium/", when: "Before you prescribe: starting dose, kidney and potassium monitoring, and interactions." },
     ],
@@ -1953,7 +1953,7 @@ const laterFor: Record<string, ReviewVisitData> = {
     record: {
       appointment: { time: "15:20", reason: "Three-month review: liver blood test" },
       problems: ["Type 2 diabetes", "Hypertension, stage 2", "Raised ALT (new)"],
-      medicines: [{ name: "Metformin 500 mg tablets", directions: "Two twice daily with meals" }, { name: "Losartan 50 mg tablets", directions: "One daily" }, { name: "Atorvastatin 20 mg tablets", directions: "One at night" }],
+      medicines: [{ name: "Metformin modified-release 500 mg tablets", directions: "Four once daily with the evening meal" }, { name: "Dapagliflozin 10 mg tablets", directions: "One daily (started six weeks ago)" }, { name: "Losartan 50 mg tablets", directions: "One daily" }, { name: "Atorvastatin 20 mg tablets", directions: "One at night" }],
       medicinesNote: "Prescribed items only.",
       results: [{ when: "This week", text: "Three-month bloods reported" }],
       reports: [
@@ -1978,7 +1978,7 @@ const laterFor: Record<string, ReviewVisitData> = {
       q("z3:stop", "distractor", "Stop all her medicines until the liver settles", "Not needed. Her ALT is under three times the upper limit, and stopping everything loses her diabetes, blood pressure and heart protection.", { result: "Not done." }),
     ]),
     decision: { prompt: "What is your plan?", options: [
-      { id: "a", text: "Stop metformin and atorvastatin: they caused it", quality: "unsafe", feedback: "Metformin is not the usual cause, and atorvastatin is stopped only if ALT rises above three times the upper limit. Stopping both loses her diabetes and heart protection.", source: "BSG · abnormal liver blood tests" },
+      { id: "a", text: "Stop metformin and atorvastatin: they caused it", quality: "unsafe", feedback: "Metformin is not the usual cause, and atorvastatin is stopped only if ALT rises above three times the upper limit. Stopping them loses her diabetes and heart protection.", source: "BSG · abnormal liver blood tests" },
       { id: "b", text: "Indeterminate FIB-4: liver screen, stop turmeric, request an ELF test", quality: "best", feedback: "A FIB-4 of 1.60 sits between 1.3 and 3.25, so advanced fibrosis is neither ruled in nor out. NICE: an ELF test decides who needs a liver specialist. Rule out other causes and stop the supplement meanwhile.", source: LIVER },
       { id: "c", text: "FIB-4 is low: reassure and repeat in three years", quality: "unsafe", feedback: "1.60 is above the low-risk cut-off of 1.3. Treating it as low risk could miss advanced fibrosis.", source: LIVER },
       { id: "d", text: "Refer to the liver clinic straight away", quality: "acceptable", feedback: "Not wrong, but an ELF test first spares most people with an indeterminate FIB-4 an unnecessary referral.", source: LIVER },
