@@ -15,6 +15,7 @@ import { isDraftTopic, itemIsDraft, topicVisible, visibleItems } from "@/lib/top
 import { lipidResources } from "@/lib/lipid-resources";
 import { DraftBadge } from "@/components/Topics";
 import { ResourceCard } from "@/components/AcademyResources";
+import { GuidelineLibrary } from "@/components/GuidelineLibrary";
 
 export const Route = createFileRoute("/library")({
   head: () => ({ meta: [
@@ -54,6 +55,7 @@ function LibraryPage() {
               </Link>))}</div>
           </section>))}</div>
       </Panel>
+      <GuidelineLibrary />
       {topicVisible("lipids", state.role) && (
         <Panel title="Go deeper · Lipids" icon={BookOpen} color="blue" className="mb-5">
           <div className="mb-3 flex flex-wrap items-center gap-2"><p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{specialtyOf("lipids").name}</p>{isDraftTopic("lipids") && <><DraftBadge /><p className="text-xs text-muted-foreground">Educator view only until clinical sign-off.</p></>}<p className="text-xs text-muted-foreground">Links to primary sources; summaries in our own words.</p></div>
