@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Activity, ArrowLeft, ArrowRight, DoorOpen, FileText, FlaskConical, Pill, Volume2, VolumeX } from "lucide-react";
 import type { PathwayCase } from "@/lib/data";
-import { bmi, bpTechnique, stageState, visitObservations, type ClinicLetter, type CoachItem, type CoachStage, type ObservationsTaken, type PatientRecord } from "@/lib/assessment-pilot";
+import { type LabReport, bmi, bpTechnique, stageState, visitObservations, type ClinicLetter, type CoachItem, type CoachStage, type ObservationsTaken, type PatientRecord } from "@/lib/assessment-pilot";
 import { KorotkoffTrainer } from "./KorotkoffTrainer";
 import { TechniqueCards } from "./ClinicalTechniqueCard";
 import { cn } from "@/lib/utils";
@@ -32,6 +32,22 @@ function LetterDocument({ letter, patient, onBack }: { letter: ClinicLetter; pat
 }
 
 /** The patient's record as the clinician sees it: letters, results, medicines and earlier observations. */
+/** Laboratory and clinic reports as a results list: tap one to open the full panel with reference ranges. */
+function LabReports({ reports, patient }: { reports: LabReport[]; patient: string }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const report = reports.find((r) => r.id === open);
+  if (report) return (
+    <article data-lab-report={report.id}>
+      <Button type="button" size="sm" variant="ghost" className="-ml-2 mb-2" onClick={() => setOpen(null)}><ArrowLeft aria-hidden />All results</Button>
+      <p className="text-lg font-bold text-navy">{report.title}</p>
+      <p className="text-xs text-muted-foreground">{report.from} · {report.when} · {patient} · Simulated report for training</p>
+      {report.tests && <table className="mt-3 w-full border-collapse text-sm"><thead><tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground"><th className="py-2 pr-2 font-bold">Test</th><th className="py-2 pr-2 font-bold">Result</th><th className="py-2 pr-2 font-bold">Reference range</th><th className="py-2 font-bold"><span className="sr-only">Flag</span></th></tr></thead>
+        <tbody>{report.tests.map((t) => <tr key={t.name} className={cn("border-b", t.flag && "bg-warning-soft")} data-flag={t.flag}><th scope="row" className="py-2 pr-2 text-left font-normal">{t.name}</th><td className={cn("py-2 pr-2", t.flag ? "font-bold text-navy" : "font-semibold text-navy")}>{t.value}{t.unit ? ` ${t.unit}` : ""}</td><td className="py-2 pr-2 text-muted-foreground">{t.range ?? ""}</td><td className="py-2 font-bold text-navy">{t.flag ? <abbr title={t.flag === "H" ? "Above the reference range" : "Below the reference range"}>{t.flag}</abbr> : ""}</td></tr>)}</tbody></table>}
+      {report.text && <ul className="mt-3 list-disc space-y-1 pl-5">{report.text.map((x) => <li key={x}>{x}</li>)}</ul>}
+    </article>);
+  return <ul className="space-y-2" data-lab-reports>{reports.map((r) => { const flags = (r.tests ?? []).filter((t) => t.flag).length; return <li key={r.id}><button type="button" className="flex w-full items-center gap-3 rounded-lg border p-3 text-left" onClick={() => setOpen(r.id)}><FlaskConical className="size-4 shrink-0 text-primary" aria-hidden /><span className="flex-1"><span className="block font-semibold text-navy">{r.title}</span><span className="block text-xs text-muted-foreground">{r.when} · {r.from}</span></span>{flags > 0 && <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-bold text-navy" data-report-flags={flags}>{flags} outside range</span>}<ArrowRight className="size-4 text-muted-foreground" aria-hidden /></button></li>; })}</ul>;
+}
+
 export function PatientRecordView({ c, record }: { c: PathwayCase; record: PatientRecord }) {
   const [tab, setTab] = useState<(typeof recordTabs)[number]["id"]>(record.letters.length ? "letters" : "results");
   const [letter, setLetter] = useState<string | null>(null);
@@ -48,7 +64,7 @@ export function PatientRecordView({ c, record }: { c: PathwayCase; record: Patie
       <div className="p-3 text-sm" role="tabpanel">
         {tab === "letters" && record.letters.length === 0 && <p className="text-muted-foreground">No letters on record.</p>}
         {tab === "letters" && (open ? <LetterDocument letter={open} patient={`${c.patient.name}, ${c.patient.age}`} onBack={() => setLetter(null)} /> : <ul className="space-y-2">{record.letters.map((l) => <li key={l.id}><button type="button" className="flex w-full items-center gap-3 rounded-lg border p-3 text-left" onClick={() => setLetter(l.id)}><FileText className="size-4 shrink-0 text-primary" aria-hidden /><span className="flex-1"><span className="block font-semibold text-navy">{l.title}</span><span className="block text-xs text-muted-foreground">{l.date}</span></span><ArrowRight className="size-4 text-muted-foreground" aria-hidden /></button></li>)}</ul>)}
-        {tab === "results" && <ul className="space-y-2">{record.results.map((r) => <li key={r.when} className="flex flex-wrap justify-between gap-2"><span className="text-muted-foreground">{r.when}</span><span className="font-semibold text-navy">{r.text}</span></li>)}</ul>}
+        {tab === "results" && (record.reports?.length ? <LabReports reports={record.reports} patient={`${c.patient.name}, ${c.patient.age}`} /> : <ul className="space-y-2">{record.results.map((r) => <li key={r.when + r.text} className="flex flex-wrap justify-between gap-2"><span className="text-muted-foreground">{r.when}</span><span className="font-semibold text-navy">{r.text}</span></li>)}</ul>)}
         {tab === "medicines" && <><ul className="divide-y">{record.medicines.map((m) => <li key={m.name} className="flex flex-wrap justify-between gap-2 py-2"><span className="font-semibold text-navy">{m.name}</span><span className="text-muted-foreground">{m.directions}</span></li>)}</ul><p className="mt-2 text-xs text-muted-foreground">{record.medicinesNote}</p></>}
         {tab === "observations" && <ul className="space-y-2">{record.observations.map((r) => <li key={r.when} className="flex flex-wrap justify-between gap-2"><span className="text-muted-foreground">{r.when}</span><span className="font-semibold text-navy">{r.text}</span></li>)}</ul>}
       </div>

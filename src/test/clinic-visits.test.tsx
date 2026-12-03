@@ -239,4 +239,16 @@ describe("Clinic visits rolled out beyond case 4 (draft): each case opens and ru
     // Step 1 under 55 is an ACE inhibitor or ARB, and the pad accepts either
     expect(scenarioFor("foundation")!.safeDrugs).toEqual(expect.arrayContaining(["ramipril", "lisinopril", "losartan", "candesartan"]));
   });
+  it("case 1's results arrive as separate reports with reference ranges, as a laboratory would send them", () => {
+    const reports = reviewVisits["foundation"]!.record.reports!;
+    expect(reports.map((r) => r.title)).toEqual(["Renal profile", "Full blood count", "Liver profile", "Lipid profile (non-fasting)", "HbA1c", "Urine albumin:creatinine ratio", "12-lead ECG", "Cardiovascular risk (QRISK3)"]);
+    for (const r of reports) {
+      expect(r.from, r.id).toMatch(/fictional/);
+      expect(Boolean(r.tests?.length) || Boolean(r.text?.length), r.id).toBe(true);
+      for (const t of r.tests ?? []) { expect(t.value.length, t.name).toBeGreaterThan(0); expect(t.range, t.name).toBeTruthy(); }
+    }
+    // Only the cholesterol results are outside range, and the report says so without interpreting them
+    expect(reports.flatMap((r) => (r.tests ?? []).filter((t) => t.flag).map((t) => `${t.name} ${t.flag}`))).toEqual(["Total cholesterol H", "Non-HDL cholesterol H"]);
+    expect(reports.find((r) => r.id === "renal")!.tests!.map((t) => t.name)).toEqual(["Sodium", "Potassium", "Urea", "Creatinine", "eGFR"]);
+  });
 });

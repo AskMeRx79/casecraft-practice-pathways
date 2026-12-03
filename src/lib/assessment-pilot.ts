@@ -56,6 +56,10 @@ export const assessmentPilots: Record<string, AssessmentPilot> = { complex, ...f
 // ---- The patient record shown before the consultation (DRAFT — pending clinical review) ----
 /** A simulated clinic letter, laid out as the document a GP practice would receive. Entirely fictional. */
 export interface ClinicLetter { id: string; title: string; from: string; department: string; address: string[]; date: string; to: string; diagnoses: string[]; examination: string[]; results: string[]; recommendations: string[] }
+/** One line of a laboratory report. `flag` marks a value outside the reference range, as the lab would. */
+export interface LabTest { name: string; value: string; unit?: string; range?: string; flag?: "H" | "L" }
+/** A report as it arrives from the laboratory or a clinic: a panel of tests, or a short written report (an ECG). */
+export interface LabReport { id: string; title: string; when: string; from: string; tests?: LabTest[]; text?: string[] }
 export interface PatientRecord {
   /** How the visit appears in the clinic list. */
   appointment: { time: string; reason: string };
@@ -64,6 +68,8 @@ export interface PatientRecord {
   /** What the repeat list cannot tell you. */
   medicinesNote: string;
   results: { when: string; text: string }[];
+  /** Full reports, shown as a results list the learner opens one by one. Where present they replace the summary lines. */
+  reports?: LabReport[];
   letters: ClinicLetter[];
   /** Observations already on the record from earlier visits. */
   observations: { when: string; text: string }[];
