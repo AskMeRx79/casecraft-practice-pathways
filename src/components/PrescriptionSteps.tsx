@@ -167,7 +167,7 @@ export function PrescriptionSteps({ c, catalogue, practice = "practice", onConti
       </ol>}
       </>}
       {!(onContinue && last && showFeedback) && <>
-      <div className={cn(catalogue && mode === "prescribe" && "grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]")}>
+      <div className={cn(catalogue && mode === "prescribe" && "grid items-start gap-5 min-[900px]:grid-cols-[minmax(0,1fr)_21rem]")}>
       <DecisionCard>
         {step === 0 && catalogue && <div data-catalogue-rx data-rx-mode={mode}>
           <div className="mx-auto grid max-w-md grid-cols-2 overflow-hidden rounded-xl border" role="tablist" aria-label="Prescribe or not">
@@ -299,7 +299,7 @@ export function PrescriptionSteps({ c, catalogue, practice = "practice", onConti
           {step < screens.length - 1 ? <Button onClick={() => go(step + 1)}>{catalogue && step === 3 ? "Review care plan" : catalogue ? `Next: ${["Safety", "Follow-up", "Counselling"][step]}` : `Next: ${padSteps[step + 1]}`}<ArrowRight aria-hidden /></Button> : <Button onClick={submit}>{catalogue && rx ? "Sign and submit" : "Submit plan"}<ShieldCheck aria-hidden /></Button>}
         </div>
       </DecisionCard>
-      {catalogue && mode === "prescribe" && <aside className="lg:sticky lg:top-4" aria-label="Your prescription so far"><PrescriptionPaper c={c} medicine={med?.name} product={rx ? product : undefined} prescriber={prescriberLine} caption="Updates as you choose. Not a valid prescription." /></aside>}
+      {catalogue && mode === "prescribe" && <aside className="min-[900px]:sticky min-[900px]:top-4" aria-label="Your prescription so far"><PrescriptionPaper c={c} medicine={med?.name} product={rx ? product : undefined} prescriber={prescriberLine} caption="Updates as you choose. Not a valid prescription." /></aside>}
       </div></>}
 
       {last && showFeedback && !catalogue && <div ref={resultRef} tabIndex={-1} className="scroll-mt-4 space-y-4" data-pad-result>
@@ -334,7 +334,7 @@ function RxFeedback({ c, attempt, attempts, signedBy, prescriber, resources, onR
   const q = prescribed ? quantityCheck(product!) : undefined;
   const practise = top.find((t) => t.detail && t.detail !== t.text)?.detail;
   return (
-    <div className={cn("grid items-start gap-5", prescribed && "lg:grid-cols-[minmax(0,1fr)_22rem]")} data-rx-feedback={passed ? "passed" : "corrections"}>
+    <div className={cn("grid items-start gap-5", prescribed && "min-[900px]:grid-cols-[minmax(0,1fr)_21rem]")} data-rx-feedback={passed ? "passed" : "corrections"}>
       <section className="space-y-4" aria-label="Prescription feedback">
         <h2 className="text-2xl font-extrabold">Prescription feedback</h2>
         <div className={cn("rounded-xl border p-4", good ? "border-success bg-success-soft" : unsafe ? "border-destructive bg-destructive-soft" : "border-warning bg-warning-soft")} data-card="medicine" data-choice={choice.status}>
@@ -355,7 +355,7 @@ function RxFeedback({ c, attempt, attempts, signedBy, prescriber, resources, onR
           <p className="mt-2 text-muted-foreground">Attempt {attempts.length} of this prescription. Earlier attempts are kept for your supervisor.</p>
         </details>
       </section>
-      {prescribed && <PrescriptionPaper c={c} medicine={name} product={product} signedBy={signedBy} prescriber={prescriber} caption="What you signed." className="lg:sticky lg:top-4" />}
+      {prescribed && <PrescriptionPaper c={c} medicine={name} product={product} signedBy={signedBy} prescriber={prescriber} caption="What you signed." className="min-[900px]:sticky min-[900px]:top-4" />}
     </div>
   );
 }
