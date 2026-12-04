@@ -28,6 +28,15 @@ export function assessDrugChoice(c: AcademyScenario | undefined, d: Prescription
   if (['advanced', 'frailty', 'carehome-dysphagia'].includes(c.id) && selected !== 'none' && ['initiate', 'titrate'].includes(d.plan))
     return verdict('unsafe', 'Supervised medicine/falls review, not additional BP lowering', 'Symptomatic low standing BP and falls make further BP lowering hazardous. Review existing treatment and contributing factors.');
 
+  // Case 4: she skips amlodipine because of ankle swelling and already takes a thiazide-like diuretic, so swapping
+  // amlodipine for lercanidipine (less oedema at a similar blood pressure effect) is a valid way to deal with the side
+  // effect. It must replace the amlodipine, not be added to it. Any other new medicine is not right at this visit.
+  if (c.id === 'complex') {
+    if (selected === 'lercanidipine') return d.plan === 'stop/change'
+      ? verdict('correct', 'No new medicine, or switch amlodipine to lercanidipine', 'Switching amlodipine to lercanidipine treats the ankle swelling behind her missed doses: lercanidipine causes about half the oedema at a similar blood pressure effect (Clin Ther 2009). NICE NG136 1.4.36 offers a thiazide-like diuretic instead, but she already takes indapamide. Before switching: oedema from amlodipine rather than heart failure (previous heart attack: no breathlessness, chest clear; consider NT-proBNP); no heart attack in the last month, no uncontrolled heart failure, eGFR 30 or more (hers is 38); CYP3A4 interactions and her statin; taken before food; local formulary. Stop the ibuprofen, move the indapamide to the morning and recheck U&Es this week as planned.')
+      : verdict('incorrect', 'Switch amlodipine to lercanidipine (stop/change), or no new medicine', 'Lercanidipine must replace the amlodipine. Two dihydropyridine calcium channel blockers together add side effects, not benefit. Choose a stop/change plan.');
+    if (selected !== 'none') return verdict('incorrect', 'No new medicine, or switch amlodipine to lercanidipine', 'A new medicine is not appropriate now: stop the ibuprofen, deal with the side effects behind her missed doses, recheck U&Es and get valid home readings first.');
+  }
   const context = c.context;
   const essential = context ? ['history', 'family-origin', 'bloods', 'pregnancy'] : ['history', ...(c.required.includes('family-origin') ? ['family-origin'] : [])];
   const missing = essential.filter(id => c.required.includes(id) && !sought.includes(id));
