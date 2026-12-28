@@ -242,6 +242,7 @@ export const itemSources: Record<string, string[]> = {
   "foundation|review|f2:abpm": ["NG136 terms 1.2.8"],
   "foundation|review|f2:risk": ["NG136 1.4.10 1.3.3"],
   "foundation|review|f2:origin": ["NG136 1.4.32","CG138 1.1.5"],
+  "foundation|review|f2:statin": ["NG238 1.6.7"],
   "supply-shortage|stage|u:doses": ["SPS-SUPPLY"],
   "supply-shortage|stage|u:symptoms": ["BNF:indapamide"],
   "supply-shortage|stage|u:lifestyle": ["NG136 1.4.2 1.4.3"],

@@ -1831,6 +1831,7 @@ const reviewFor: Record<string, ReviewVisitData> = {
       q("f2:abpm", "key", "Review her ambulatory monitoring report", "This is the key check. NICE: a daytime average from 135/85 up to 149/94 is stage 1 hypertension.", { result: "Daytime ambulatory average 146/92 mmHg, from enough valid readings." }),
       q("f2:risk", "useful", "Review her blood, urine and ECG results and her 10-year risk", "Useful. No target-organ damage. NICE: with a 10-year risk of 10% or more, discuss starting a medicine.", { result: "Renal profile, full blood count, liver profile, HbA1c, urine and ECG all within range. Cholesterol 5.6. QRISK3 12%." }),
       q("f2:origin", "useful", "How would you describe your family origin?", "Useful. Under 55 and not of Black African or African-Caribbean family origin, step 1 is an ACE inhibitor or ARB. Never infer it from appearance.", { say: "My family is from Yorkshire. I’d say White British." }),
+      q("f2:statin", "useful", "Discuss a statin to lower her cardiovascular risk", "Useful. NICE offers atorvastatin 20 mg when the 10-year risk is 10% or more, after a lifestyle discussion. Hers is 12%.", { result: "Atorvastatin 20 mg discussed. She will decide at her four-week review, after the salt and activity changes." }),
       q("f2:repeat", "distractor", "Repeat the ambulatory monitoring", "Not needed. The report has enough valid readings.", { result: "Not requested: the first report is valid." }),
     ]),
     decision: { prompt: "What do you offer?", options: [
@@ -1839,7 +1840,7 @@ const reviewFor: Record<string, ReviewVisitData> = {
       { id: "c", text: "White-coat effect: she does not have hypertension", quality: "unsafe", feedback: "Her ambulatory average is above 135/85, so hypertension is confirmed. Calling it white-coat leaves it untreated.", source: DX },
       { id: "d", text: "Lifestyle advice only; no need to discuss tablets", quality: "unsafe", feedback: "With a 10-year risk of 12%, leaving out the discussion denies her a treatment that lowers her risk.", source: START },
     ] },
-    explain: "Your monitor confirms mild high blood pressure, which we call stage 1. Your blood, urine and heart tests are normal. Your chance of a heart attack or stroke in the next ten years is about 12 in 100, and a tablet together with less salt and more activity brings that down. For your age the first choice is a tablet called an ACE inhibitor. I’ll check a blood test a week or two after you start, and your blood pressure in four weeks.",
+    explain: "Your monitor confirms mild high blood pressure, which we call stage 1. Your blood, urine and heart tests are normal. Your chance of a heart attack or stroke in the next ten years is about 12 in 100, and a tablet together with less salt and more activity brings that down. For your age the first choice is a tablet called an ACE inhibitor. I’ll check a blood test a week or two after you start, and your blood pressure in four weeks. A cholesterol tablet, a statin, would lower your risk further. You can decide when I see you then.",
     needsPrescription: true,
   },
   "context-diabetes-liver": {
