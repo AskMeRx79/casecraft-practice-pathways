@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { AiImageLabel } from "@/components/AiImageLabel";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Compass, ClipboardCheck, Pill, Activity, ShieldAlert, BookOpen, PenLine, LockKeyhole, Circle, CircleDashed, CircleCheck, Clock } from "lucide-react";
+import { ArrowRight, Compass, Pill, BookOpen, LockKeyhole, Circle, CircleDashed, CircleCheck, Clock } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { hypertensionCases, type PathwayCase } from "@/lib/data";
 import { developmentDomains, challengeStages } from "@/lib/prescribing";
@@ -14,7 +14,7 @@ import { DosePractice } from "./lipids/DosePractice";
 import { cn } from "@/lib/utils";
 import { GlossCard } from "./GlossCard";
 import { Button } from "./ui/button";
-import { Chip, Pictogram, Bar } from "./kit";
+import { Chip, Bar } from "./kit";
 import { OfflineDownload } from "./OfflineDownload";
 import { patientImages } from "@/lib/offline";
 import consultation from "@/assets/consultation.jpg";
@@ -34,6 +34,7 @@ export function Academy({ topic: topicId = "hypertension" }: { topic?: TopicId }
   const statuses = Object.fromEntries(allCases.map((c) => [c.id, caseStatus(c.id, state, completed, educator)])) as Record<string, CaseStatus>;
   const counts = filterCounts(Object.values(statuses));
   const upNext = nextCaseId(statuses, topicId);
+  const firstLocked = coreCases.find((c) => statuses[c.id] === "locked")?.id;
   const shownCore = coreCases.filter((c) => matchesFilter(statuses[c.id]!, filter));
   const shownComparisons = comparisonCases.filter((c) => matchesFilter(statuses[c.id]!, filter));
   const filterName = caseFilters.find((f) => f.id === filter)!.label;
@@ -67,21 +68,11 @@ export function Academy({ topic: topicId = "hypertension" }: { topic?: TopicId }
           </div>}
         </div>
       </header>
-      {htn && <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        {[{ name: "Assess", icon: ClipboardCheck }, { name: "Prescribe", icon: Pill }, { name: "Monitor", icon: Activity }, { name: "Escalate", icon: ShieldAlert }, { name: "Evidence", icon: BookOpen }, { name: "Reflect", icon: PenLine }].map((x, i) => (
-          <Button key={x.name} asChild variant="outline" className="h-auto min-h-11 justify-start gap-2 rounded-lg px-3 py-2">
-            <Link to={i === 4 ? "/academy/evidence" : i === 5 ? "/passport" : "/academy/challenge"}>
-              <Pictogram icon={x.icon} className="size-8 [&_svg]:size-4" tone={i === 3 ? "alert" : i === 4 ? "gold" : i === 5 ? "purple" : i === 1 || i === 2 ? "emerald" : "primary"} />
-              {x.name}
-            </Link>
-          </Button>
-        ))}
-      </div>}
       <section aria-labelledby="core-pathway">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 id="core-pathway" className="text-2xl font-bold">Core pathway · {coreCases.length} cases</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{coreDone} / {coreCases.length} completed safely. Cases 1–{topic.openAtStart} are open to start with; each later case opens once all earlier ones are completed safely.</p>
+            <p className="mt-1 text-sm text-muted-foreground">{coreDone} of {coreCases.length} done. Cases 1–{topic.openAtStart} are open; each later case opens when the ones before it are done safely.</p>
           </div>
           {htn && <OfflineDownload id="pack-htn" />}
         </div>
@@ -96,23 +87,17 @@ export function Academy({ topic: topicId = "hypertension" }: { topic?: TopicId }
         </div>
         <p className="sr-only" aria-live="polite">{filterName}: {shownCore.length + shownComparisons.length} of {allCases.length} cases shown</p>
         {educator && <p className="mb-4 text-xs text-muted-foreground">Educator view: all cases are open. Change this in Profile → Educator &amp; demo settings.</p>}
-        <CaseList cases={shownCore} empty={`No core pathway cases under “${filterName}”.`} render={(c) => { const i = coreCases.indexOf(c); return <CaseRow c={c} label={`Case ${i + 1}`} tag={htn && i >= 8 ? coreTag(c.id) : undefined} status={statuses[c.id]!} upNext={c.id === upNext} completed={completed} topic={topicId} />; }} />
+        <CaseList cases={shownCore} empty={`No core pathway cases under “${filterName}”.`} render={(c) => { const i = coreCases.indexOf(c); return <CaseRow c={c} label={`Case ${i + 1}`} tag={htn && i >= 8 ? coreTag(c.id) : undefined} status={statuses[c.id]!} upNext={c.id === upNext} completed={completed} topic={topicId} nextLocked={c.id === firstLocked} />; }} />
       </section>
       {comparisonCases.length > 0 && <section aria-labelledby="optional-comparisons" className="mt-8 border-t pt-6">
         <h2 id="optional-comparisons" className="text-2xl font-bold">Optional comparisons · same BP, different clinical contexts</h2>
-        <p className="mt-2 max-w-3xl text-sm text-muted-foreground">Optional and open any time: {comparisonCases.length} patients share the same blood pressure (clinic 164/100, daytime ABPM 156/96), so you can compare how family origin, diabetes and other conditions change the plan.</p>
+        <p className="mt-2 max-w-3xl text-sm text-muted-foreground">Open any time. {comparisonCases.length} patients share one blood pressure (clinic 164/100, daytime ABPM 156/96): see how family origin, diabetes and other conditions change the plan.</p>
         <div className="mt-4">
           <CaseList cases={shownComparisons} empty={`No comparison cases under “${filterName}”.`} render={(c) => <CaseRow c={c} label={`Comparison ${comparisonCases.indexOf(c) + 1}`} status={statuses[c.id]!} upNext={false} completed={completed} topic={topicId} />} />
         </div>
       </section>}
       {showDosePractice && <DosePractice />}
-      {htn && <DevelopmentMap />}
-      {htn && <section className="mt-7 border-y py-5">
-        <h2 className="text-xl font-bold">Completed prescribing debrief — illustrative example</h2>
-        <Chip tone="primary">Sample, not your achievement</Chip>
-        <p className="mt-3 text-sm">Good at Home, High in Clinic: valid HBPM 128/80, stable tests, no adverse effects. No new prescription. Continued existing treatment with documented target, shared decision and planned review; avoid unnecessary escalation.</p>
-        <p className="mt-2 text-xs text-muted-foreground">Example evidence: NICE NG136 · assessment, choice, safety, monitoring, counselling and documentation 100%; dose/formulation not applicable; educator sign-off pending.</p>
-      </section>}
+      {htn && <details className="mt-7 border-y py-4" data-dev-map><summary className="cursor-pointer text-lg font-bold text-primary">Prescriber Development Map</summary><DevelopmentMap /></details>}
       <p className="mt-5 text-xs text-muted-foreground">All patients are fictional. Portraits and scene photos are AI-generated.</p>
     </div>
   );
@@ -132,7 +117,9 @@ const statusStyle: Record<CaseStatus, { icon: typeof Circle; className: string }
   "in-progress": { icon: CircleDashed, className: "text-primary" },
   completed: { icon: CircleCheck, className: "text-success-strong" },
 };
-function CaseRow({ c, label, tag, status, upNext, completed, topic }: { c: PathwayCase; label: string; tag?: { alert: boolean; text: string } | undefined; status: CaseStatus; upNext: boolean; completed: Set<string>; topic: TopicId }) {
+/** The placeholder goal most cases share; a case card shows its goal only when it says something specific. */
+const GENERIC_OUTCOME = "Assess BP, symptoms and patient-specific risks";
+function CaseRow({ c, label, tag, status, upNext, completed, topic, nextLocked = false }: { c: PathwayCase; label: string; tag?: { alert: boolean; text: string } | undefined; status: CaseStatus; upNext: boolean; completed: Set<string>; topic: TopicId; /** Only the first locked case says what unlocks it. */ nextLocked?: boolean }) {
   const { icon: StatusIcon, className: statusClass } = statusStyle[status];
   const action = status === "completed" ? "Review" : status === "in-progress" ? "Continue" : "Open case";
   return (
@@ -147,15 +134,15 @@ function CaseRow({ c, label, tag, status, upNext, completed, topic }: { c: Pathw
           {isDraftTopic(topic) && <DraftBadge />}
         </div>
         <h3 className="mt-1 font-bold leading-snug">{c.title}</h3>
-        <p className="line-clamp-2 text-sm text-muted-foreground sm:line-clamp-1" title={c.outcomes[0]}>{c.outcomes[0]}</p>
+        {c.outcomes[0] !== GENERIC_OUTCOME && <p className="line-clamp-2 text-sm text-muted-foreground sm:line-clamp-1" title={c.outcomes[0]}>{c.outcomes[0]}</p>}
         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
           <span className={cn("inline-flex items-center gap-1 font-semibold", statusClass)}><StatusIcon className="size-3.5" aria-hidden />{caseStatusLabel[status]}</span>
-          <span>Fictional · {c.patient.age} years</span>
+          <span>{c.patient.age} years</span>
           <span className="inline-flex items-center gap-1"><Clock className="size-3.5" aria-hidden />{c.minutes} min</span>
         </p>
       </div>
       <div className="w-full shrink-0 sm:w-auto">
-        {status === "locked" ? (
+        {status === "locked" ? (!nextLocked ? null :
           <Button variant="outline" disabled className="h-auto min-h-11 w-full max-w-full whitespace-normal text-left text-xs sm:min-h-9 sm:w-40"><LockKeyhole />{unlockHint(c.id, completed)}</Button>
         ) : (
           <Button asChild variant={status === "completed" ? "outline" : "default"} className="min-h-11 w-full sm:min-h-9 sm:w-auto"><CaseLink topic={topic} caseId={c.id}>{action}<ArrowRight /></CaseLink></Button>
