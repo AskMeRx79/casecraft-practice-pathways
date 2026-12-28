@@ -17,29 +17,30 @@ const tidy = (text: string) => { const parts = text.split(": "); return parts.le
  * The last page of a clinic visit: one summary of the consultation and the prescription, what to take to the
  * next clinic, and one clear next step. Draft pilot (paged visits only).
  */
-export function CaseFinish({ c, pilot, progress, attempt, expectsPrescription, nextCase, topic, skills, rxDecision, noDrugIsRight, reviewRow, laterRow, onWritePrescription, onBack, onRestart }: { c: PathwayCase; pilot: AssessmentPilot; progress: CaseProgress; /** The latest prescribing attempt for this case, if any. */ attempt?: PrescribingAttempt; expectsPrescription: boolean; nextCase?: PathwayCase; topic: TopicId; skills: string[]; /** What the learner decided at the close; absent on older attempts, which always went to the pad. */ rxDecision?: "prescribe" | "none"; /** True where starting or changing nothing is a right outcome for this case. */ noDrugIsRight?: boolean; /** The outcome of the results visit, where the case has one. */ reviewRow?: { ok: boolean; title: string; detail?: string }; laterRow?: { ok: boolean; title: string; detail?: string }; onWritePrescription?: () => void; onBack: () => void; onRestart: () => void }) {
+export function CaseFinish({ c, pilot, progress, attempt, expectsPrescription, nextCase, topic, skills, rxDecision, noDrugIsRight, reviewRow, laterRow, onWritePrescription, onBack, onRestart }: { c: PathwayCase; pilot: AssessmentPilot; progress: CaseProgress; /** The latest prescribing attempt for this case, if any. */ attempt?: PrescribingAttempt; expectsPrescription: boolean; nextCase?: PathwayCase; topic: TopicId; skills: string[]; /** What the learner decided at the close; absent on older attempts, which always went to the pad. */ rxDecision?: "prescribe" | "none"; /** True where starting or changing nothing is a right outcome for this case. */ noDrugIsRight?: boolean; /** The outcome of the results visit, where the case has one. */ reviewRow?: { ok: boolean; pending?: boolean; title: string; detail?: string }; laterRow?: { ok: boolean; pending?: boolean; title: string; detail?: string }; onWritePrescription?: () => void; onBack: () => void; onRestart: () => void }) {
   const first = reviewCase(pilot, progress, c.id)[0];
   const record = first ? progress.decisionRecords.find((r) => r.decisionId === first.decisionId) : undefined;
   const summary = first?.dialogue ? consultationSummary(c.id, first.dialogue, record?.asked ?? []) : undefined;
   const rubric = record ? rubricScores(c.id, pilot, record) : undefined;
   const chosen = first ? pilot.decisions.find((d) => d.id === first.decisionId)?.options.find((o) => o.id === first.optionId) : undefined;
   const rx = attempt ? prescribingSummary(attempt) : undefined;
-  const rows: { id: string; ok: boolean; title: string; detail?: string }[] = [];
+  const rows: { id: string; ok: boolean; pending?: boolean; title: string; detail?: string }[] = [];
   if (first?.dialogue) rows.push({ id: "assessment", ok: first.dialogue.classificationCorrect, title: first.dialogue.classificationCorrect ? "Assessment correct" : "Assessment not supported", detail: chosen?.text });
   if (summary) rows.push({ id: "consultation", ok: summary.complete, title: summary.complete ? "Consultation complete" : "Consultation incomplete", detail: summary.complete ? "You asked the important questions and followed up what the patient told you." : summary.gaps[0] });
   if (reviewRow) rows.push({ id: "review", ...reviewRow });
   const declined = rxDecision === "none";
   if (expectsPrescription && declined) rows.push(noDrugIsRight ? { id: "prescription", ok: true, title: "No prescription today: the right call", detail: "Nothing needed starting or changing at this visit." } : { id: "prescription", ok: false, title: "This patient needed a prescription today", detail: "A medicine needed starting or changing. Write it now to complete the case." });
-  else if (expectsPrescription) rows.push(rx ? { id: "prescription", ok: rx.passed, title: rx.passed ? "Prescription passed the training checks" : "Prescription needs correcting", detail: rx.passed ? undefined : rx.items.slice(0, 3).map((t) => tidy(t.text)).join(" · ") } : { id: "prescription", ok: false, title: "Prescription not submitted", detail: "Go back to write and sign it." });
+  else if (expectsPrescription) rows.push(rx ? { id: "prescription", ok: rx.passed, title: rx.passed ? "Prescription passed the training checks" : "Prescription needs correcting", detail: rx.passed ? undefined : rx.items.slice(0, 3).map((t) => tidy(t.text)).join(" · ") } : { id: "prescription", ok: false, pending: true, title: "Prescription not submitted", detail: "Go back to write and sign it." });
   if (laterRow) rows.push({ id: "later", ...laterRow });
+  const unfinished = rows.some((r) => r.pending);
   const take = takeAways[c.id];
   const toFind = (take?.practice ?? []).filter((q) => progress.practiceChecks?.[q.id] === "ask").map((q) => `Find out: ${q.ask}`);
   const next = [...(summary?.practise ?? []), ...(rx && !rx.passed ? rx.items.slice(0, 1).map((t) => t.detail && t.detail !== t.text ? t.detail : tidy(t.text)) : []), ...toFind].slice(0, 4);
   const carry = next.length ? next : (take?.points ?? []).slice(0, 2);
   return (
-    <section className="space-y-5" aria-label="Case complete" data-case-finish>
+    <section className="space-y-5" aria-label={unfinished ? "Not finished yet" : "Case complete"} data-case-finish data-unfinished={unfinished ? "yes" : "no"}>
       <Button variant="ghost" className="-ml-3" onClick={onBack}><ArrowLeft aria-hidden />Back</Button>
-      <h2 className="text-2xl font-extrabold">Case complete</h2>
+      <h2 className="text-2xl font-extrabold">{unfinished ? "Not finished yet" : "Case complete"}</h2>
       <div className="grid items-start gap-5 min-[900px]:grid-cols-2">
       <div className="rounded-xl border bg-card p-4" data-finish-summary>
         <div className="flex items-baseline justify-between gap-2"><p className="text-xl font-extrabold text-navy">Your consultation</p>{rubric && <p className="text-xl font-extrabold text-navy" data-finish-score>{rubric.total} / {rubric.max}</p>}</div>

@@ -118,6 +118,8 @@ export function PrescriptionSteps({ c, catalogue, practice = "practice", onConti
   const product = d.product ?? emptyProduct();
   const setProduct = (patch: Partial<RxProduct>) => set("product", { ...product, ...patch });
   const [mode, setMode] = useState<"prescribe" | "none">(() => (rx || ["initiate", "titrate"].includes(d.plan) || !d.plan ? "prescribe" : "none"));
+  // The medicine page cannot be left with a half-written item: the pad would show a medicine with no strength or dose.
+  const blockNext = catalogue && step === 0 && mode === "prescribe" && (!rx || !productComplete(d.product));
   const switchMode = (m: "prescribe" | "none") => { if (m === mode) return; setMode(m); save({ ...d, plan: "", ...(m === "none" ? { drug: "none", product: emptyProduct(), doseVerified: false } : {}) }); };
   const [openCheck, setOpenCheck] = useState<string | null>(null);
   const [viewCase, setViewCase] = useState(false);
@@ -296,7 +298,7 @@ export function PrescriptionSteps({ c, catalogue, practice = "practice", onConti
 
         <div className="mt-5 flex flex-wrap justify-between gap-2">
           <Button variant="ghost" className="-ml-3" disabled={step === 0} onClick={() => go(step - 1)}><ArrowLeft aria-hidden />Back</Button>
-          {step < screens.length - 1 ? <Button onClick={() => go(step + 1)}>{catalogue && step === 3 ? "Review care plan" : catalogue ? `Next: ${["Safety", "Follow-up", "Counselling"][step]}` : `Next: ${padSteps[step + 1]}`}<ArrowRight aria-hidden /></Button> : <Button onClick={submit}>{catalogue && rx ? "Sign and submit" : "Submit plan"}<ShieldCheck aria-hidden /></Button>}
+          {step < screens.length - 1 ? <span className="flex flex-wrap items-center justify-end gap-2">{blockNext && <span className="text-xs text-muted-foreground" data-rx-incomplete>Choose the medicine, strength, dose, frequency, route and duration first.</span>}<Button disabled={blockNext} onClick={() => go(step + 1)}>{catalogue && step === 3 ? "Review care plan" : catalogue ? `Next: ${["Safety", "Follow-up", "Counselling"][step]}` : `Next: ${padSteps[step + 1]}`}<ArrowRight aria-hidden /></Button></span> : <Button onClick={submit}>{catalogue && rx ? "Sign and submit" : "Submit plan"}<ShieldCheck aria-hidden /></Button>}
         </div>
       </DecisionCard>
       {catalogue && mode === "prescribe" && <aside className="min-[900px]:sticky min-[900px]:top-4" aria-label="Your prescription so far"><PrescriptionPaper c={c} medicine={med?.name} product={rx ? product : undefined} prescriber={prescriberLine} caption="Updates as you choose. Not a valid prescription." /></aside>}
