@@ -2,7 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Target, ShieldAlert, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
-import { missions, type Mission } from "@/lib/data";
+import { hypertensionCases, missions, type Mission } from "@/lib/data";
+import { takeAways } from "@/lib/assessment-pilot";
+import type { AppState } from "@/lib/store";
 import { useApp, type MissionState } from "@/lib/store";
 import { Chip, PageHeader, Panel } from "@/components/kit";
 import { Button } from "@/components/ui/button";
@@ -21,12 +23,24 @@ export const Route = createFileRoute("/missions")({
 
 const label = { pending: "Pending", applied: "Applied", not_yet: "Not yet", na: "Not applicable" };
 
+const caseIds = new Set(hypertensionCases.map((c) => c.id));
+/** General missions always show; a case's mission shows once that case is started or the mission has been answered. */
+function visibleMissions(state: Pick<AppState, "cases" | "missions">) {
+  return missions.filter((m) => !caseIds.has(m.caseId) || Object.keys(state.cases[m.caseId]?.decisions ?? {}).length > 0 || Boolean(state.missions[m.id]));
+}
+/** A case's mission is its first take-away point: one concrete thing to do in the next clinic. */
+const missionTask = (m: Mission) => { const point = caseIds.has(m.caseId) ? takeAways[m.caseId]?.points[0] : undefined; return point ? `In your next suitable review: ${point}` : m.task; };
+
 function Missions() {
+  const { state } = useApp();
+  const shown = visibleMissions(state);
+  const waiting = missions.length - shown.length;
   return (
     <div>
-      <PageHeader eyebrow="Missions" title="Take it into practice" intro="Each case ends with a real-world task. Tell us if you applied it and what changed." />
-      <p className="mb-5 flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive-soft p-3 text-sm text-destructive"><ShieldAlert className="mt-0.5 size-4 shrink-0" />Never record patient-identifiable information (names, dates of birth, NHS numbers, addresses). Describe your practice, not the patient.</p>
-      <div className="space-y-5">{missions.map((m) => <MissionCard key={m.id} m={m} />)}</div>
+      <PageHeader eyebrow="Missions" title="Take it into practice" intro="One task from each case to try in clinic. Tell us if you applied it and what changed." />
+      <p className="mb-5 flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive-soft p-3 text-sm text-destructive"><ShieldAlert className="mt-0.5 size-4 shrink-0" />Never record anything that identifies a patient. Describe your practice, not the patient.</p>
+      <div className="space-y-5">{shown.map((m) => <MissionCard key={m.id} m={m} />)}</div>
+      {waiting > 0 && <p className="mt-5 text-sm text-muted-foreground" data-missions-waiting>{waiting} more missions appear as you start cases.</p>}
       <Button asChild className="mt-6"><Link to="/cpd">Write CPD reflection <ArrowRight /></Link></Button>
     </div>
   );
@@ -48,7 +62,7 @@ function MissionCard({ m }: { m: Mission }) {
   };
   return (
     <Panel color="emerald" title={m.title} icon={Target} action={<Chip tone={cur.status === "applied" ? "ok" : cur.status === "pending" ? "warn" : "default"}>{label[cur.status]}</Chip>}>
-      <p className="text-navy">{m.task}</p>
+      <p className="text-navy">{missionTask(m)}</p>
       <div className="mt-4 flex flex-wrap gap-2" role="radiogroup" aria-label="Did you apply this?">
         {(["applied", "not_yet", "na"] as const).map((k) => <Button key={k} role="radio" aria-checked={choice === k} variant={choice === k ? "default" : "outline"} size="sm" onClick={() => setChoice(k)}>{k === "applied" ? "Yes, applied" : label[k]}</Button>)}
       </div>
